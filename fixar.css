@@ -1,0 +1,128 @@
+/* Seaninho no celular: a faixa das mensagens fixadas e o "Ficar em dia" (fixadas_msg.js e emdia.js, 07/12/2026).
+   Referências: a faixa fixada do WhatsApp e do Telegram no iPhone (barrinhas, pino, duas linhas, "2/7"); a folha do
+   Ficar em dia como o "Catch up" do Slack e a caixa do Gmail no iPhone (chips, dias, deslizar, marcar tudo).
+   As cores saem dos tokens da página (--ink, --muted, --gold, --navy...), sempre no escuro: a página do celular não tem
+   tema claro (nada põe html[data-tema="claro"] nem body.claro; os tokens do claro abaixo ficam prontos para quando ela
+   tiver), então os prints "dia" e "noite" saem iguais. Toque de 44 px; a 390 px, nada de rolar para o lado. */
+:root{
+  --fx-fundo:#0F1F45; --fx-fundo-2:#14264F; --fx-borda:rgba(255,255,255,.14); --fx-texto:var(--ink,#F4F6FB); --fx-suave:var(--muted,#9AA8C4);
+  --fx-ouro:var(--gold,#E2B84A); --fx-ouro-2:var(--gold-2,#F6D77E); --fx-verde:var(--green,#48D680); --fx-erro:#FF8A80;
+  --fx-sombra:0 12px 30px rgba(0,0,0,.5); --fx-veu:rgba(0,0,0,.45);
+}
+html[data-tema="claro"],body.claro{
+  --fx-fundo:#FFFFFF; --fx-fundo-2:#F3F5F9; --fx-borda:#DCE3ED; --fx-texto:#14213D; --fx-suave:#5A6782;
+  --fx-ouro:#9A7412; --fx-ouro-2:#7A5B0C; --fx-verde:#1E8A4C; --fx-erro:#B3261E; --fx-sombra:0 12px 30px rgba(20,33,61,.18); --fx-veu:rgba(20,33,61,.35);
+}
+
+/* ---- a faixa (acima das mensagens, só na conversa central) ---- */
+.fx-faixa{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:0 6px 0 10px;min-height:48px;
+  background:color-mix(in srgb,var(--fx-fundo) 92%,transparent);border-bottom:1px solid var(--fx-borda);color:var(--fx-texto);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:relative;z-index:2}
+.fx-barras{flex:none;display:flex;flex-direction:column;gap:2px;width:3px;align-self:stretch;padding:8px 0}
+.fx-barras i{flex:1;border-radius:2px;background:var(--fx-borda)}
+.fx-barras i.on{background:var(--fx-ouro)}
+.fx-ir{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0;text-align:left;color:inherit;background:none;border:0}
+.fx-pino{flex:none;font-size:16px;line-height:1}
+.fx-txt{min-width:0;display:flex;flex-direction:column;gap:1px}
+.fx-txt b{font-size:12.5px;font-weight:650;color:var(--fx-ouro);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-txt span{font-size:13.5px;color:var(--fx-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-pend{opacity:.6}
+.fx-n{flex:none;font-size:12px;font-weight:600;color:var(--fx-suave);font-variant-numeric:tabular-nums}
+.fx-abrir{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:17px;color:var(--fx-suave);background:none;border:0}
+.fx-faixa button:focus-visible,.fx-folha button:focus-visible,.fx-menu button:focus-visible,.ed-folha button:focus-visible,.ed-item:focus-visible,.ed-botao:focus-visible{outline:2px solid #B9D2FF;outline-offset:1px}
+
+/* ---- o selo no balão (ao lado da hora, como o pino do WhatsApp) ---- */
+.fx-selo{display:inline-block;margin:0 6px 0 0;font-size:11px;font-weight:600;line-height:1.2;color:var(--fx-ouro-2);white-space:nowrap;vertical-align:baseline}
+.fx-selo.fx-ok{color:var(--fx-verde)}
+.aviso.sessao .fx-selo{margin-left:6px}
+
+/* ---- os itens no menu do balão (#dMenuBalao) ---- */
+.fx-menu{display:flex;flex-direction:column;border-top:1px solid var(--fx-borda);margin-top:2px;padding-top:2px}
+.fx-menu button{min-height:44px}
+.fx-menu button[disabled]{opacity:.55}
+.fx-menu-velho{display:block;padding:0 14px 8px;font-size:12px;color:var(--fx-suave)}
+
+/* ---- a folha (de baixo no celular, no meio no PC) ---- */
+.fx-fundo,.ed-fundo{position:fixed;inset:0;z-index:20;background:var(--fx-veu)}
+.fx-folha,.ed-folha{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:min(80vh,640px);display:flex;flex-direction:column;
+  padding:10px 16px calc(var(--bottom,0px) + 12px);border-radius:18px 18px 0 0;background:var(--fx-fundo);border:1px solid var(--fx-borda);
+  box-shadow:0 -8px 30px rgba(0,0,0,.5);color:var(--fx-texto);overflow:hidden;max-width:100vw;box-sizing:border-box}
+@media (min-width:700px){.fx-folha,.ed-folha{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:440px;border-radius:18px}}
+.fx-folha-topo,.ed-topo{flex:none;display:flex;align-items:center;gap:8px;min-width:0;padding:0 0 8px}
+.fx-folha-topo b,.ed-topo b{flex:1;min-width:0;font-size:15.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-x,.ed-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--fx-suave);font-size:17px;background:none;border:0}
+.fx-folha-txt{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;
+  padding:10px 12px;border-radius:12px;background:var(--fx-fundo-2);border-left:3px solid var(--fx-ouro)}
+.fx-meta{flex:none;margin:8px 2px 0;font-size:12.5px;color:var(--fx-suave)}
+.fx-acoes{flex:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fx-bt{flex:1 1 120px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--fx-fundo-2);border:1px solid var(--fx-borda);color:var(--fx-texto);font-weight:600}
+.fx-bt-ok{background:var(--fx-ouro);border-color:var(--fx-ouro);color:var(--navy,#0B1E3F)}
+.fx-bt[disabled]{opacity:.5}
+.fx-velho{flex:none;margin:10px 2px 0;font-size:12.5px;color:var(--fx-suave)}
+.fx-vazio{color:var(--fx-suave);font-size:14px;margin:8px 2px}
+.fx-nav{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;color:var(--fx-suave);font-size:13px;font-variant-numeric:tabular-nums}
+.fx-bt-nav{width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--fx-texto);background:none;border:0}
+.fx-bt-nav[disabled]{opacity:.3}
+
+/* ---- o botão "Em dia N" (ao lado do 🍃 da Batelada) ---- */
+.ed-botao{position:relative;display:inline-flex!important;align-items:center;gap:4px;width:auto!important;min-width:44px;height:44px!important;
+  padding:0 8px!important;border-radius:999px!important;font-size:12.5px!important;color:var(--fx-texto)}
+.ed-botao.hidden{display:none!important}
+.ed-b-t{font-weight:600;white-space:nowrap}
+/* o número fica ao lado do "Em dia" (o .bt-topo b da página o põe no canto: aqui volta para a linha) */
+.ed-botao b.ed-b-n{position:static;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font-size:11.5px;line-height:1;
+  font-weight:700;background:var(--fx-ouro);color:var(--navy,#0B1E3F);font-variant-numeric:tabular-nums}
+.ed-botao b.ed-b-n.ed-zero{background:var(--fx-fundo-2);color:var(--fx-verde)}
+.ed-ponto{position:absolute;top:6px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--coral,#FF5A4F);box-shadow:0 0 0 2px var(--fx-fundo)}
+/* até 440 px (o iPhone de 390 e o Max de 430) o "Em dia" vira o ícone: o nome da conversa fica inteiro ("MAESTRO", não
+   "MAEST…"), como o topo do WhatsApp e do Telegram, que não cortam o nome por causa de um ícone */
+@media (max-width:440px){.ed-b-t{display:none}.ed-botao::before{content:"📥";font-size:15px;line-height:1}.ed-botao{padding:0 6px!important;gap:3px}}
+
+/* ---- a folha do Ficar em dia ---- */
+.ed-topo-n{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--fx-ouro);color:var(--navy,#0B1E3F)}
+.ed-chips{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px;max-width:100%}
+.ed-chips::-webkit-scrollbar{display:none}
+.ed-chip{flex:none;min-height:36px;padding:0 12px;border-radius:999px;background:var(--fx-fundo-2);border:1px solid var(--fx-borda);color:var(--fx-texto);font-size:13px;white-space:nowrap;position:relative}
+.ed-chip::after{content:"";position:absolute;inset:-4px 0}
+.ed-chip b{font-size:11.5px;color:var(--fx-ouro-2)}
+.ed-chip.on{background:var(--fx-ouro);border-color:var(--fx-ouro);color:var(--navy,#0B1E3F)}
+.ed-chip.on b{color:inherit}
+.ed-barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 0 6px}
+.ed-mostrar{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:13px;color:var(--fx-suave)}
+.ed-mostrar input{width:18px;height:18px;accent-color:var(--fx-ouro)}
+.ed-tudo{min-height:44px;padding:0 12px;border-radius:12px;background:none;border:1px solid var(--fx-borda);color:var(--fx-ouro-2);font-weight:600;font-size:13px}
+.ed-parado,.ed-erro,.ed-mais{flex:none;margin:0 0 8px;padding:8px 10px;border-radius:10px;font-size:12.5px;overflow-wrap:anywhere}
+.ed-parado{background:rgba(226,184,74,.14);color:var(--fx-ouro-2)}
+.ed-erro{background:rgba(255,90,79,.14);color:var(--fx-erro)}
+.ed-erro button{min-height:44px;margin-left:6px;padding:0 10px;border-radius:8px;background:none;border:1px solid currentColor;color:inherit;font-weight:600}
+.ed-mais{color:var(--fx-suave);text-align:center}
+/* o aviso com Desfazer dentro da folha aberta (o #dAviso da conversa fica atrás do véu) */
+.ed-aviso{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:4px 4px 4px 12px;border-radius:10px;font-size:13px;background:rgba(72,214,128,.14);color:var(--fx-texto);overflow-wrap:anywhere}
+.ed-aviso.ed-aviso-err{background:rgba(255,90,79,.14);color:var(--fx-erro)}
+.ed-aviso button{flex:none;min-height:44px;padding:0 12px;border-radius:8px;background:none;border:0;color:var(--fx-ouro-2);font-weight:700}
+.ed-lista{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;list-style:none;margin:0;padding:0}
+.ed-dia{position:sticky;top:0;z-index:1;padding:8px 2px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fx-suave);background:var(--fx-fundo)}
+.ed-novas{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:11.5px;font-weight:700;color:var(--coral,#FF5A4F)}
+.ed-novas::before,.ed-novas::after{content:"";flex:1;height:1px;background:currentColor;opacity:.5}
+.ed-item{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:10px 4px;border-bottom:1px solid var(--fx-borda);touch-action:pan-y;transition:transform .15s ease,opacity .15s;background:var(--fx-fundo);position:relative}
+.ed-item.ed-alta .ed-ic{box-shadow:inset 0 0 0 2px var(--coral,#FF5A4F)}
+.ed-item.ed-lido{opacity:.8}   /* o lido mais apagado, sem descer o trecho cinza de 4,5:1 */
+.ed-item.ed-pend{opacity:.7}
+.ed-item.ed-pronto{background:color-mix(in srgb,var(--fx-verde) 18%,var(--fx-fundo))}
+.ed-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:var(--fx-fundo-2)}
+.ed-corpo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ed-l1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ed-l1 b{flex:1;min-width:0;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-l1 time{flex:none;font-size:12px;color:var(--fx-suave);font-variant-numeric:tabular-nums}
+.ed-tit{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.ed-tr{font-size:13px;color:var(--fx-suave);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ed-acoes{flex:none;display:flex;gap:2px}
+.ed-bt{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:17px;color:var(--fx-texto);background:none;border:0}
+.ed-bt[aria-pressed="true"]{color:var(--fx-suave)}
+.ed-vazio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:28px 12px;text-align:center;color:var(--fx-suave);font-size:13.5px}
+.ed-vazio b{color:var(--fx-texto);font-size:16px}
+.ed-vazio-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:28px;color:var(--fx-verde);background:color-mix(in srgb,var(--fx-verde) 16%,transparent)}
+.ed-esqueleto{display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.ed-esqueleto i{display:block;height:52px;border-radius:12px;background:linear-gradient(90deg,var(--fx-fundo-2),var(--fx-borda),var(--fx-fundo-2));background-size:200% 100%;animation:ed-brilho 1.2s linear infinite}
+@keyframes ed-brilho{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.ed-esqueleto i{animation:none}.ed-item{transition:none}}

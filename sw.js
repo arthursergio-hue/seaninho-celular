@@ -65,8 +65,32 @@
 // o 0.9.0.31 ou de antes, a lista chega com 12 itens e o texto cortado, e todo item cortado pede o ✓ Confirmar (a trava não vê o
 // resto). Publicar a celular/web INTEIRA da main já juntada, pelo conferir_pagina.py (sem o pvlista.js, o addAll da
 // instalação falha e o iPhone fica na casca velha).
-const CACHE = "seaninho-v43";
-const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./usoia.js", "./ninja.js", "./ninjavivo.js", "./marcar.js", "./decisoes.js", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png"];
+// v44 (04/12, a página vira a Orquestradora, branch celular-orquestradora-0412, sem agente novo: o 0.9.0.32 serve): o nome do app
+// (título, manifest), a aldeia atrás do topo das telas principais, o Hokage no lugar do "◌ Parada", o cartão Contas e IA no lugar
+// da faixa (a tela e o ninja de faixa saíram: usoia.js, ninja.js e ninjavivo.js deixaram a casca), orq.js e contas_ia.js e o
+// rosto do Hokage (orq/*.png) entram na casca. Publicar a celular/web INTEIRA, pelo conferir_pagina.py: sem o orq.js e o
+// contas_ia.js, o addAll da instalação falha e o iPhone fica na casca velha (a v44 nunca baixa).
+// v45 (07/12, a página 0.9.0.34, a Orquestradora inteira, sobre a v44, com o agente 0.9.0.34): entram na casca a navegação
+// e o Início (nav_orq.js, galeria_sessoes.js, andamento.js, contas_pc.js, limite.js, inicio_orq.js), o chat do Hokage
+// como grupo (grupo.js, arroba.js, links.js, lapis.js), o fundo trocável (fundo.js), as Preferências do Hokage
+// (preferencias.js) e os blocos vivos (vivo.js, vivo_mais.js). Os rostinhos do grupo (rostos/ninja-NN.webp) ficam fora
+// da casca e passam pelo doNinja, guardados pelo nome no 1º uso. Com o agente 0.9.0.32, as Preferências, os blocos vivos e
+// o @ do Konoha mostram o resumo e a nota "precisa do Seaninho do PC atualizado", sem estrago. Publicar a celular/web
+// INTEIRA (com a pasta rostos/), pelo conferir_pagina.py: sem um dos 14 scripts novos, o addAll falha e o iPhone fica
+// na casca velha.
+// pro-116 (04/12, juntada na v45 em 07/12): a Conta do Claude 2.0 em vidro (conta_glass.js e conta_glass.css na casca,
+// depois do modo_ia.js; o MESMO arquivo do Monitor geral do Pro, conferido por byte nos testes) e o cartão da conta em
+// vidro no cartão de cada PC e na aba Contas. Os 4 bustos do ninja (ninja/*-busto-azul|roxa.webp) vão pelo nome.
+// fixar
+// 07/12 (as mensagens fixadas e o Ficar em dia): fixadas_msg.js, emdia.js e fixar.css entram na CASCA, logo depois do
+// reacoes.js (os testes leem a CASCA literal, então é na linha dela). O número do CACHE sai na junção; publicar o agente
+// com o msg_fixadas e o em_dia nos dois PCs ANTES da página.
+// /fixar
+// pro-117 (07/12, na v45): o modo do proxy de IA se chama Proxy no cartão de vidro (o conta_glass.js e a cabeça do
+// conta_glass.css recopiados do Pro 1.6.47, o mesmo arquivo por byte). Nenhum arquivo novo na casca: publicar a v45
+// com a pro-117 junto; se a v45 já tiver saído sem ela, o CACHE sobe para a v46.
+const CACHE = "seaninho-v45";
+const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./tarefas.js", "./tarefas.css"];
 
 self.addEventListener("install", e => {
   // "reload": sem o cache HTTP do GitHub Pages (10 min), que podia misturar arquivos de duas versões
@@ -83,6 +107,8 @@ self.addEventListener("activate", e => {
 // activate apaga a velha): a cópia guardada primeiro, pelo nome, e a rede só na primeira vez de cada uma. Nunca no banco.
 // pro-72: o ninja vivo (o ninjavivo.js na casca; as folhas ninja/*-vivo-*.webp e o ninja/ninja-vivo.json pelo nome).
 const NINJA = /\/ninja\/[a-z0-9-]+\.(webp|json)$/;
+// 04/12: os rostinhos do chat como grupo (rostos/ninja-NN.webp, 37 de ~3,7 KB): fora da casca, só os que aparecem, pelo nome
+const ROSTO = /\/rostos\/ninja-\d{2}\.webp$/;
 async function doNinja(req) {
   const cache = await caches.open(CACHE);
   const guardada = await cache.match(req, {ignoreSearch: true});
@@ -98,7 +124,8 @@ async function doNinja(req) {
 // guarda resposta boa (antes, um 404 ou 5xx podia virar a cópia). O Supabase nunca passa por aqui.
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  if (NINJA.test(new URL(e.request.url).pathname)) { e.respondWith(doNinja(e.request)); return; }
+  const caminho = new URL(e.request.url).pathname;
+  if (NINJA.test(caminho) || ROSTO.test(caminho)) { e.respondWith(doNinja(e.request)); return; }   // 04/12: e os rostinhos do grupo
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const guardada = await cache.match(e.request, {ignoreSearch: true});
@@ -125,7 +152,7 @@ const loteDoAviso = d => { const id = String(d.lote || d.id || ""); return id &&
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data.json(); } catch (_) {}
-  const avisar = self.registration.showNotification(d.titulo || "Seaninho", {
+  const avisar = self.registration.showNotification(d.titulo || "Orquestradora", {
     // v24: um aviso por lote de decisões (com a tag de sempre, um lote apagava o aviso do outro). O agente 0.9.0.14 manda
     // o id do lote ("lote") e a tag "dc:<PC do lote>|<id>", a mesma nos dois PCs (o iPhone troca um aviso pelo outro);
     // sem ela, "dc:<lote>"

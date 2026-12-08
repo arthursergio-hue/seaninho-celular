@@ -551,7 +551,20 @@ function alturaEditor() {
 function encaixarEditor() {
   const c = tela(), p = $("ePalco").getBoundingClientRect();
   if (!c.width || !p.width) return;
-  const {w, h} = encaixar(c.width, c.height, Math.max(40, p.width - 24), Math.max(40, p.height - 16));
+  // 07/12 (a conferência dos prints, tela 10): a régua da espessura não passa por cima da foto. A foto deitada deixa palco
+  // em cima: a régua vai para esse vão (a foto fica do tamanho de sempre). Sem vão (a foto em pé), a foto abre a folga da
+  // régua dos dois lados (segue no meio). A bola (26 px) passa 13 px das pontas da régua: a folga dela fica de fora.
+  const barra = $("eBarra");
+  let {w, h} = encaixar(c.width, c.height, Math.max(40, p.width - 24), Math.max(40, p.height - 16));
+  const vao = (p.height - h) / 2;
+  if (barra) {
+    if (vao >= 130) { barra.style.top = "16px"; barra.style.bottom = Math.ceil(p.height - vao + 18) + "px"; }
+    else {
+      barra.style.top = barra.style.bottom = "";
+      const b = barra.getBoundingClientRect(), lado = b.width ? Math.max(12, Math.ceil(p.right - b.left) + 4) : 12;
+      ({w, h} = encaixar(c.width, c.height, Math.max(40, p.width - 2 * lado), Math.max(40, p.height - 16)));
+    }
+  }
   c.style.width = Math.floor(w) + "px"; c.style.height = Math.floor(h) + "px";
   E.fit = {w: Math.floor(w), h: Math.floor(h), W: p.width, H: p.height};
   const digitando = !!E.escrevendo || [$("eLegenda"), $("eTexto")].includes(document.activeElement);

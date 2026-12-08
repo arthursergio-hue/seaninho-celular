@@ -243,9 +243,11 @@ function ladrilho(s, op = {}) {
     pe = (ev.fila ? `<button type="button" class="mz-resp" data-mz-abrir>Responder ›</button><p class="mz-motivo">🕓 Esperando a sua resposta: a mensagem entra depois dela.</p>` : "")
       + `<form class="mz-caixa" data-mz-form data-pc="${esc(s.pc)}" data-id="${esc(s.id)}"><textarea class="mz-in" data-mz-texto rows="1" enterkeyhint="send" autocomplete="off" maxlength="${TEXTO_MAX}" placeholder="Mensagem…" aria-label="Mensagem para ${esc(titulo)}">${esc(r)}</textarea><button type="submit" class="mz-env" data-mz-enviar aria-label="Enviar para ${esc(titulo)}">➤</button></form>`;
   }
+  // 04/12: a sessão em repouso (ociosa/parada) mostra o Hokage da Orquestradora no lugar do "◌" (orq.js); sem o orq.js, o glifo de sempre
+  const rosto = !cen && (k === "ociosa" || k === "parada") && !!(globalThis.Orq && globalThis.Orq.ocio);
   const st = envioDe(s, op.pedido, op.agora);
   return `<div class="mz-t est-${esc(k)}${cen ? " mz-central" : ""}${s.desligado ? " off" : ""}" data-mz-t data-pc="${esc(s.pc)}" data-id="${esc(s.id)}"${estilo}>
-  <button type="button" class="mz-cab" data-mz-abrir aria-label="Abrir a conversa: ${esc(titulo)}${op.varios ? ", " + esc(s.pc) : ""}"><span class="mz-ic" aria-hidden="true">${esc(icone)}</span><span class="mz-tit">${esc(titulo)}</span>${op.varios ? `<span class="mz-pc" title="${esc(s.pc)}">${esc(siglaPc(s.pc))}</span>` : ""}</button>
+  <button type="button" class="mz-cab" data-mz-abrir aria-label="Abrir a conversa: ${esc(titulo)}${op.varios ? ", " + esc(s.pc) : ""}"><span class="mz-ic${rosto ? " mz-ic-orq" : ""}" aria-hidden="true">${rosto ? globalThis.Orq.ocio({classe: "mz"}) : esc(icone)}</span><span class="mz-tit">${esc(titulo)}</span>${op.varios ? `<span class="mz-pc" title="${esc(s.pc)}">${esc(siglaPc(s.pc))}</span>` : ""}</button>
   ${corpo}${pe}${st ? `<p class="mz-envio ${st.k}" role="status">${esc(st.texto)}</p>` : ""}
 </div>`;
 }
@@ -351,6 +353,7 @@ const CSS = `
 .mz-ic{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:8px;font-size:13px;background:var(--glass-2);color:var(--muted)}
 .est-trabalhando .mz-ic{color:var(--green);background:rgba(72,214,128,.14)}
 .est-esperando .mz-ic{background:var(--gold);color:var(--navy)}
+.mz-ic.mz-ic-orq{width:30px;height:30px;background:none;overflow:visible}
 .mz-central .mz-ic{background:rgba(var(--mz-rgb),.38);color:#fff;font-size:14px}
 .mz-tit{flex:1;min-width:0;font-weight:650;font-size:14.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mz-pc{flex:none;font-size:10.5px;font-weight:750;letter-spacing:.3px;padding:2px 5px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted)}
@@ -386,6 +389,7 @@ const CSS = `
 .mz-chip.trabalhando{background:rgba(72,214,128,.16);color:var(--green)}
 .mz-chip.esperando{background:var(--gold);color:var(--navy)}
 .mz-chip.desligado{background:rgba(255,255,255,.08);color:var(--faint)}
+.mz-chip.ociosa,.mz-chip.parada{background:none;padding:2px 0;font-weight:500;color:var(--muted)}   /* 07/12: --muted (≥ 4,5:1, DIRECAO §1); discreto pelo peso, não pela cor */
 .mz-caixa{display:flex;align-items:center;gap:2px;padding:0 0 0 10px;border-radius:23px;background:rgba(255,255,255,.07);border:1px solid var(--stroke-2);cursor:text}
 .mz-caixa:focus-within{border-color:rgba(226,184,74,.65)}
 .mz-in{flex:1;min-width:0;height:44px;border:0;background:none;color:var(--ink);font-size:16px;line-height:22px;padding:11px 0;border-radius:0;resize:none;overflow:hidden;white-space:nowrap;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;font-family:inherit}

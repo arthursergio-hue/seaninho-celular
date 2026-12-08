@@ -1,0 +1,194 @@
+{
+ "total": 37,
+ "lado": 96,
+ "formato": "webp",
+ "qualidade": 80,
+ "origem": "konoha-local/web/rostos",
+ "arquivos": [
+  {
+   "arquivo": "ninja-01.webp",
+   "bytes": 3794,
+   "sha256_origem": "b0eb93c63e066fa950e88940b76a96e87167addfc29c705a83b95a0852cfe802"
+  },
+  {
+   "arquivo": "ninja-02.webp",
+   "bytes": 3868,
+   "sha256_origem": "7a9f53d36d41085e1e13140af8bd7a339270d7a2094af6eb297ab4d427193f62"
+  },
+  {
+   "arquivo": "ninja-03.webp",
+   "bytes": 3706,
+   "sha256_origem": "e251b32ddf2f0d5414790023528e6db928385e538c4d6865c7b6fb888586be5f"
+  },
+  {
+   "arquivo": "ninja-04.webp",
+   "bytes": 3870,
+   "sha256_origem": "eeb9e12e171a78c5a3d8cc25075c6ea1b73c470ddf46ead195cf454008db7f73"
+  },
+  {
+   "arquivo": "ninja-05.webp",
+   "bytes": 3890,
+   "sha256_origem": "8de2400cee0f9466da8c5d1ee14e8a8656558e65259e1353fbedf64b0cbe311f"
+  },
+  {
+   "arquivo": "ninja-06.webp",
+   "bytes": 3600,
+   "sha256_origem": "80f5fe42ccf4038cfd80e09521af8ca72a463598ef6fc2d3ab1406fc611830e5"
+  },
+  {
+   "arquivo": "ninja-07.webp",
+   "bytes": 3512,
+   "sha256_origem": "d82242e1d2aa5162762724b6d6504d4dd5675b72c33bbc8f55cce65dc16334e7"
+  },
+  {
+   "arquivo": "ninja-08.webp",
+   "bytes": 3800,
+   "sha256_origem": "783189a5deee32cd91bbadad5362d27f73a3f5d819dd061a2d6564d34311fba6"
+  },
+  {
+   "arquivo": "ninja-09.webp",
+   "bytes": 3454,
+   "sha256_origem": "9f4b70be1d2c8145df9d95a270bad7f142ab24720d43cbdaba7f9a74f7f7a1b1"
+  },
+  {
+   "arquivo": "ninja-10.webp",
+   "bytes": 3938,
+   "sha256_origem": "c8bff3f98dd07f3db8fa5a2e07d487b08e97258f3ed8758b514503f3d951eb5f"
+  },
+  {
+   "arquivo": "ninja-11.webp",
+   "bytes": 3594,
+   "sha256_origem": "4f37d0ac6449389ca9ca953d21e0aed79185ff1080f9ead80dd995da7292cae8"
+  },
+  {
+   "arquivo": "ninja-12.webp",
+   "bytes": 3804,
+   "sha256_origem": "e839391f7006975f658cfe4d856a41aac07a1c15d2941ffa6a8d0fb36477d0b4"
+  },
+  {
+   "arquivo": "ninja-13.webp",
+   "bytes": 3520,
+   "sha256_origem": "4ebdae0cc206303042ddd2181da6b87758c0dec8a5851e53f2bbb06aa220e1b7"
+  },
+  {
+   "arquivo": "ninja-14.webp",
+   "bytes": 3746,
+   "sha256_origem": "f68f29a3128c9f231d2c9dd512726dd2bf54ec57bd3fc1f60af87f5bce1bdba2"
+  },
+  {
+   "arquivo": "ninja-15.webp",
+   "bytes": 3810,
+   "sha256_origem": "59440cfd881d845893f791bcf9cbc6287258469e439d4a87448b30ae82eb264a"
+  },
+  {
+   "arquivo": "ninja-16.webp",
+   "bytes": 3512,
+   "sha256_origem": "43ff8df0badc8349afcb51912904ee3a147f6bd620a3febd9ca40c43883d611c"
+  },
+  {
+   "arquivo": "ninja-17.webp",
+   "bytes": 3934,
+   "sha256_origem": "65ac3d60931b4fe555f32d7a7e8e966394cdf3f214a04b1ba4b40c1c9f389dd8"
+  },
+  {
+   "arquivo": "ninja-18.webp",
+   "bytes": 3736,
+   "sha256_origem": "9a9ae83b5800db13a83bc60346575b32268ea156e062010d3c9750e82e13f281"
+  },
+  {
+   "arquivo": "ninja-19.webp",
+   "bytes": 3316,
+   "sha256_origem": "35480830747180a670d8f4ef0239576cfb2a8f49c862fb30f42d12b505c2def9"
+  },
+  {
+   "arquivo": "ninja-20.webp",
+   "bytes": 3796,
+   "sha256_origem": "a62f49c11c1645034757f89a2b0c0c40e7fa603d737d6d94f1c4701625895b5e"
+  },
+  {
+   "arquivo": "ninja-21.webp",
+   "bytes": 3576,
+   "sha256_origem": "f7d36094f21478c4bcb2e149880419f45a0087a22bbbe1ac0e5f48b4d52540d8"
+  },
+  {
+   "arquivo": "ninja-22.webp",
+   "bytes": 3790,
+   "sha256_origem": "b50ca2954b3850965d55aefd9f079f4088cca82ae341b11c3a761912ff7e2e12"
+  },
+  {
+   "arquivo": "ninja-23.webp",
+   "bytes": 3828,
+   "sha256_origem": "d21fc0d67f719af4ac9e7b0cd9d5082bc174e20d9d8857ac5ad0479a9c43d216"
+  },
+  {
+   "arquivo": "ninja-24.webp",
+   "bytes": 3886,
+   "sha256_origem": "73773787420f5f7e8fe293e260a8a909c4c3e17ad417815659c1c2ebed82c577"
+  },
+  {
+   "arquivo": "ninja-25.webp",
+   "bytes": 3744,
+   "sha256_origem": "fec5a9fec8ade657570fe1f80c5cb26ed2d2abbe8c61073bf7504266293a24e3"
+  },
+  {
+   "arquivo": "ninja-26.webp",
+   "bytes": 3820,
+   "sha256_origem": "b4a99942b1dc0996151c530e8db375d4a567a16272ca5216a7298f09062a144e"
+  },
+  {
+   "arquivo": "ninja-27.webp",
+   "bytes": 3744,
+   "sha256_origem": "224d1ba1c43fec7a5b317c3a13b125a1247da4b27fdf4daa042d05cd98aa0c89"
+  },
+  {
+   "arquivo": "ninja-28.webp",
+   "bytes": 3864,
+   "sha256_origem": "4b870b522a3750d73323d0f7e0f525703dd8d2aefc68f7a0433d4da982dc9b0a"
+  },
+  {
+   "arquivo": "ninja-29.webp",
+   "bytes": 4074,
+   "sha256_origem": "38e7d750a8c1acb9c94a48ca71d97ee3d9a5b358804beeac1efad8487192fd07"
+  },
+  {
+   "arquivo": "ninja-30.webp",
+   "bytes": 3614,
+   "sha256_origem": "a691a0fa29c606aa7a35092da9ee64a1994cb80d146bdc878f2645bb48a3a91e"
+  },
+  {
+   "arquivo": "ninja-31.webp",
+   "bytes": 3736,
+   "sha256_origem": "9683546007937edd74972ddcbf9225361be246aee6320d5f38d81d3cee71eba4"
+  },
+  {
+   "arquivo": "ninja-32.webp",
+   "bytes": 3814,
+   "sha256_origem": "d9c45a9a3d46ea11e47871aa46a5f5c1a66fcf2f7cc238d15dc214848985c3fd"
+  },
+  {
+   "arquivo": "ninja-33.webp",
+   "bytes": 3760,
+   "sha256_origem": "1913a3846decb96ba4e953df3bd030e0847c973cdceda350204b623fcc70f920"
+  },
+  {
+   "arquivo": "ninja-34.webp",
+   "bytes": 3998,
+   "sha256_origem": "6627097bb9d2d50608aa139f8a44f7d7e1f0c921169b0915a3774a479ce7ffbf"
+  },
+  {
+   "arquivo": "ninja-35.webp",
+   "bytes": 3804,
+   "sha256_origem": "3d9d8a7189528e306cab4a6769975e9d77ab360fa28825af7c0744decc557f0c"
+  },
+  {
+   "arquivo": "ninja-36.webp",
+   "bytes": 3758,
+   "sha256_origem": "acd50bde47075165389c931b0659a01a28dd2ce81cdb142fc913a405f4921a47"
+  },
+  {
+   "arquivo": "ninja-37.webp",
+   "bytes": 3730,
+   "sha256_origem": "9818ccbb3dafef76784a1574136019df37f3ad35534deb153ea534bc419f7351"
+  }
+ ]
+}

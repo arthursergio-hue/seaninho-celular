@@ -152,7 +152,10 @@ function htmlResumo(dados, op) {
     const quando = p.quando ? (p.quando >= inicioDoDia(agora) ? horaDe(p.quando) : `${diaDe(p.quando)} ${horaDe(p.quando)}`) : "";
     return `<button type="button" class="mp-res" data-mp-tudo><span class="mp-res-ic" aria-hidden="true">${e.ic}</span><span class="mp-res-t"><b>${esc(umaLinha(p.texto, 90) || "(sem texto)")}</b><small>${esc([e.rot, quando].filter(Boolean).join(" · "))}</small></span></button>`;
   }).join("");
-  return `<section class="bloco mp-bloco"><h3>📝 Meus pedidos <button type="button" class="mp-ir" data-mp-tudo>${esc(plural(c.abertos, "aberto", "abertos"))} · ver tudo ›</button></h3>${linhas}</section>`;
+  // 07/12 (o cético da etapa 2: "MEUS / PEDIDOS" em duas linhas e o "›" sozinho embaixo, a 390 e a 360): o título numa linha e
+  // o link curto ("2 abertos ›"); o "ver tudo" fica no nome do botão para o leitor de tela
+  const n = plural(c.abertos, "aberto", "abertos");
+  return `<section class="bloco mp-bloco"><h3><span class="mp-tit">📝 Meus pedidos</span> <button type="button" class="mp-ir" data-mp-tudo aria-label="${esc(n)}: ver tudo">${esc(n)} ›</button></h3>${linhas}</section>`;
 }
 
 // O que um toque pede: {acao: "mais", id} (o ver mais/menos: a página chama alternar(id) e redesenha), {acao:
@@ -212,7 +215,8 @@ const CSS = `
 .mp-res-t{flex:1;min-width:0;display:flex;flex-direction:column}
 .mp-res-t b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp-res-t small{font-size:12.5px;color:var(--muted)}
-.mp-ir{margin-left:auto;min-height:44px;padding:0 4px;font-size:13.5px;font-weight:600;color:var(--gold-2,#F6D77E);text-transform:none;letter-spacing:0}
+.mp-ir{flex:none;margin-left:auto;min-height:44px;padding:0 4px;font-size:13.5px;font-weight:600;color:var(--gold-2,#F6D77E);text-transform:none;letter-spacing:0;white-space:nowrap}
+.mp-tit{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp-tela .mp-filtros .mp-chip{flex:1 1 auto;padding:0 10px;font-size:14px;white-space:nowrap}
 .mp-chip.mp-sem{flex-grow:1.4}
 .mp-busca{position:relative;display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:0 4px 0 12px;border-radius:12px;background:rgba(255,255,255,.09)}

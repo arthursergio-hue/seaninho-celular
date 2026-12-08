@@ -1,7 +1,7 @@
 {
-  "name": "Seaninho",
-  "short_name": "Seaninho",
-  "description": "As sessões do Claude e as atualizações do Seaninho Pro no celular.",
+  "name": "Orquestradora",
+  "short_name": "Orquestradora",
+  "description": "A Orquestradora no celular: as sessões do Claude, o Para você, as decisões e as contas e a IA dos seus PCs.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

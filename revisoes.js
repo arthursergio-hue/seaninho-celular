@@ -665,6 +665,14 @@ const CSS = `
 .rv-resumo{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin:8px 0 2px;padding:8px 12px;border-radius:12px;background:var(--glass-2);color:var(--ink);text-align:left}
 .rv-resumo b{flex:none;font-size:14px}
 .rv-resumo span:not(.rv-ir){flex:1;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 07/12: no Início, o resumo dentro de um bloco como os outros (a página embrulha: .rv-bloco); o ▾ e o ✕ do Início organizável
+   ficam dentro do bloco, na mesma linha, e o botão ocupa o meio inteiro (44 px de toque) */
+#tabInicio .rv-bloco{padding-top:8px;padding-bottom:8px}
+#tabInicio .rv-bloco>.esp-cab{margin:0}
+#tabInicio .rv-bloco .rv-resumo{min-height:44px;margin:0;padding:0 2px;background:none;border-radius:10px}
+#tabInicio .rv-bloco .rv-resumo:active{background:var(--glass-2)}
+#tabInicio .rv-bloco .rv-resumo b{font-size:13px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}   /* o título como o dos outros blocos (.bloco h3) */
+#tabInicio .rv-bloco .rv-ir{font-size:13.5px;font-weight:600}
 @media (prefers-reduced-motion:reduce){.rv-cara{transition:none}}
 `;
 

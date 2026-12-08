@@ -32,6 +32,7 @@ const ICONE_SEM_TIPO = "📦", ICONE_PESSOAL = "🔒";
 const TITULO_PESSOAL = "Entrega de uma sessão pessoal";
 const ONLINE_MS = 150000;       // o mesmo online() da página
 const COMENTARIO_MAX = 3000;    // o TEXTO_MAX do Monitor (o pedido inteiro cabe nas 8000 letras do cel_pedir)
+const MOTIVO_NC_MAX = 160;      // 26/11: o porquê do ajuste que não chegou (o MOTIVO_NC_MAX do agente)
 const RESUMO_N = 3;             // o bloco do Início: as 3 últimas
 const MINIS_POR_VEZ = 4;        // miniaturas pedidas ao banco de uma vez (o MINIS_JUNTAS do Monitor)
 // O 🖥 No PC e os botões extras só existem no agente 0.9.0.18 (o de antes responde "ação desconhecida", sem estrago).
@@ -99,22 +100,28 @@ function limpar(it) {
   const pessoal = it.pessoal === true;
   const estado = ESTADOS.includes(it.estado) ? it.estado : "nova";
   const base = {id: it.id, pc: String(it.pc || ""), quando: ms(it.quando), estado, pessoal,
-    tipo: ROT_TIPO[it.tipo] ? it.tipo : ""};
+    tipo: ROT_TIPO[it.tipo] ? it.tipo : "", naoChegou: false, motivoNc: ""};
   if (pessoal) return {...base, titulo: TITULO_PESSOAL, projeto: "", quem: "", resumo: "", mini: "", link: "", acoes: []};
+  // 26/11: o Pedir ajuste que não chegou à sessão (o agente marca "ajuste_nao_chegou", com o porquê)
+  const nc = estado === "ajuste" && it.ajuste_nao_chegou === true;
   return {...base, titulo: umaLinha(it.titulo, 200) || "Entrega", projeto: umaLinha(it.projeto, 80),
     quem: umaLinha(it.quem, 80), resumo: String(it.resumo || "").trim().slice(0, 280),
-    mini: miniValida(it.mini) ? it.mini : "", link: linkSeguro(it.link), acoes: limparAcoes(it.acoes)};
+    mini: miniValida(it.mini) ? it.mini : "", link: linkSeguro(it.link), acoes: limparAcoes(it.acoes),
+    naoChegou: nc, motivoNc: nc ? umaLinha(it.ajuste_motivo, MOTIVO_NC_MAX) : ""};
 }
 
 // Os dois PCs leem os mesmos índices no Drive e publicam cada um a sua lista: junta pelo id e fica com o estado mais
 // novo (o "estado_quando" do item, se vier; senão, o "gerado" da lista de quem publicou; no empate, o PC dela).
 // "destino" = o PC que recebe a ação (Aprovar, Pedir ajuste): o PC dela se ele publicou; senão, quem publicou (o
 // ligado primeiro, o de lista mais nova no empate). "acoesDe" = o PC cuja lista venceu, de onde vieram os botões
-// extras (é ele que os roda: a chave é do acoes-entregas.json dele); "" sem botão. A mais nova primeiro.
+// extras (é ele que os roda: a chave é do acoes-entregas.json dele); "" sem botão. A mais nova primeiro. 26/11: o
+// "ajuste não chegou" de um PC vale para o mesmo pedido (o mesmo estado_quando) da lista do outro: só o PC que mandou
+// o pedido sabe se a central dele leu.
 function juntar(pcs, agoraMs) {
   const agora = agoraMs ?? Date.now();
   const pubs = new Map();   // pc -> {ligado, gerado}
   const por = new Map();    // id -> {it, peso, pc}
+  const ncs = new Map();    // "id|peso" -> o porquê do ajuste que não chegou
   for (const p of listaDePcs(pcs)) {
     const b = blocoDe(p), pc = String(p.pc || "");
     if (!b || !pc) continue;
@@ -123,6 +130,7 @@ function juntar(pcs, agoraMs) {
     for (const it of b.itens) {
       if (!it || typeof it !== "object" || !idValido(it.id)) continue;
       const cand = {it, peso: ms(it.estado_quando) || gerado, pc};
+      if (it.ajuste_nao_chegou === true && it.estado === "ajuste") ncs.set(`${it.id}|${cand.peso}`, it.ajuste_motivo);
       const atual = por.get(it.id);
       if (!atual || cand.peso > atual.peso || (cand.peso === atual.peso && cand.pc === String(it.pc || "") && atual.pc !== cand.pc))
         por.set(it.id, {...cand, publicaram: atual ? atual.publicaram : []});
@@ -133,7 +141,9 @@ function juntar(pcs, agoraMs) {
   const ordemPub = [...pubs.entries()].sort((a, b) => (b[1].ligado - a[1].ligado) || (b[1].gerado - a[1].gerado)).map(x => x[0]);
   const out = [];
   for (const reg of por.values()) {
-    const it = limpar(reg.it);
+    const it = limpar(reg.it), nc = `${it.id}|${reg.peso}`;
+    if (!it.pessoal && it.estado === "ajuste" && !it.naoChegou && ncs.has(nc))
+      Object.assign(it, {naoChegou: true, motivoNc: umaLinha(ncs.get(nc), MOTIVO_NC_MAX)});
     const destino = reg.publicaram.includes(it.pc) ? it.pc : ordemPub.find(pc => reg.publicaram.includes(pc)) || "";
     const acoesDe = it.acoes.length ? reg.pc : "";
     out.push({...it, destino, destinoLigado: !!(pubs.get(destino) || {}).ligado, publicaram: [...reg.publicaram],
@@ -142,7 +152,8 @@ function juntar(pcs, agoraMs) {
   return out.sort((a, b) => b.quando - a.quando);
 }
 
-const ehNova = it => it && it.estado === "nova";
+// "Nova" é o que pede a atenção: a entrega nova e, desde 26/11, a de ajuste que não chegou à sessão
+const ehNova = it => !!it && (it.estado === "nova" || it.naoChegou === true);
 function contarNovas(itens) { return (itens || []).filter(ehNova).length; }
 
 // As miniaturas que faltam baixar, das entregas que aparecem (poucas por vez, nunca em laço: a página chama de novo
@@ -353,6 +364,11 @@ function botoesDe(it, o, a, detalhe) {
   for (const x of limparAcoes(it.acoes)) lista.push(b("▶", x.rotulo, {"data-ent-botao": id, "data-ent-chave": x.acao}, {desligado: ocupado}));
   return lista;
 }
+// 26/11: a linha do Pedir ajuste que não chegou à sessão (o porquê e o caminho: o ✎ Ajuste manda de novo); "" sem.
+function htmlNaoChegou(it) {
+  if (!it || it.pessoal || !it.naoChegou) return "";
+  return `<p class="ent-nc" role="status">⚠ O ajuste não chegou à sessão${it.motivoNc ? ` (${esc(it.motivoNc)})` : ""}. Toque em ✎ Ajuste para mandar de novo.</p>`;
+}
 // O card da lista (o card comum): a faixa da cor do estado, o ícone do tipo, o título, o chip do PC e o "há X" com a
 // bolinha do PC ligado; o selo e o tipo, e "projeto · quem" numa linha só dela (ao lado da prova, a coluna é estreita:
 // junto do selo, ela quebrava no meio); a prova ao lado do resumo; os botões; o "💬 comentar…" (o
@@ -361,7 +377,7 @@ function cartao(it, o, agora, K) {
   const s = estadoDe(it), a = pedidoDe(o, it), aberto = o.ajuste === it.id, enviando = !!a && a.fase === "enviando";
   const meta = metaTexto(it);
   const corpo = it.pessoal ? `<p class="ent-txt mudo">Peça o que precisar na própria sessão, no PC.</p>`
-    : it.resumo ? `<p class="ent-txt">${esc(it.resumo)}</p>` : "";
+    : `${htmlNaoChegou(it)}${it.resumo ? `<p class="ent-txt">${esc(it.resumo)}</p>` : ""}`;
   return K.card({cor: corDe(it), icone: iconeDe(it), titulo: it.titulo, pc: it.pc, quando: it.quando, agora,
     ligado: ligadoDe(it, o.pcs), sub: `${selo(it)}${tipoHtml(it)}${meta ? `<span class="ent-meta">${meta}</span>` : ""}`,
     mini: miniHtml(it, o), corpo, botoes: botoesDe(it, o, a, false),
@@ -434,7 +450,7 @@ function htmlDetalhe(it, op) {
   <div class="ent-det-info">${cab}
     <h3 class="ent-titulo grande">${esc(it.titulo)}</h3>${metaHtml(it)}
     <div class="ent-quando">${esc([it.pc ? "no " + nomeCurto(it.pc) : "", quando].filter(Boolean).join(" · "))}</div>
-    ${it.resumo ? `<p class="ent-resumo">${esc(it.resumo)}</p>` : ""}
+    ${htmlNaoChegou(it)}${it.resumo ? `<p class="ent-resumo">${esc(it.resumo)}</p>` : ""}
     ${it.pessoal ? `<p class="ent-txt mudo">Entrega de uma sessão pessoal: peça o que precisar na própria sessão, no PC.</p>` : ""}
     ${link}${K.linha(linhaDe(a))}${o.ajuste === it.id ? htmlAjuste(it, o) : ""}${K.botoes(botoesDe(it, o, a, true))}
   </div>
@@ -525,6 +541,7 @@ const CSS = `
 .ent-b{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .ent-linha{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
 .ent-linha.erro{color:#FFA49C}
+.ent-nc{margin:0;font-size:14px;font-weight:600;line-height:1.35;color:#FFA49C;overflow-wrap:anywhere}
 .ent-ajuste{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--stroke)}
 .ent-aj-rot{font-size:13px;font-weight:650;color:var(--ink)}
 .ent-cont{font-size:12px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -555,7 +572,7 @@ const CSS = `
 .ent-res-t{flex:1;min-width:0;display:flex;flex-direction:column}
 .ent-res-t b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ent-res-t small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ent-ir{margin-left:auto;min-height:44px;padding:0 4px;font-size:13.5px;font-weight:600;color:var(--gold-2,#F6D77E);text-transform:none;letter-spacing:0}
+.ent-ir{margin-left:auto;min-height:44px;padding:0 4px;font-size:13.5px;font-weight:600;color:var(--gold-2,#F6D77E);text-transform:none;letter-spacing:0;white-space:nowrap}
 .ent-novas{margin-left:4px;font-size:14px;font-weight:600;color:var(--gold-2,#F6D77E)}
 .ent-novas-n{display:inline-block;min-width:22px;height:22px;padding:0 6px;margin-right:2px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:13px;font-weight:800;line-height:22px;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums}
 .v-extra-b{min-height:44px}
@@ -564,7 +581,7 @@ const CSS = `
 const Entregas = {ESTADOS, MARCAS, ROT_ESTADO, ROT_TIPO, COR_ESTADO, ICONE_TIPO, TITULO_PESSOAL, COMENTARIO_MAX, AGENTE_ENT1,
   ACOES_MAX, ROTULO_MAX, contadorAjuste, juntar, contarNovas, minisParaPedir, versaoMin, podeNoPc, pedidoMarcar,
   pedidoAbrirPc, pedidoBotao, andamentoDe, htmlLista, htmlDetalhe, htmlAjuste, htmlResumo, htmlTitulo, extrasDoVisor,
-  acaoDe, haTexto, grupos, ms, CSS};
+  acaoDe, haTexto, grupos, ms, htmlNaoChegou, MOTIVO_NC_MAX, CSS};
 if (typeof module !== "undefined" && module.exports) module.exports = Entregas;
 else raiz.Entregas = Entregas;
 })(typeof window !== "undefined" ? window : globalThis);

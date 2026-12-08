@@ -22,13 +22,14 @@ const VERSAO = 1;
 const FIXOS = ["esperando", "okchrome"];     // recolhe, mas nunca esconde (o OK do Chrome é urgente: pro-106)
 const JUNTOS = {dcfim: "decisoes"};          // a última decisão respondida (embaixo, sem lote esperando) é das Decisões
 const ROTULOS = {
-  decisoes: "🗳 Decisões", airats: "📣 AI Rats", esperando: "🔔 Esperando você", frentes: "🧭 Frentes de trabalho",
+  decisoes: "🗳 Decisões", batelada: "🍃 Batelada", airats: "📣 AI Rats", esperando: "🔔 Esperando você", frentes: "🧭 Frentes de trabalho",
   sessoes: "💬 Sessões", paravoce: "🎼 Para você", revisoes: "✓ Revisões", entregas: "📦 Entregas",
-  pedidos: "📝 Meus pedidos", usoia: "📊 Uso de IA", computadores: "💻 Computadores", metricas: "📈 Hoje no Claude",
+  pedidos: "📝 Meus pedidos", contasia: "🔀 Contas e IA", computadores: "💻 Computadores", metricas: "📈 Hoje no Claude",
   resumos: "📋 As outras abas",
   chrome: "🌐 Seaninho no Chrome",   // o trem 0.9.0.18: o grupo da entrega 6 (chrome.js) também na folha "Mostrar na tela"
   cartoes: "🗂 Cartões do dia",      // 16/11 (PR #34): o bloco do cartoes-dia.js, com nome no ▾, no ✕ e na folha
   okchrome: "🔐 OK do Chrome",       // pro-106: o bloco do ok_chrome.js (o OK do Seaninho no Chrome pelo celular)
+  tarefas: "⏱ Tarefas rodando",      // 07/12: o card do tarefas.js (o mesmo da Orquestradora do PC), no lugar do Andamento
 };
 const NOME = /^[a-z0-9_-]{1,30}$/;
 const MAX = 40;                              // nomes por lista (o banco aceita até 20 KB e a lista da conta tem 1 item)

@@ -1,0 +1,178 @@
+/* O card "⏱ Tarefas rodando" do Início do celular (tarefas.js; 07/12/2026). É o web/tarefas.css da Orquestradora do PC
+   (C:\dev\konoha-local) adaptado aos tokens e ao vidro do app (o .bloco do Início, o céu escuro em todos os fundos: a vila
+   de dia, de noite e o pergaminho só mudam o topo). Referências copiadas: a lista de execuções do GitHub Actions (ícone
+   de estado, nome, metadados, tempo à direita, spinner) e a barra de etapas da Vercel / o progresso por fases do Linear
+   (um segmento por fase, o atual se enchendo; sem base, o trilho listrado). As cores de estado são as do app: o verde
+   que roda (--green, o .an-ponto.vivo do Andamento), o coral de "espera você" (o do selo e do limite), o âmbar da parada
+   (o .an-ponto.lim) e o ouro do botão principal (o .bt-btn.cheio da Batelada). Toque de 44 px em tudo que se toca. */
+
+#p-tarefas .trf{--trf-vai:var(--green);--trf-voce:#FF8A80;--trf-voce-fundo:rgba(255,90,79,.09);--trf-ocre:#F2A93B;
+  --trf-trilho:rgba(255,255,255,.11);--trf-texto:#DCE3F0;padding-bottom:10px}
+
+/* o título (o h3 dos blocos, com o ▾ e o ✕ do Início organizável em volta) e o selo "ao vivo" */
+#p-tarefas .trf h3{flex-wrap:nowrap;min-width:0}
+#p-tarefas .trf-h-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-tarefas .trf-vivo{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;
+  text-transform:none;letter-spacing:0;color:var(--muted);white-space:nowrap}
+#p-tarefas .trf-vivo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint)}
+#p-tarefas .trf-vivo[data-e=vivo]::before{background:var(--trf-vai);box-shadow:0 0 0 3px rgba(72,214,128,.22)}
+#p-tarefas .trf-vivo[data-e=parado]{color:var(--trf-ocre)}
+#p-tarefas .trf-vivo[data-e=parado]::before{background:var(--trf-ocre)}
+
+/* as chips de contagem (só mostram: o grupo está logo abaixo) */
+#p-tarefas .trf-conta{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 6px}
+#p-tarefas .trf-conta:empty{display:none}
+#p-tarefas .trf-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--glass-2);
+  font-size:12.5px;font-weight:600;color:#C9D3E6;white-space:nowrap}
+#p-tarefas .trf-chip b{font-variant-numeric:tabular-nums lining-nums;color:var(--ink)}
+#p-tarefas .trf-chip.voce{background:rgba(255,90,79,.16);color:var(--trf-voce)}
+#p-tarefas .trf-chip.voce b{color:var(--trf-voce)}
+
+/* os grupos */
+#p-tarefas .trf-lista{display:flex;flex-direction:column}
+#p-tarefas .trf-g{display:flex;flex-direction:column;gap:4px}
+#p-tarefas .trf-g[hidden]{display:none}
+#p-tarefas .trf-gl{display:flex;flex-direction:column;gap:4px}
+#p-tarefas .trf-gl[hidden]{display:none}
+#p-tarefas .trf-gt{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:12px;font-weight:650;letter-spacing:.5px;
+  text-transform:uppercase;color:var(--muted)}
+#p-tarefas .trf-g:first-child .trf-gt,#p-tarefas .trf-g[hidden]+.trf-g .trf-gt{margin-top:4px}
+#p-tarefas .trf-gt .n{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:0;color:var(--faint)}
+#p-tarefas .trf-gt.voce{color:var(--trf-voce)}
+
+/* o item (a linha do GitHub Actions): o toque inteiro abre a conversa; o tempo com o ⌄ abre os detalhes no lugar */
+#p-tarefas .trf-svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#p-tarefas .trf-i{--c:var(--trf-vai);position:relative;border-radius:14px;border:1px solid transparent;padding:2px 2px 4px;
+  transition:background-color .15s,border-color .15s}
+#p-tarefas .trf-i[data-g=voce]{--c:var(--trf-voce);background:var(--trf-voce-fundo);border-color:rgba(255,90,79,.22)}
+#p-tarefas .trf-i[data-g=parada]{--c:var(--trf-ocre)}
+#p-tarefas .trf-i[data-e=falhou]{--c:var(--trf-voce)}
+#p-tarefas .trf-i[data-e=ociosa],#p-tarefas .trf-i[data-e=espera],#p-tarefas .trf-i[data-g=fila]{--c:var(--muted)}
+#p-tarefas .trf-i[data-g=feita]{--c:var(--trf-vai)}
+#p-tarefas .trf-i.aberto{background:rgba(255,255,255,.06);border-color:rgba(246,215,126,.42);box-shadow:0 0 0 3px rgba(246,215,126,.10)}
+#p-tarefas .trf-i[data-g=voce].aberto{background:rgba(255,90,79,.12)}
+#p-tarefas .trf-toque{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:10px;row-gap:3px;width:100%;min-height:44px;
+  padding:8px 8px 4px;border-radius:12px;text-align:left;color:var(--ink)}
+#p-tarefas .trf-toque:active{background:var(--glass-2)}
+#p-tarefas .trf-toque:focus-visible,#p-tarefas .trf-det:focus-visible,#p-tarefas .trf-b:focus-visible,#p-tarefas .trf-mais:focus-visible{outline:2px solid var(--gold-2);outline-offset:1px}
+#p-tarefas .trf-ic{grid-row:1/span 2;width:20px;height:20px;margin-top:1px;color:var(--c)}
+#p-tarefas .trf-ic .gira{transform-origin:50% 50%;animation:trf-gira 1.1s linear infinite}
+@keyframes trf-gira{to{transform:rotate(360deg)}}
+/* o nome em até 2 linhas, com lugar para o tempo e o ⌄ à direita (eles ficam por cima, no canto) */
+#p-tarefas .trf-nome{padding-right:82px;font-size:15px;font-weight:650;line-height:1.3;min-width:0;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#p-tarefas .trf-i.aberto .trf-nome{-webkit-line-clamp:4}
+#p-tarefas .trf-meta{font-size:12.5px;line-height:1.35;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-tarefas .trf-meta .dono{color:#C9D3E6}
+#p-tarefas .trf-pc{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em;
+  color:#C9D3E6;box-shadow:inset 0 0 0 1px var(--stroke-2);vertical-align:1px}
+#p-tarefas .trf-agora{grid-column:2;display:flex;align-items:center;gap:6px;min-width:0;font-size:13.5px;line-height:1.35;color:var(--trf-texto)}
+#p-tarefas .trf-agora i{flex:none;width:15px;height:15px;color:var(--muted)}
+#p-tarefas .trf-agora i .trf-svg{stroke-width:1.8}
+#p-tarefas .trf-agora-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-tarefas .trf-agora em{flex:none;font-style:normal;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#p-tarefas .trf-i[data-g=voce] .trf-agora-t{color:var(--ink)}
+#p-tarefas .trf-i.aberto .trf-agora-t{white-space:normal;overflow-wrap:anywhere}
+
+/* a barra: cheia (lista, fala, render), em fases (Workflow) ou listrada (sem estimativa) */
+#p-tarefas .trf-barra{grid-column:2;display:flex;align-items:center;gap:8px;min-width:0;margin-top:3px}
+#p-tarefas .trf-trilho{position:relative;flex:1;min-width:40px;height:6px;border-radius:999px;background:var(--trf-trilho);overflow:hidden;display:flex;gap:2px}
+#p-tarefas .trf-trilho.cheia>u{display:block;height:100%;width:var(--p,0%);background:var(--c);border-radius:999px;text-decoration:none;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+#p-tarefas .trf-trilho.fases{background:none}
+#p-tarefas .trf-trilho.fases b{flex:1;position:relative;overflow:hidden;border-radius:2px;background:var(--trf-trilho);transition:background-color .3s}
+#p-tarefas .trf-trilho.fases b.ok{background:var(--c)}
+#p-tarefas .trf-trilho.fases b.vai::before{content:"";position:absolute;inset:0;width:var(--p,30%);background:var(--c);border-radius:2px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+#p-tarefas .trf-i[data-g=rodando] .trf-trilho.fases b.vai::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
+  transform:translateX(-100%);animation:trf-brilho 1.8s ease-in-out infinite}
+@keyframes trf-brilho{to{transform:translateX(100%)}}
+#p-tarefas .trf-trilho.sem{background:repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 6px,rgba(255,255,255,.15) 6px 12px)}
+#p-tarefas .trf-pct{flex:none;font-size:12.5px;color:#C9D3E6;white-space:nowrap;font-variant-numeric:tabular-nums}
+#p-tarefas .trf-pct b{color:var(--ink);font-weight:650}
+#p-tarefas .trf-pct.sem{color:var(--muted);font-style:italic}
+
+/* o pedido do Arthur (a borda âmbar da citação) */
+#p-tarefas .trf-ped{grid-column:2;margin-top:3px;padding:1px 0 1px 8px;border-left:3px solid var(--trf-ocre);font-size:12.5px;line-height:1.4;
+  color:#C9D3E6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-tarefas .trf-ped b{font-weight:650;color:var(--ink)}
+#p-tarefas .trf-i.aberto .trf-ped{display:none}
+
+/* o tempo e o ⌄ (os detalhes no lugar), no canto de cima, com 44 px de toque */
+#p-tarefas .trf-det{position:absolute;top:0;right:0;display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:44px;
+  min-height:44px;padding:0 10px 0 6px;border-radius:12px;color:var(--muted);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#p-tarefas .trf-det:active{background:var(--glass-2)}
+#p-tarefas .trf-chev{width:7px;height:7px;margin:-3px 0 0 3px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+#p-tarefas .trf-i.aberto .trf-chev{transform:translateY(4px) rotate(-135deg)}
+
+/* os botões: no item que espera ou parou já à vista; o resto só com o item aberto. O botão tem 44 px de toque, a pílula
+   desenhada dentro dele tem 32 (como as do Konoha, um pouco maiores para o dedo) */
+#p-tarefas .trf-bt{display:none;flex-wrap:wrap;column-gap:6px;row-gap:0;margin:-2px 0 0 38px}
+#p-tarefas .trf-i.acao .trf-bt,#p-tarefas .trf-i.aberto .trf-bt{display:flex}
+#p-tarefas .trf-i:not(.aberto) .trf-b.extra{display:none}
+#p-tarefas .trf-b{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0;color:#DCE3F0}
+#p-tarefas .trf-b>span{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.06);
+  border:1px solid var(--stroke-2);font-size:13.5px;font-weight:600;white-space:nowrap}
+#p-tarefas .trf-b .trf-svg{width:14px;height:14px;flex:none}
+#p-tarefas .trf-b:active>span{background:var(--glass-2)}
+#p-tarefas .trf-b.forte>span{background:var(--gold);border-color:var(--gold);color:#241A02}
+#p-tarefas .trf-b.desfazer>span{background:rgba(255,90,79,.16);border-color:rgba(255,138,128,.55);color:var(--trf-voce)}
+#p-tarefas .trf-b:disabled{cursor:default}
+#p-tarefas .trf-b:disabled>span{opacity:.8}
+
+/* aberto no lugar: o pedido inteiro, a pergunta, as fases e a base do percentual */
+#p-tarefas .trf-abre{display:flex;flex-direction:column;gap:6px;margin:4px 8px 2px 38px;padding-top:8px;border-top:1px dashed var(--stroke-2);min-width:0}
+#p-tarefas .trf-abre p{margin:0}
+#p-tarefas .trf-abre-ped{padding:1px 0 1px 8px;border-left:3px solid var(--trf-ocre);font-size:13px;line-height:1.45;color:#C9D3E6;
+  display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#p-tarefas .trf-abre-ped b{font-weight:650;color:var(--ink)}
+#p-tarefas .trf-abre-motivo{font-size:14px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+#p-tarefas .trf-abre-fases{font-size:12.5px;line-height:1.5;color:var(--muted)}
+#p-tarefas .trf-abre-fases .ok{color:#9BE3B5}
+#p-tarefas .trf-abre-fases .vai{color:var(--ink);font-weight:650}
+#p-tarefas .trf-abre-nota{font-size:12.5px;line-height:1.4;color:var(--muted)}
+
+/* terminadas na última hora (recolhido) */
+#p-tarefas .trf-mais{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-top:6px;padding:0 8px;
+  border-radius:12px;font-size:13px;color:var(--muted);text-align:left}
+#p-tarefas .trf-mais:active{background:var(--glass-2)}
+#p-tarefas .trf-mais-t::before{content:"";display:inline-block;width:9px;height:5px;margin:0 8px 3px 2px;border-left:2px solid var(--trf-vai);
+  border-bottom:2px solid var(--trf-vai);transform:rotate(-45deg)}
+#p-tarefas .trf-mais-v{color:var(--gold-2);font-weight:600}
+#p-tarefas .trf-mais-v::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.5px solid currentColor;
+  border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+#p-tarefas .trf-mais[aria-expanded=true] .trf-mais-v::after{transform:translateY(1px) rotate(-135deg)}
+
+/* vazio, parado e as notas */
+#p-tarefas .trf-vazio,#p-tarefas .trf-parado{display:flex;gap:12px;align-items:flex-start;padding:8px 2px 4px}
+#p-tarefas .trf-vazio[hidden],#p-tarefas .trf-paradobox[hidden]{display:none}
+#p-tarefas .trf-vazio-ic{flex:none;width:24px;height:24px;color:var(--trf-vai)}
+#p-tarefas .trf-vazio b,#p-tarefas .trf-parado b{display:block;font-size:15px;font-weight:650;line-height:1.35;color:var(--ink)}
+#p-tarefas .trf-vazio span,#p-tarefas .trf-parado span{font-size:13px;line-height:1.4;color:var(--muted)}
+#p-tarefas .trf-parado>.trf-svg{flex:none;width:22px;height:22px;margin-top:1px;color:var(--trf-ocre)}
+#p-tarefas .trf-notas{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#p-tarefas .trf-notas:empty{display:none}
+#p-tarefas .trf-nota{display:flex;gap:8px;align-items:flex-start;margin:0;padding:6px 10px;border-radius:10px;background:var(--glass-2);
+  font-size:12.5px;line-height:1.4;color:#C9D3E6}
+#p-tarefas .trf-nota .trf-svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--muted)}
+/* o Herdr que não respondeu (a lista pode estar incompleta): a borda âmbar à esquerda, como o .tr-nota.herdr do Konoha */
+#p-tarefas .trf-nota.herdr{color:var(--trf-texto);box-shadow:inset 3px 0 0 var(--trf-ocre)}
+#p-tarefas .trf-nota.herdr .trf-svg{color:var(--trf-ocre)}
+#p-tarefas .trf-res{margin:0;padding:0 4px;font-size:12.5px;color:var(--muted)}
+#p-tarefas .trf-rodape{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--stroke);
+  font-size:12px;color:var(--muted);min-width:0}
+#p-tarefas .trf-rodape[hidden]{display:none}
+#p-tarefas .trf-dica{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-tarefas .trf-dica .trf-svg{flex:none;width:14px;height:14px}
+#p-tarefas .trf-lido{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* a folha do Continuar (a #folha da página) */
+.folha .trf-conf-t{margin:6px 0 8px}
+.folha .trf-conf{margin:0 0 6px;font-size:15.5px;line-height:1.45;color:var(--ink)}
+.folha .trf-conf-nota{margin:0 0 6px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.folha [data-trf-confirma]{min-height:48px}
+
+/* menos movimento: nada gira nem brilha */
+@media (prefers-reduced-motion:reduce){
+  #p-tarefas .trf-ic .gira{animation:none}
+  #p-tarefas .trf-i[data-g=rodando] .trf-trilho.fases b.vai::after{animation:none;display:none}
+  #p-tarefas .trf-trilho.cheia>u,#p-tarefas .trf-trilho.fases b.vai::before{transition:none}
+}
