@@ -1,7 +1,7 @@
-// Endereço e chave publicável do projeto Supabase "seaninho-celular-2" (org seaninho-ponte, 11/11/2026). Pública por
+// Endereço e chave publicável do projeto Supabase "seaninho-celular-3" (org seaninho-ponte, 10/12/2026). Pública por
 // natureza: sem a chave do aparelho, as funções do banco recusam tudo.
 window.SEANINHO = {
-  url: "https://nlncrkwmxifgwdowzkaf.supabase.co",
-  publica: "sb_publishable_B7oh8neFb4L1LVYqoa-6ag_4gQqCgcH",
+  url: "https://wbsydxgtrvatmgdcbqsl.supabase.co",
+  publica: "sb_publishable_8iDADN9t-UmwWHQ9YpU6lA_Unrv-iMJ",
   schema: "",
 };
