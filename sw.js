@@ -107,7 +107,13 @@
 // o nome da vista e a etiqueta «telhado» em duas linhas (numa só, o selo da etapa cobria o nome a 390 px); o AGENTE do
 // ok_chrome.js no 0.9.0.35 (só o número exportado). A pro-119 (#73), que também pedia a v46, passa para a v47. Publicar a
 // celular/web INTEIRA, pelo conferir_pagina.py (sem os 5 arquivos novos, o addAll falha e o iPhone fica na v45).
-const CACHE = "seaninho-v46";
+// v47 (11/12, a página do Foco com o antes × agora em slider, branch celular-foco-slider-v47-1112, sobre a v46 publicada,
+// a origin/main 8b5630e; sem agente novo): o foco.js e o foco.css novos (o toque no quadro abre a tela «antes × agora» com
+// o slider por padrão, «Lado a lado» e «Só a final», o toque longo como o botão direito, com o menu das sessões) e o
+// index.html (o menu e o aviso por cima da tela, o puxar fora dela). Nenhum arquivo novo na casca: só o número sobe, para
+// o iPhone trocar o foco.js e o foco.css guardados. O PR #73 (pro-119), que também pedia a v47, passa para a v48 se esta
+// entrar antes (ou esta para a v48, se ele entrar antes). Publicar a celular/web INTEIRA, pelo conferir_pagina.py.
+const CACHE = "seaninho-v47";
 const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css"];
 
 self.addEventListener("install", e => {

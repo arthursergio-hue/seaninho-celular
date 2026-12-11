@@ -1177,6 +1177,8 @@ body.va-aberta #appAviso{z-index:8}
 @media (min-width:700px){#pcsCorpo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start} #pcsCorpo .pcc{margin:0} #pcsCorpo>:not(.pcc){grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.segurar.segura .enchendo{transition:none;background:rgba(255,255,255,.18)}}
 body.pcs-aberto #appAviso{z-index:8} body.pcs-aberto .menu-balao{z-index:9}
+/* foco (v47, 11/12): a tela «antes × agora» do Foco (#fc-cmp, z-index 6) por cima do Início: o menu do toque longo e o aviso sobem por cima dela */
+body.fc-cmp-aberto #appAviso{z-index:8} body.fc-cmp-aberto .menu-balao{z-index:8}
 /* ---- 0.9.0.4: a aba Workflows (as frentes de trabalho) e o detalhe da frente ---- */
 /* 7 botões na barra de baixo: em 320 px cada um ainda tem 44 px de largura (sem o espaço entre eles) */
 nav button span:not(.n){max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
@@ -4652,7 +4654,7 @@ const podePuxar = e => ["Inicio", "Claude", "Workflows", "Contas"].includes(aba)
   && $("frente").classList.contains("hidden") && !telaV24 && !rdFolha && !pvFolha   // v24: o arrasto das Decisões não é o puxar; pro-105: nem o da folha
   // 07/12 (o cético dos fluxos, F4): nem o arrasto que fecha o Menu (80 px, acima dos 70 do puxar) nem o da camada "todas"
   && !(window.NavOrq && NavOrq.menuAberto && NavOrq.menuAberto()) && $("galeriaTodas").classList.contains("hidden")
-  && window.scrollY <= 0 && !e.target.closest(".fx-fila, .filtros, .fr-resumo, input, textarea, .sl .card.arrastando");
+  && window.scrollY <= 0 && !e.target.closest(".fx-fila, .filtros, .fr-resumo, input, textarea, .sl .card.arrastando, #fc-cmp");   // foco (v47): nem o arrasto do slider do antes × agora
 document.addEventListener("touchstart", e => {
   puxando = e.touches.length === 1 && podePuxar(e) ? {y0: e.touches[0].clientY, dy: 0} : null;
 }, {passive: true});
@@ -9630,10 +9632,12 @@ if (window.Limite) Limite.ligar({doc: document, store,
 // tarefas: os toques do card "Tarefas rodando" (tarefas.js). O item abre a conversa (o abrir da galeria); o "Por que parou?"
 // tarefas: e o "Continuar" (só esta sessão, com a tarefa citada) vão ao Hokage pelo caminho do cartão de limite (mzEnviar)
 // tarefas: o "Perguntar ao Hokage" abre o chat dele com a tarefa citada (o citando do ↩ Responder); a prova abre nas Entregas
-// foco: tocar num quadro abre o visor de foto (marcar.js) com a anterior e a de agora (antes × depois), a de agora à mostra;
-// foco: a miniatura na hora e a grande ("alta") quando chega, pelo fotoZoom de sempre
+// foco: tocar num quadro abre a tela «antes × agora» (v47: o slider por padrão, lado a lado ou só a final); de lá, o toque
+// foco: numa imagem (ou o «abrir no visor» do toque longo) abre o visor de foto (marcar.js) com a anterior e a de agora;
+// foco: a miniatura na hora e a grande ("alta") quando chega, pelo fotoZoom de sempre; o toque longo usa o menu das sessões
 if (window.Foco) Foco.ligar({doc: document, foto: (id, tam) => celFoto(id, tam || "media").then(urlFoto), agora: () => agoraBanco(),   // foco
   ver: (fotos, i) => Marcar.ver({lista: fotos.map(f => ({...fotoZoom(f.id, f.mini, f.nome, f.sub), rotuloFaixa: f.rotulo})), indice: i, faixa: fotos.length > 1}),   // foco
+  menu: (itens, ancora) => abrirMenu(itens, ancora),   // foco: o toque longo (o «botão direito» do celular) na tela e no quadro
   avisar: m => avisar("appAviso", m)});   // foco
 if (window.Tarefas) Tarefas.ligar({doc: document, store, abrir: (pc, id) => abrir(pc, id), hokage: () => hokageAgora(),   // tarefas
   enviar: (pc, id, t) => { mzEnviar(pc, id, t); desenharDetalhe(true); desenharInicio(); return true; },   // tarefas

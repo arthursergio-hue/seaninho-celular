@@ -83,3 +83,81 @@
 #p-foco .fc-ha{font-variant-numeric:tabular-nums lining-nums}
 #p-foco .fc-dica{margin:10px 0 0;font-size:12px;color:var(--faint)}
 @media (prefers-reduced-motion:reduce){#p-foco .fc-foto{animation:none!important;transition:none}}
+
+/* ---- (11/12, v47) a comparação: slider (o padrão), lado a lado ou só a final ---------------------------------------------
+   Arthur, 12h1x: «essa apresentação deve ser em slider»; «por padrão. Posso apertar em um local e ir para lado a lado (botão
+   direito tem essa opção também)»; 12h2x: «add também visualizar apenas o final». A tela do Foco do Konoha no celular: o
+   palco do slider é o do antes × depois do bloco vivo de lá (.vv-tc-quadro, .vv-tc-linha, .vv-tc-alca: o divisor branco com
+   a alça redonda «◀ ▶»); as abas copiam o «2-up | Swipe | Onion skin» do diff de imagem do GitHub. A tela fica no #fc-cmp
+   (fora do #p-foco: ela cobre a página), abaixo do visor do app (#visor, 7), que ela mesma abre. */
+#fc-cmp{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;gap:8px;padding:calc(var(--top,0px) + 8px) 10px calc(var(--bottom,0px) + 10px);
+  background:#050A18;color:#EEF2FA;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#fc-cmp [data-e="modelo"]{--fc-c:#7C89A6}
+#fc-cmp [data-e="cru"]{--fc-c:#C9861C}
+#fc-cmp [data-e="revisor"]{--fc-c:#5865D8}
+#fc-cmp [data-e="reprovada"]{--fc-c:#E24A3F}
+#fc-cmp [data-e="aprovada"]{--fc-c:#2E9E5E}
+#fc-cmp [data-e="previas"]{--fc-c:#8E6BC8}
+/* revisão de 11/12: sem o toque duplo que amplia a página no iPhone (o › › rápido das vistas, as abas); o palco do slider
+   continua none. O mesmo do #visor button e do #tabelaCheia button, no index.html */
+#fc-cmp,#fc-cmp button{touch-action:manipulation}
+#fc-cmp button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+#fc-cmp button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#fc-cmp img{-webkit-touch-callout:none;-webkit-user-drag:none}
+/* o topo: ‹ Voltar, a vista e as setas de vista (‹ 5 de 8 ›) */
+#fc-cmp .fc-cmp-topo{flex:none;display:flex;align-items:center;gap:8px;min-height:44px}
+#fc-cmp .fc-cmp-voltar{flex:none;width:44px;height:44px;padding:0 0 3px;border:0;border-radius:50%;background:rgba(255,255,255,.09);font-size:28px;line-height:1}
+#fc-cmp .fc-cmp-tit{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#fc-cmp .fc-cmp-tit b{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fc-cmp .fc-cmp-tit small{font-size:12.5px;color:rgba(238,242,250,.62)}
+#fc-cmp .fc-cmp-navs{flex:none;display:flex;align-items:center;gap:2px}
+#fc-cmp .fc-cmp-navs button{width:44px;height:44px;padding:0 0 3px;border:0;border-radius:50%;background:rgba(255,255,255,.07);font-size:24px;line-height:1}
+#fc-cmp .fc-cmp-pos{min-width:44px;text-align:center;font-size:12px;color:rgba(238,242,250,.7);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* as abas «Slider | Lado a lado | Só a final» */
+#fc-cmp .fc-cmp-modos{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:3px;border-radius:999px;
+  background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+#fc-cmp .fc-cmp-modos button{min-height:38px;padding:0 6px;border:0;border-radius:999px;background:none;color:rgba(238,242,250,.82);
+  font-size:14px;font-weight:650;white-space:nowrap}
+#fc-cmp .fc-cmp-modos button[aria-pressed="true"]{background:#F3EEE4;color:#14100a}
+#fc-cmp .fc-cmp-modos button:disabled{opacity:.35}
+/* a linha de cada lado: «Antes · reprovada · WIN · 06h10 · há 40 min · nome» */
+#fc-cmp .fc-cmp-info{flex:none;display:flex;flex-direction:column;gap:3px;min-width:0}
+#fc-cmp .fc-cmp-l{margin:0;display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;color:rgba(238,242,250,.74);white-space:nowrap}
+#fc-cmp .fc-cmp-l b{flex:none;font-size:13.5px;color:#fff}
+#fc-cmp .fc-cmp-selo{flex:none;padding:2px 8px;border-radius:999px;background:var(--fc-c,#7C89A6);color:#fff;font-size:11px;font-weight:700;line-height:1.25}
+#fc-cmp .fc-cmp-pc{flex:none;font-weight:700}
+#fc-cmp .fc-cmp-l time{flex:none;font-variant-numeric:tabular-nums}
+#fc-cmp .fc-cmp-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;color:rgba(238,242,250,.55)}
+/* o palco */
+#fc-cmp .fc-cmp-palco{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:12px;background:rgba(255,255,255,.035)}
+#fc-cmp .fc-cmp-palco[data-modo="slider"]{touch-action:none}
+#fc-cmp .fc-cmp-quadro{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;border-radius:8px;background:#121826;--pos:50%;cursor:ew-resize}
+#fc-cmp .fc-cmp-quadro.ampliado{cursor:grab}
+#fc-cmp .fc-cmp-cam{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#fc-cmp .fc-cmp-cam.d{clip-path:inset(0 0 0 var(--pos))}
+#fc-cmp .fc-cmp-cam img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;will-change:transform}
+#fc-cmp .fc-cmp-quadro.anima .fc-cmp-cam img{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#fc-cmp .fc-cmp-linha{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.55);pointer-events:none}
+#fc-cmp .fc-cmp-alca{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:#222;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);display:grid;place-items:center;font-size:11px;letter-spacing:-.04em;pointer-events:auto}
+#fc-cmp .fc-cmp-alca::before{content:"◀ ▶"}
+#fc-cmp .fc-cmp-et{position:absolute;z-index:1;top:8px;padding:3px 10px;border-radius:999px;background:rgba(14,13,12,.74);color:#fff;font-size:12px;font-weight:650;pointer-events:none}
+#fc-cmp .fc-cmp-et.a{left:8px}
+#fc-cmp .fc-cmp-et.d{right:8px}
+/* lado a lado: no retrato, a de antes em cima e a de agora embaixo (o lado a lado do Konoha abaixo de 900 px); só a final */
+#fc-cmp .fc-cmp-palco[data-modo="lado"]{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;background:none}
+#fc-cmp .fc-cmp-palco[data-modo="final"]{display:grid;grid-template-rows:minmax(0,1fr);background:none}
+#fc-cmp .fc-cmp-foto{position:relative;display:block;width:100%;min-height:0;padding:0;border:0;border-radius:10px;overflow:hidden;
+  background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);cursor:zoom-in}
+#fc-cmp .fc-cmp-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#fc-cmp .fc-cmp-vazio{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-size:13px;color:rgba(238,242,250,.7)}
+@media (min-width:760px){#fc-cmp .fc-cmp-palco[data-modo="lado"]{grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* embaixo: o motivo de cada lado (a reprovada em vermelho) e a dica dos gestos */
+#fc-cmp .fc-cmp-pe{flex:none;display:flex;flex-direction:column;gap:3px;min-width:0}
+#fc-cmp .fc-cmp-leg{margin:0;padding:2px 8px;border-left:3px solid var(--fc-c,rgba(255,255,255,.4));font-size:12.5px;line-height:1.32;color:rgba(238,242,250,.86);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#fc-cmp .fc-cmp-leg[data-e="reprovada"]{color:#FFB1AA}
+#fc-cmp .fc-cmp-dica{margin:2px 0 0;font-size:11.5px;color:rgba(238,242,250,.5);text-align:center}
+/* o quadro do painel segura (o toque longo abre o menu): sem a seleção de texto e sem o «Salvar imagem» do iOS */
+#p-foco .fc-q{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){#fc-cmp .fc-cmp-quadro.anima .fc-cmp-cam img{transition:none}}
