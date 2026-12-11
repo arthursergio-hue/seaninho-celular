@@ -612,6 +612,8 @@ textarea:focus{outline:2px solid rgba(226,184,74,.6);border-color:transparent}
 .v-topo svg,.e-topo svg,.e-ferr svg{width:23px;height:23px}
 .v-nome{flex:1;min-width:0;color:#fff;font-size:15px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v-nome small{display:block;color:rgba(255,255,255,.65);font-size:12.5px;font-weight:400}
+.v-nome small.v-sub-linhas span{display:block;overflow:hidden;text-overflow:ellipsis}
+.v-nome small.v-sub-linhas span:first-child{color:#fff;font-weight:600}
 .v-topo .v-marcar{display:flex;gap:6px;padding:0 14px;background:rgba(255,255,255,.18);font-weight:650}
 .v-marcar svg{width:19px;height:19px}
 .v-alta{position:absolute;left:50%;bottom:calc(var(--bottom) + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;
@@ -1713,6 +1715,7 @@ body.tela24 #appAviso{z-index:8}
 <!-- foco --><link rel="stylesheet" href="foco.css"><script src="foco.js"></script><!-- 08/12: o painel "🎯 Foco · Trancoso, 4 imagens" no alto do Início (o mesmo da Orquestradora do PC), quando o PC publica hoje.painel.foco --><!-- /foco -->
 <!-- tarefas --><link rel="stylesheet" href="tarefas.css"><script src="tarefas.js"></script><!-- 07/12: o card "⏱ Tarefas rodando" do Início (o mesmo da Orquestradora do PC), no lugar do Andamento quando o PC publica hoje.painel.tarefas --><!-- /tarefas -->
 <!-- agenda --><link rel="stylesheet" href="copiloto_agenda.css"><script src="copiloto_agenda.js"></script><!-- 08/12: o card "📅 Copiloto" do Início (as próximas reuniões, como o Copiloto da Orquestradora do PC), pelo hoje.painel.copiloto_agenda --><!-- /agenda -->
+<!-- foco_atualizar --><link rel="stylesheet" href="foco_atualizar.css"><script src="foco_atualizar.js"></script><!-- 10/12: o «↻ Atualizar» do Foco (o vigia do PC relê as pastas na hora), pelo hoje.painel.foco_atualizar e o cel_pedir "foco_atualizar" --><!-- /foco_atualizar -->
 <script src="pvlista.js"></script><!-- pro-105: as contas da lista compacta do Para você (iguais às do Monitor geral) -->
 <script src="cards.js"></script>
 <script src="paravoce.js"></script>
@@ -2897,6 +2900,7 @@ function desenharInicio() {
   por($("p-dcfim"), blocoDecisoesFim());
   por($("p-contasia"), window.ContasPc ? ContasPc.resumo(lista, contasIaCtx(lista, agora)) : blocoContasIa(lista, agora));   // 07/12: as Contas em resumo (contas_pc.js); sem o módulo, o cartão de hoje
   if (window.CopilotoAgenda) CopilotoAgenda.pintar($("p-copiloto"), CopilotoAgenda.juntar(lista, {agora: agoraBanco(), nomePc: nomeCurtoPc, online: pc => !!(pcs[pc] && online(pcs[pc]))}));   // agenda 08/12: o card Copiloto (as próximas reuniões, copiloto_agenda.js)
+  if (window.FocoAtualizar) FocoAtualizar.pintar(lista);   // foco_atualizar 10/12: o «↻ Atualizar» logo abaixo do título do Foco (foco_atualizar.js); sem o hoje.painel.foco_atualizar, nada
   por($("p-metricas"), blocoMetricas(lista, paineis));
   por($("p-computadores"), blocoComputadores(lista, agora));
   por($("p-chrome"), window.Chrome ? Chrome.bloco(lista, {agora, online}) : "");   // entrega 6: só mostra, sem botão
@@ -9636,9 +9640,14 @@ if (window.Limite) Limite.ligar({doc: document, store,
 // foco: numa imagem (ou o «abrir no visor» do toque longo) abre o visor de foto (marcar.js) com a anterior e a de agora;
 // foco: a miniatura na hora e a grande ("alta") quando chega, pelo fotoZoom de sempre; o toque longo usa o menu das sessões
 if (window.Foco) Foco.ligar({doc: document, foto: (id, tam) => celFoto(id, tam || "media").then(urlFoto), agora: () => agoraBanco(),   // foco
-  ver: (fotos, i) => Marcar.ver({lista: fotos.map(f => ({...fotoZoom(f.id, f.mini, f.nome, f.sub), rotuloFaixa: f.rotulo})), indice: i, faixa: fotos.length > 1}),   // foco
+  ver: (fotos, i) => Marcar.ver({lista: fotos.map(f => ({...fotoZoom(f.id, f.mini, f.nome, f.sub), rotuloFaixa: f.rotulo, subLinhas: f.subLinhas})), indice: i, faixa: fotos.length > 1}),   // foco
   menu: (itens, ancora) => abrirMenu(itens, ancora),   // foco: o toque longo (o «botão direito» do celular) na tela e no quadro
   avisar: m => avisar("appAviso", m)});   // foco
+// foco_atualizar 10/12: o toque no «↻ Atualizar» pede ao PC que oferece (cel_pedir "acao" {"acao": "foco_atualizar", "t"}) e
+// foco_atualizar: acompanha a linha do pedido (o fim pede o hoje inteiro, com o Foco relido)
+if (window.FocoAtualizar) FocoAtualizar.ligar({doc: document, agora: () => agoraBanco(), nomePc: nomeCurtoPc,   // foco_atualizar
+  pedir: (pc, obj) => rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify(obj)}), pedido: id => pedidos.find(x => x.id === id) || null,   // foco_atualizar
+  volta: () => voltaJa(), online: pc => !!(pcs[pc] && online(pcs[pc])), motivo: e => motivoRede(e), avisar: (m, o) => avisar("appAviso", m, o)});   // foco_atualizar
 if (window.Tarefas) Tarefas.ligar({doc: document, store, abrir: (pc, id) => abrir(pc, id), hokage: () => hokageAgora(),   // tarefas
   enviar: (pc, id, t) => { mzEnviar(pc, id, t); desenharDetalhe(true); desenharInicio(); return true; },   // tarefas
   citar: (s, c) => { abrir(s.pc, s.id); citando = {id: "tr:" + c.k, nome: c.nome, texto: c.texto, mini: "", cita: c.cita}; desenharCitando(); $("texto").focus(); },   // tarefas

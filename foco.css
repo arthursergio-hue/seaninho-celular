@@ -161,3 +161,123 @@
 /* o quadro do painel segura (o toque longo abre o menu): sem a seleção de texto e sem o «Salvar imagem» do iOS */
 #p-foco .fc-q{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (prefers-reduced-motion:reduce){#fc-cmp .fc-cmp-quadro.anima .fc-cmp-cam img{transition:none}}
+/* (10/12) o andamento embaixo da imagem (foco.js, htmlAndamento): até 5 linhas no lugar da linha do motivo, a faixa do PC
+   (web/foco_andamento.css do konoha-local) no vidro escuro do app: o filete e o selo do estado na cor dele (--fa-c, os
+   tons de noite do PC: em refação índigo, na fila e em correção ocre, na conferência o índigo puxado para o vermelho, para
+   sua revisão e reprovada o vermelho de ação, nas Prévias roxa, aprovada verde), ○ ocre da que falta, ✓ verde da feita
+   (o texto da feita apagado), o «como» apagado depois do «·», quem faz com o rosto e a previsão na cor do estado, e o
+   rodapé com «ver tudo (+N)» (o toque de 44 px) e «N de M feitas». Cada marca numa linha só, com «…». O que não pode
+   cortar (o cético de 10/12, a 390 px: «em refação com as sua…», «Shikamaru · chega ~…»): o selo quebra em até 2 linhas,
+   o nome de quem faz encolhe e a hora não (a .fa-l3 do PC e a linha do Mail do iPhone), e a previsão que não cabe desce
+   para a linha de baixo; o ajustar() do foco.js mede e passa as últimas marcas para o «ver tudo», para ficar em 5 linhas
+   (data-fc-sobra). Aberta (o «ver tudo»), as linhas quebram e mostram o texto inteiro. */
+#p-foco .fc-and{--fa-c:#8C96AA;display:flex;flex-direction:column;gap:1px;min-width:0;margin-top:5px;padding-left:7px;
+  border-left:2px solid var(--fa-c)}
+#p-foco .fc-and[data-fa="refacao_3d"],#p-foco .fc-and[data-fa="refacao"]{--fa-c:#9DB6E3}
+#p-foco .fc-and[data-fa="fila"],#p-foco .fc-and[data-fa="correcao"]{--fa-c:#E5AE52}
+#p-foco .fc-and[data-fa="conferencia"]{--fa-c:#BE9EAE}
+#p-foco .fc-and[data-fa="revisao"],#p-foco .fc-and[data-fa="reprovada"]{--fa-c:#F07A60}
+#p-foco .fc-and[data-fa="previas"]{--fa-c:#A98BD8}
+#p-foco .fc-and[data-fa="aprovada"]{--fa-c:#86BE84}
+#p-foco .fc-and-l{display:block;min-width:0;font-size:12px;line-height:1.42;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#C9D3E6}
+#p-foco .fc-and-est{display:flex;align-items:center;gap:6px;line-height:1.5}
+/* o selo do estado: até 2 linhas (o N de «em refação com as suas 11 marcas» não some); o canto de 9 px é a pílula numa
+   linha e não come as letras do canto em duas */
+#p-foco .fc-and-chip{flex:0 1 auto;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  white-space:normal;overflow-wrap:anywhere;border-radius:9px;padding:1px 7px 1px 5px;font-size:11px;font-weight:700;line-height:1.35;
+  color:#16120C;background:var(--fa-c)}
+#p-foco .fc-and-chip::before{content:"";display:inline-block;vertical-align:middle;margin:-1px 3px 0 0;width:5px;height:5px;
+  border-radius:50%;background:currentColor;opacity:.75}
+/* o detalhe da máquina ao lado do selo (a 1ª linha do PC): encolhe antes do selo; sem caber inteiro, o ajustar() o tira */
+#p-foco .fc-and-det{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#DCE3F0}
+#p-foco .fc-and-m>i{display:inline-block;width:1.15em;font-style:normal;font-weight:800;color:#E5AE52}
+#p-foco .fc-and-m[data-feita]>i{color:#86BE84}
+#p-foco .fc-and-t{color:#EEF2F9}
+#p-foco .fc-and-m[data-feita] .fc-and-t{color:var(--muted)}
+#p-foco .fc-and-como{color:var(--faint)}
+#p-foco .fc-and-como::before{content:" · "}
+/* quem faz e a previsão (a .fa-l3 do PC, que copia a linha do Mail do iPhone): o nome encolhe com «…» (o rosto já diz
+   quem é; o inteiro na dica e no «ver tudo») e a hora não corta. O nome tem base 0 (nunca empurra a previsão para baixo)
+   e cresce só até o tamanho dele; a previsão que não cabe nem com 3 letras do nome desce para a linha de baixo (o
+   «previsto ~10:05 (passou)»), e o ajustar() tira uma marca para ficar em 5 linhas */
+#p-foco .fc-and-quem{display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;row-gap:0;font-weight:600;color:var(--muted)}
+#p-foco .fc-and-quem .fc-quem{flex:none;display:inline-flex}
+#p-foco .fc-and-quem-t{flex:1 1 0;min-width:3em;max-width:max-content;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#DCE3F0}
+#p-foco .fc-and-prev{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fa-c)}
+/* a coluna estreita (320 px), quando nem sozinha na linha a previsão cabe («previsto ~11:41 (passou)»; o ajustar() marca
+   data-fc-estreito): a hora quebra ao lado do rosto e o nome sai (o rosto diz quem é; o nome inteiro no «ver tudo»); sem
+   rosto, o nome fica e a previsão quebra na linha de baixo */
+#p-foco .fc-and-quem[data-fc-estreito="rosto"]{flex-wrap:nowrap}
+#p-foco .fc-and-quem[data-fc-estreito="rosto"] .fc-and-quem-t{display:none}
+#p-foco .fc-and-quem[data-fc-estreito] .fc-and-prev{flex:1 1 0;white-space:normal;overflow:visible}
+#p-foco .fc-and-quem[data-fc-estreito="1"] .fc-and-prev{flex-basis:100%}
+/* o que o ajustar() passou para o «ver tudo» (as últimas marcas à mostra, o detalhe que não coube) */
+#p-foco .fc-and:not([data-aberto]) [data-fc-sobra]{display:none}
+#p-foco .fc-and-x{color:var(--muted)}
+#p-foco .fc-and-pc,#p-foco .fc-and-fonte{font-style:italic;color:var(--faint)}
+#p-foco .fc-and-resto{display:contents}
+#p-foco .fc-and-resto[hidden],#p-foco .fc-and-mais[hidden]{display:none}
+#p-foco .fc-and[data-aberto] .fc-and-l,#p-foco .fc-and[data-aberto] .fc-and-chip,#p-foco .fc-and[data-aberto] .fc-and-det,
+#p-foco .fc-and[data-aberto] .fc-and-quem-t,#p-foco .fc-and[data-aberto] .fc-and-prev{white-space:normal;
+  overflow:visible;overflow-wrap:anywhere}
+#p-foco .fc-and[data-aberto] .fc-and-chip{display:block;-webkit-line-clamp:none}
+#p-foco .fc-and[data-aberto] .fc-and-est,#p-foco .fc-and[data-aberto] .fc-and-quem{flex-wrap:wrap}
+#p-foco .fc-and[data-aberto] .fc-and-quem-t{flex:0 1 auto;min-width:0;max-width:none}
+/* o rodapé: «ver tudo (+N)» à esquerda (44 px de toque, sem empurrar as linhas: a margem negativa) e a contagem à direita */
+#p-foco .fc-and-pe{display:flex;align-items:center;gap:6px;min-width:0;min-height:20px}
+#p-foco .fc-and-conta{flex:none;margin-left:auto;font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+/* a contagem que não cabe ao lado do «ver tudo» encurta («5 de 15») ou sai da linha fechada (o ajustar()); aberta, ela
+   desce para baixo do «fechar» quando não cabe ao lado */
+#p-foco .fc-and[data-aberto] .fc-and-pe{flex-wrap:wrap;row-gap:2px}
+#p-foco .fc-and-mais{flex:none;align-self:flex-start;min-height:44px;margin:-12px 0 -12px -8px;padding:0 8px;border:0;border-radius:8px;
+  background:none;color:var(--gold-2);font:inherit;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:2px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+#p-foco .fc-and-pe>.fc-and-mais{align-self:center}
+#p-foco .fc-and-mais:focus-visible{outline:2px solid var(--gold-2);outline-offset:-6px}
+#p-foco .fc-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* o nome e o «PC · há N» depois do andamento (fora do botão do quadro) */
+#p-foco .fc-pe{display:flex;flex-direction:column;gap:2px;min-width:0;margin-top:4px}
+/* (v48, 11/12) o andamento também na tela cheia (o #fc-cmp da v47), embaixo da de agora nos três modos: a tela cheia do
+   Foco do PC põe a faixa do andamento embaixo da de agora no lado a lado e embaixo do slider (web/foco.js do konoha-local).
+   O mesmo bloco do quadro (htmlAndamento), aberto (o texto inteiro, quebrando) e sem o «ver tudo»: só a conta no rodapé.
+   As cores são as do quadro, no fundo da tela cheia; o bloco rola sozinho quando passa de um terço da tela (o palco
+   continua com o espaço dele) */
+#fc-cmp .fc-cmp-and{flex:none;max-height:34vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#fc-cmp .fc-and{--fa-c:#8C96AA;display:flex;flex-direction:column;gap:2px;min-width:0;padding:2px 0 2px 8px;border-left:3px solid var(--fa-c)}
+#fc-cmp .fc-and[data-fa="refacao_3d"],#fc-cmp .fc-and[data-fa="refacao"]{--fa-c:#9DB6E3}
+#fc-cmp .fc-and[data-fa="fila"],#fc-cmp .fc-and[data-fa="correcao"]{--fa-c:#E5AE52}
+#fc-cmp .fc-and[data-fa="conferencia"]{--fa-c:#BE9EAE}
+#fc-cmp .fc-and[data-fa="revisao"],#fc-cmp .fc-and[data-fa="reprovada"]{--fa-c:#F07A60}
+#fc-cmp .fc-and[data-fa="previas"]{--fa-c:#A98BD8}
+#fc-cmp .fc-and[data-fa="aprovada"]{--fa-c:#86BE84}
+#fc-cmp .fc-and-l{display:block;min-width:0;font-size:12.5px;line-height:1.42;white-space:normal;overflow-wrap:anywhere;color:#C9D3E6}
+#fc-cmp .fc-and-est,#fc-cmp .fc-and-quem{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+#fc-cmp .fc-and-chip{border-radius:9px;padding:1px 7px 1px 5px;font-size:11.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;
+  color:#16120C;background:var(--fa-c)}
+#fc-cmp .fc-and-chip::before{content:"";display:inline-block;vertical-align:middle;margin:-1px 3px 0 0;width:5px;height:5px;
+  border-radius:50%;background:currentColor;opacity:.75}
+#fc-cmp .fc-and-det{font-weight:600;color:#DCE3F0}
+#fc-cmp .fc-and-m>i{display:inline-block;width:1.15em;font-style:normal;font-weight:800;color:#E5AE52}
+#fc-cmp .fc-and-m[data-feita]>i{color:#86BE84}
+#fc-cmp .fc-and-t{color:#EEF2F9}
+#fc-cmp .fc-and-m[data-feita] .fc-and-t{color:rgba(238,242,250,.6)}
+#fc-cmp .fc-and-como{color:rgba(238,242,250,.45)}
+#fc-cmp .fc-and-como::before{content:" · "}
+#fc-cmp .fc-and-quem{font-weight:600;color:rgba(238,242,250,.7)}
+#fc-cmp .fc-and-quem .fc-quem{flex:none;display:inline-flex}
+#fc-cmp .fc-and-quem-t{color:#DCE3F0}
+#fc-cmp .fc-and-prev{color:var(--fa-c)}
+#fc-cmp .fc-and-x{color:rgba(238,242,250,.7)}
+#fc-cmp .fc-and-pc,#fc-cmp .fc-and-fonte{font-style:italic;color:rgba(238,242,250,.45)}
+#fc-cmp .fc-and-resto{display:contents}
+#fc-cmp .fc-and-pe{display:flex;align-items:center;min-width:0;min-height:18px}
+#fc-cmp .fc-and-conta{margin-left:auto;font-size:11px;font-weight:600;color:rgba(238,242,250,.7);font-variant-numeric:tabular-nums}
+#fc-cmp .fc-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* (v48, o cético de 11/12) a imagem não some atrás do andamento: na tela baixa (320 x 568, 360 x 640), com o andamento de
+   verdade (até 34vh) e as duas legendas, o slider ficava com 121 x 68 px e cada imagem do lado a lado com 76 x 43 px. Com o
+   andamento na tela, o palco tem um piso de 38vh e quem cede é o andamento (rola; fica com pelo menos 44 px à mostra); as
+   legendas e a dica ficam inteiras. Sem o andamento (o agente de antes), a tela da v47 não muda (o :has) */
+#fc-cmp:has(.fc-cmp-and) .fc-cmp-palco{min-height:38vh}
+#fc-cmp .fc-cmp-pe:has(.fc-cmp-and){flex:0 1 auto;min-height:0}
+#fc-cmp .fc-cmp-pe:has(.fc-cmp-and)>:not(.fc-cmp-and){flex-shrink:0}
+#fc-cmp .fc-cmp-pe>.fc-cmp-and{flex:0 1 auto;min-height:44px}

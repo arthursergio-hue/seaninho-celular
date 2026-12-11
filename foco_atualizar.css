@@ -1,0 +1,34 @@
+/* O «↻ Atualizar» do Foco no celular (foco_atualizar.js; 10/12/2026): a linha logo abaixo do título do bloco do Foco, com o
+   botão e o resultado ao lado (e o que mudou na linha de baixo). Copia o botão do PC (web/foco_atualizar.css do
+   konoha-local: o ↻ do Gmail e do Drive, que gira enquanto busca) no vidro escuro do app; as cores do resultado são as de
+   lá: novo verde, nada no cinza do texto, prazo e freio ocre, erro vermelho. O botão tem 44 px de toque (a área a mais é
+   invisível: o desenho fica do tamanho de um selo). */
+#p-foco .fca{display:flex;align-items:center;gap:10px;min-width:0;margin:-2px 0 12px}
+#p-foco .fca-bt{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px 0 10px;
+  border:1px solid var(--stroke-2,rgba(255,255,255,.18));border-radius:999px;background:var(--glass-2,rgba(255,255,255,.09));
+  color:var(--gold-2,#F6D77E);font:inherit;font-size:13px;font-weight:650;line-height:1;letter-spacing:0;text-transform:none;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+#p-foco .fca-bt::before{content:"";position:absolute;inset:-7px -5px}   /* os 44 px de toque (a borda de 1 px conta: 30 + 14) */
+#p-foco .fca-bt:active{background:rgba(255,255,255,.14)}
+#p-foco .fca-bt:focus-visible{outline:2px solid var(--gold-2,#F6D77E);outline-offset:2px}
+#p-foco .fca-bt[aria-disabled="true"]{cursor:progress;opacity:.75}
+#p-foco .fca-ic{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#p-foco .fca-bt[aria-busy="true"] .fca-ic{animation:fca-gira .9s linear infinite}
+@keyframes fca-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){#p-foco .fca-bt[aria-busy="true"] .fca-ic{animation:none}}
+/* o resultado: uma linha com «…» quando não cabe; a de baixo (o que mudou, o motivo) em até 2 linhas */
+#p-foco .fca-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#p-foco .fca-res{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-foco .fca-res[data-tipo="novo"]{color:var(--green,#48D680)}
+#p-foco .fca-res[data-tipo="prazo"],#p-foco .fca-res[data-tipo="freio"],#p-foco .fca-res[data-tipo="parado"]{color:#F2A93B}
+#p-foco .fca-res[data-tipo="erro"]{color:var(--coral,#FF5A4F)}
+#p-foco .fca-res[data-tipo="carimbo"],#p-foco .fca-res[data-tipo="andando"]{font-weight:500}
+#p-foco .fca-sub{font-size:11.5px;color:var(--faint,#6B7A99);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical}
+#p-foco .fca-res[hidden],#p-foco .fca-sub[hidden]{display:none}
+/* o aro verde nos quadros que mudaram (o vestir do foco.js do PC), que apaga sozinho */
+#p-foco [data-fca-novo] .fc-foto{box-shadow:inset 0 0 0 1px var(--stroke),0 0 0 2px var(--green,#48D680)}
+/* o pulso só quando a imagem nova aparece (a .ok do foco.js); antes disso fica o brilho de «carregando» de lá */
+#p-foco [data-fca-novo] .fc-foto.ok{animation:fca-aro 2.4s ease-out 1}
+@keyframes fca-aro{0%{box-shadow:inset 0 0 0 1px var(--stroke),0 0 0 6px rgba(72,214,128,.55)}100%{box-shadow:inset 0 0 0 1px var(--stroke),0 0 0 2px var(--green,#48D680)}}
+@media (prefers-reduced-motion: reduce){#p-foco [data-fca-novo] .fc-foto.ok{animation:none}}

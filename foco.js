@@ -20,6 +20,8 @@
 // (agente antigo, ou o PC sem o manifesto), o bloco não aparece. Com os dois PCs publicando, cada vista mostra a versão
 // mais nova dos dois. Só lê: nada aqui grava, manda ou apaga. Todo texto de fora entra por esc(). As contas e o HTML são
 // puros (testados no Node: test_foco.cjs); a tela (pintar, ligar) só no navegador (test_web_foco.py).
+// (10/12) Embaixo de cada imagem, o andamento daquela vista e daquele cenário (o estado, as marcas com ✓, quem faz e a
+// previsão), até 5 linhas, e o «ver tudo» (a seção «o andamento de cada vista», mais abaixo).
 (function (raiz) {
 "use strict";
 
@@ -29,7 +31,7 @@ const DICAS = {modelo: "Modelo: o 3D antes do render", cru: "Cru: o render saiu,
   reprovada: "Reprovada pelo revisor", aprovada: "Aprovada pelo revisor", previas: "Nas Prévias: já foi para o painel de prévias"};
 const TITULO = "Foco · Trancoso, 4 imagens";
 const RX_FOTO = /^[0-9a-f]{16,40}$/;
-const MAX_VISTAS = 12;
+const MAX_VISTAS = 24;   // (10/12) eram 12; o manifesto de hoje tem 16 (o VISTAS_MAX do foco_celular.py)
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]));
 const umaLinha = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
@@ -77,6 +79,172 @@ function versao(x) {
   return {etapa, rotulo: ROTULOS[etapa], pc: curto(x.pc, 20), quando: seg(x.quando), motivo: curto(x.motivo, 200),
     nome: curto(x.nome, 120), foto, ruim: !foto && x.ruim === true};
 }
+
+// ---- o andamento de cada vista (10/12) ------------------------------------------------------------------------------------
+// Pedido do Arthur às 09h4x (no print da tela cheia do Foco do PC): «Quando abrir aqui, coloca embaixo o que está
+// trabalhando nessa imagem para eu saber o que falta.» Embaixo de cada imagem, no lugar da linha velha do motivo, até 5
+// linhas: o estado em palavras («em refação pelo 3D», «na fila do Blender em 2º», «na conferência», «para sua revisão»,
+// «nas Prévias», «aprovada por você»), as marcas dele daquela vista e daquele cenário (○ falta, ✓ feita), quem faz (a ninja
+// viva) com a previsão de chegada e o rodapé com «ver tudo (+N)» e «N de M feitas»; o «ver tudo» abre o resto ali mesmo (as
+// outras marcas, a nota da imagem, o placar das Prévias e de onde vêm as marcas). O PC calcula (o foco_andamento.py do
+// konoha-local, da MATRIZ e do PLACAR mais novos da coordenação e do painel Ajustes); o agente leva em v.andamento
+// (foco_celular.py, limpar_andamento); aqui só se confere e desenha, com o texto que veio do PC e as mesmas frases da
+// faixa dele (web/foco_andamento.js de lá: «N de M feitas», «chega ~10:40», «previsto ~10:40 (passou)», «ver tudo (+N)»,
+// «fechar»).
+// "Não crie, copie": a faixa do PC (que copia o checklist do Linear e a lista do comentário do Figma: ○ aberto, ✓ feito, o
+// feito apagado e no fim, o «como» apagado depois do «·», o rosto de quem faz na última linha) e o «ver mais» das listas
+// recolhidas do iOS (Lembretes): as primeiras linhas à mostra, o resto abre no lugar, sem trocar de tela.
+// A 390 px a coluna tem ~150 px. As marcas ficam numa linha só, com «…». O que não pode sumir não corta (o cético de 10/12:
+// a 390 px saíam «em refação com as sua…» e «Shikamaru · chega ~…»): o selo do estado (a .fa-chip do PC) quebra em até 2
+// linhas; quem faz encolhe o nome com «…» e a hora nunca corta (a linha do Mail do iPhone: o remetente encolhe, a hora
+// fica), e a previsão que não cabe nem assim desce para a linha de baixo; o detalhe da máquina («no Blender agora») vai ao
+// lado do estado, como no PC, só quando cabe inteiro. Quem garante as 5 linhas é o ajustar(), depois de desenhar: mede as
+// linhas de verdade e passa as últimas marcas à mostra para o «ver tudo (+N)». Aberto, tudo quebra e aparece inteiro.
+const ESTADOS = {refacao: "em refação pelo 3D", refacao_3d: "em refação pelo 3D", fila: "na fila do Blender", conferencia: "na conferência",
+  revisao: "para sua revisão", previas: "nas Prévias", aprovada: "aprovada por você", correcao: "em correção",
+  reprovada: "reprovada na conferência", sem: "ainda sem imagem"};   // o ESTADOS do foco_andamento.py do PC
+const AND_LINHAS = 5;
+const AND_MARCAS_MAX = 12;
+const AND_EXTRA_MAX = 3;
+const RX_ESTADO = /^[a-z][a-z0-9_]{0,23}$/;
+const texto = (s, n) => typeof s === "string" ? curto(s, n) : "";
+
+// O andamento como veio do agente, conferido campo a campo; null quando não sobra nada para mostrar.
+function andamentoDe(a) {
+  if (!obj(a)) return null;
+  const estado = typeof a.estado === "string" && RX_ESTADO.test(a.estado) ? a.estado : "";
+  const estado_txt = texto(a.estado_txt, 60) || ESTADOS[estado] || "";
+  const marcas = arr(a.marcas).filter(obj).map(m => {
+    // o «como» da que falta; na feita, só a palavra da coordenação («corrigida»: a imagem nova já traz, falta conferir). A
+    // marca até 120, o corte do PC (eram 90: o «ver tudo» mostrava «…casa do lixo…» onde o PC diz «…da entrada»)
+    const x = {texto: texto(m.texto, 120), feita: m.feita === true}, como = texto(m.como, 90);
+    return como ? {...x, como} : x;
+  }).filter(m => m.texto).slice(0, AND_MARCAS_MAX);
+  // a previsão: o texto do agente («~10:40») e os segundos (para o «(passou)»); por tolerância, o {txt, t} do PC
+  const pv = obj(a.previsao) ? a.previsao : {txt: a.previsao, t: a.previsao_t};
+  const previsao = texto(pv.txt, 24), previsao_t = previsao ? seg(pv.t) : 0;
+  const quem = texto(a.quem, 90), detalhe = texto(a.detalhe, 80);
+  if (!estado_txt && !detalhe && !marcas.length && !quem && !previsao) return null;
+  const mais = Number.isInteger(a.mais) && a.mais > 0 ? Math.min(a.mais, 999) : 0;
+  const extra = arr(a.extra).map(x => texto(x, 200)).filter(Boolean).slice(0, AND_EXTRA_MAX);
+  // a conta do PC («N de M feitas» sobre todas as marcas, mesmo as que o teto do agente deixou lá); sem ela (o formato
+  // curto), feitas = -1 e a página conta sobre as que vieram
+  const total = Number.isInteger(a.total) && a.total >= marcas.length ? Math.min(a.total, 999) : 0;
+  const feitas = total && Number.isInteger(a.feitas) && a.feitas >= 0 && a.feitas <= total ? a.feitas : -1;
+  return {estado, estado_txt, detalhe, nota: texto(a.nota, 160), marcas, quem, personagem: personagemDe(a, quem), previsao, previsao_t, mais,
+    fonte: texto(a.fonte, 80), extra, total, feitas};
+}
+// Os personagens (o personagens.js, que chega com a frente dos personagens do Naruto, a celular-noite-1012): sem ele na
+// página, pers() é null e o andamento diz quem faz só em texto, sem o rosto (v48, 11/12: a main ainda não tem o arquivo).
+function pers() {
+  if (raiz.Personagens && fn(raiz.Personagens.valido)) return raiz.Personagens;
+  if (typeof module !== "undefined" && module.exports && typeof require === "function") {
+    try { return require("./personagens.js"); } catch (e) { /* sem o personagens.js: sem o rosto */ }
+  }
+  return null;
+}
+// O rosto de quem faz: o slug que veio (a lista fixa do personagens.js) ou o nome do personagem no começo do «quem»
+// («Sakura (Vistas 0712)» é a sakura); sem casar, sem rosto (nunca inventa)
+function personagemDe(a, quem) {
+  const P = pers();
+  if (!quem || !P) return "";
+  if (P.valido(a.personagem)) return a.personagem;
+  for (const [slug, nome] of Object.entries(obj(P.NOMES) ? P.NOMES : {})) {
+    if (nome && (quem === nome || quem.startsWith(nome + " ") || quem.startsWith(nome + "(")) && P.valido(slug)) return slug;
+  }
+  return "";
+}
+// A previsão como o PC escreve: «chega ~10:40»; depois de 2 min da hora, «previsto ~10:40 (passou)»; o texto que já vem
+// com palavra vai como veio. semRelogio: sem o «(passou)» (a tela compara o HTML sem ele; o contar() escreve)
+function previsaoTexto(a, agora, semRelogio) {
+  if (!a || !a.previsao) return "";
+  if (!/^[~\d]/.test(a.previsao)) return a.previsao;
+  const passou = !semRelogio && a.previsao_t && (Number(agora) || Date.now()) / 1000 > a.previsao_t + 120;
+  return passou ? `previsto ${a.previsao} (passou)` : `chega ${a.previsao}`;
+}
+// o que só o «ver tudo» mostra (o detalhe da máquina não: ele vai ao lado do estado, e o ajustar() mostra o «ver tudo»
+// quando ele não coube)
+const extrasDe = a => !!(a.nota || a.extra.length || a.fonte);
+// As linhas (no máximo AND_LINHAS, o rodapé incluído), contando uma linha para cada parte: o estado, as primeiras marcas
+// (as que faltam vêm antes), quem faz e o rodapé («ver tudo» e a contagem, quando há marcas ou o que abrir); o resto fica
+// para o «ver tudo». Quando o selo ou quem faz quebra em 2 linhas na tela, o ajustar() tira as marcas a mais (aparar).
+function linhasAnd(a) {
+  const temQuem = !!(a.quem || a.previsao), temEst = !!(a.estado_txt || a.detalhe);
+  const rodape = a.marcas.length > 0 || a.mais > 0 || extrasDe(a);
+  const cabe = Math.max(0, AND_LINHAS - (temEst ? 1 : 0) - (temQuem ? 1 : 0) - (rodape ? 1 : 0));
+  return {mostra: a.marcas.slice(0, cabe), resto: a.marcas.slice(cabe), temQuem, temEst, rodape};
+}
+// Quantas das marcas à mostra passam para o «ver tudo» para o andamento caber em AND_LINHAS, com as linhas de verdade de
+// cada parte (n: {est, marcas, quem, pe}; o selo pode ter 2 e quem faz 2, ou 3 na coluna estreita sem rosto). Puro (o
+// ajustar() mede; o Node testa).
+const aparar = n => Math.max(0, Math.min(n.marcas | 0, (n.est | 0) + (n.marcas | 0) + (n.quem | 0) + (n.pe | 0) - AND_LINHAS));
+const feitasDe = a => a.marcas.filter(m => m.feita).length;
+// «N de M feitas»: a conta do PC quando veio (todas as marcas, mesmo as que ficaram no PC), senão as que vieram e o «mais»
+function contaDe(a) {
+  if (!a.marcas.length) return "";
+  const m = a.total || a.marcas.length + a.mais;
+  return `${Math.min(a.feitas >= 0 ? a.feitas : feitasDe(a), m)} de ${m} feitas`;
+}
+// O resumo de uma linha (a legenda do visor, a tela cheia do celular): «na fila do Blender em 2º · 1 de 7 feitas · falta:
+// vasos na entrada; biriba · Sakura (Vistas 0712) · chega ~10:40»
+function resumoAnd(a, agora) {
+  if (!a) return "";
+  const faltam = a.marcas.filter(m => !m.feita).slice(0, 3).map(m => m.texto);
+  return [a.estado_txt, a.detalhe, contaDe(a), faltam.length ? `falta: ${faltam.join("; ")}` : "", a.quem, previsaoTexto(a, agora)]
+    .filter(Boolean).join(" · ");
+}
+// (11/12, o 2º cético de 10/12) As linhas do andamento na legenda do visor, uma por parte, cada uma cortada com «…» por
+// conta própria (o marcar.js, o subLinhas): o resumo numa linha só, colado no FIM da legenda, ficava inteiro fora da parte
+// visível a 390 px (só «prévia pela IA · modelo v2l2 montand»). Na ordem da faixa do PC, com o que não pode cortar na
+// frente de cada linha: o estado (e o detalhe da máquina); a previsão e quem faz («chega ~12:20 · Shikamaru»: a hora
+// primeiro, a que cortava); a conta e o que falta; no fim, a linha da foto (o motivo, o PC, a hora e o arquivo).
+function linhasVisor(a, agora) {
+  if (!a) return [];
+  const faltam = a.marcas.filter(m => !m.feita).slice(0, 3).map(m => m.texto);
+  return [[a.estado_txt, a.detalhe], [previsaoTexto(a, agora), a.quem], [contaDe(a), faltam.length ? `falta: ${faltam.join("; ")}` : ""]]
+    .map(l => l.filter(Boolean).join(" · ")).filter(Boolean);
+}
+const htmlMarca = m => `<span class="fc-and-l fc-and-m"${m.feita ? ' data-feita="1"' : ""}><i aria-hidden="true">${m.feita ? "✓" : "○"}</i>`
+  + `<span class="fc-sr">${m.feita ? "feita: " : "falta: "}</span><span class="fc-and-t">${esc(m.texto)}</span>`
+  + `${m.como ? `<span class="fc-and-como">${esc(m.como)}</span>` : ""}</span>`;
+// O «quem» curto da linha fechada: sem o parêntese da frente («Sakura (Vistas 0712)» -> «Sakura»; o rosto já diz quem é); o
+// inteiro fica na dica e no «ver tudo»
+const quemCurto = q => String(q).replace(/\s*\([^()]*\)/g, "").trim() || String(q);
+// «V3·02» -> «V3, cenário 02» (a voz do grupo, como a do PC)
+const nomeVoz = vista => { const m = /^(.+?)\s*·\s*0?2$/.exec(vista); return m ? `${m[1]}, cenário 02` : vista; };
+// O bloco embaixo do quadro, fora do botão do quadro (o «ver tudo» é outro botão). aberto: o «ver tudo» já aberto.
+// O «ver tudo» vai à mostra quando há o que abrir (marcas no resto, a nota, o placar, a fonte); sem isso, escondido no
+// rodapé, e a tela o mostra se uma linha não coube inteira na coluna (o ajustar()). ctx: {agora, semRelogio}.
+function htmlAndamento(v, aberto, ctx = {}) {
+  const a = v.andamento;
+  if (!a) return "";
+  const {mostra, resto, temQuem, temEst, rodape} = linhasAnd(a), fora = resto.length + a.mais, abre = fora > 0 || extrasDe(a);
+  const P = a.personagem ? pers() : null;
+  // 1. o estado (o selo, até 2 linhas) e, ao lado, o detalhe da máquina («no Blender agora», «prévia · 08h25»), como no PC
+  const est = !temEst ? "" : `<span class="fc-and-l fc-and-est">${a.estado_txt ? `<span class="fc-and-chip" title="${esc(a.estado_txt)}">${esc(a.estado_txt)}</span>` : ""}`
+    + `${a.detalhe ? `<span class="fc-and-det" title="${esc(a.detalhe)}">${esc(a.detalhe)}</span>` : ""}</span>`;
+  const prev = previsaoTexto(a, ctx.agora, ctx.semRelogio);
+  const quem = !temQuem ? "" : `<span class="fc-and-l fc-and-quem">${P ? `<span class="fc-quem">${P.retratoHtml({slug: a.personagem,
+    nome: P.nomeDe(a.personagem), avatar: P.avatar(a.personagem), central: false}, {lado: 16})}</span>` : ""}`
+    + `${a.quem ? `<span class="fc-and-quem-t" title="${esc(a.quem)}">${esc(aberto ? a.quem : quemCurto(a.quem))}</span>` : ""}`
+    + `${prev ? `<span class="fc-and-prev" data-fc-prev="${esc(a.previsao)}" data-fc-prev-t="${a.previsao_t || ""}">${esc(prev)}</span>` : ""}</span>`;
+  const meio = !abre ? "" : `<span class="fc-and-resto"${aberto ? "" : " hidden"}>${resto.map(htmlMarca).join("")}`
+    + `${a.mais ? `<span class="fc-and-l fc-and-pc">e mais ${a.mais} no PC</span>` : ""}`
+    + `${a.nota ? `<span class="fc-and-l fc-and-x">${esc(a.nota)}</span>` : ""}`
+    + a.extra.map(x => `<span class="fc-and-l fc-and-x">${esc(x)}</span>`).join("")
+    + `${a.fonte ? `<span class="fc-and-l fc-and-x fc-and-fonte">${esc(a.fonte)}</span>` : ""}</span>`;
+  // data-fc-fora: as marcas fora da vista pelo HTML (o ajustar() soma as que ele esconder); data-fc-oculto: o «ver tudo» que
+  // o HTML escondeu (o ajustar() o mostra quando uma linha não coube inteira)
+  const oculto = !abre && !aberto;
+  // (v48) ctx.semBotao: a tela cheia (htmlComparar) mostra tudo aberto, sem o «ver tudo»/«fechar» (fica só a conta)
+  const botao = ctx.semBotao ? "" : `<button type="button" class="fc-and-mais" data-fc-mais="${esc(v.vista)}" data-fc-fora="${fora}"${oculto ? ' data-fc-oculto="1"' : ""}`
+    + ` aria-expanded="${aberto ? "true" : "false"}"${oculto ? " hidden" : ""}>${aberto ? "fechar" : fora ? `ver tudo (+${fora})` : "ver tudo"}</button>`;
+  const conta = contaDe(a);
+  const pe = `<span class="fc-and-pe">${botao}${conta ? `<span class="fc-and-conta">${esc(conta)}</span>` : ""}</span>`;
+  return `<div class="fc-and" role="group" data-fa="${esc(a.estado || "outro")}"${aberto ? ' data-aberto="1"' : ""}`
+    + ` aria-label="${esc(`O que está sendo feito na ${nomeVoz(v.vista)}`)}">`
+    + est + mostra.map(htmlMarca).join("") + meio + quem + (rodape ? pe : botao) + `</div>`;
+}
 // pcs: os PCs da página (cada um com hoje.painel.foco); ctx: {online(pc)}. Devolve null (nenhum PC publica o foco) ou
 // {titulo, gerado, vistas: [{vista, etapa, rotulo, pc, quando, motivo, nome, foto, ruim, anterior, _pub}], pcs, vivo}.
 // Com dois PCs publicando, cada vista fica com a versão mais nova (o "quando"); a ordem e o título são os do PC que
@@ -102,13 +270,15 @@ function juntar(pcs, ctx = {}) {
       // (11/12) só o telhado: a vista sem o cenário à vista vem vazia com o aviso «sem versão com telhado ainda» (falta)
       const falta = !atual && typeof v.falta === "string" ? curto(v.falta, 60) : "";
       const item = {vista: nome, ...(atual || {etapa: "", rotulo: "", pc: "", quando: 0, motivo: "", nome: "", foto: null, ruim: false}),
-        ...(falta ? {falta} : {}), anterior: ant, _pub: x.pc};
+        ...(falta ? {falta} : {}), anterior: ant, _pub: x.pc,
+        andamento: andamentoDe(v.andamento)};   // (10/12) o andamento: só o PC que tem a Orquestradora o publica
       const ja = porChave.get(k);
       if (!ja) {
         if (ordem.length >= MAX_VISTAS) continue;
         ordem.push(k);
         porChave.set(k, item);
-      } else if ((item.etapa && !ja.etapa) || (item.etapa && item.quando > ja.quando)) porChave.set(k, {...item, vista: ja.vista});   // o nome é o da ordem
+      } else if ((item.etapa && !ja.etapa) || (item.etapa && item.quando > ja.quando)) porChave.set(k, {...item, vista: ja.vista, andamento: item.andamento || ja.andamento});   // o nome é o da ordem
+      else if (!ja.andamento && item.andamento) ja.andamento = item.andamento;
     }
   }
   if (!ordem.length) return null;
@@ -133,11 +303,14 @@ function rotuloVista(nome) {
 }
 function htmlQuadro(v, ctx = {}) {
   const ag = ctx.agora;
+  // (10/12) o andamento embaixo do quadro, no lugar da linha do motivo; aberto: o «ver tudo» dele já aberto
+  const and = v.andamento ? htmlAndamento(v, !!(ctx.abertos && fn(ctx.abertos.has) && ctx.abertos.has(v.vista)), ctx) : "";
   if (!v.etapa) {
-    // (11/12) só o telhado: a vista que só tem o 01 diz «sem versão com telhado ainda» (o 01 nunca aparece)
+    // (11/12) só o telhado: a vista que só tem o 01 diz «sem versão com telhado ainda» (o 01 nunca aparece); (10/12) com
+    // andamento, ele vai embaixo no lugar da linha vazia
     const falta = umaLinha(v.falta);
     return ITEM(`<div class="fc-q sem${falta ? " fc-falta" : ""}" data-fc-vista="${esc(v.vista)}"><span class="fc-foto"><span class="fc-vista">${rotuloVista(v.vista)}</span>`
-      + `<span class="fc-vazio">${esc(falta || "ainda sem imagem")}</span></span><span class="fc-linha vazia">${falta ? "aparece aqui assim que um ninja gravar" : "as sessões ainda não marcaram esta vista"}</span></div>`);
+      + `<span class="fc-vazio">${esc(falta || "ainda sem imagem")}</span></span>${and ? "" : `<span class="fc-linha vazia">${falta ? "aparece aqui assim que um ninja gravar" : "as sessões ainda não marcaram esta vista"}</span>`}</div>${and}`);
   }
   const rot = `${v.vista}, ${v.rotulo}${v.motivo ? `: ${v.motivo}` : ""}${v.pc ? `, no ${v.pc}` : ""}${v.quando && !ctx.semRelogio ? `, ${ha(v.quando, ag)}` : ""}`;
   // sem foto: a imagem que não abriu no PC (ruim), a que ainda não chegou a ele (tem nome) ou nenhuma; o .fc-vazio desliga
@@ -145,12 +318,15 @@ function htmlQuadro(v, ctx = {}) {
   const foto = v.foto
     ? `<img alt="" draggable="false" decoding="async" data-fc-foto="${esc(v.foto)}">`
     : `<span class="fc-vazio">${v.ruim ? "a imagem não abriu" : v.nome ? "a imagem ainda não chegou a este PC" : "sem imagem"}</span>`;
+  const pe = `<span class="fc-nome" title="${esc(v.nome)}">${esc(v.nome)}</span>`
+    + `<span class="fc-meta">${metaDe(v, ag, ctx.semRelogio)}</span>`;
+  // (10/12) com o andamento, ele vem logo embaixo da imagem (como a faixa do PC), e o nome e o «PC · há N» descem para
+  // depois dele, fora do botão (o andamento tem o botão «ver tudo», que não pode ficar dentro do botão do quadro)
   return ITEM(`<button type="button" class="fc-q" data-fc-vista="${esc(v.vista)}" data-e="${esc(v.etapa)}" aria-label="${esc(rot + " · tocar para ver antes × agora; segurar para escolher como")}">`
     + `<span class="fc-foto">${foto}<span class="fc-vista">${rotuloVista(v.vista)}</span>`
     + `<span class="fc-selo" title="${esc(DICAS[v.etapa] || "")}">${esc(v.rotulo)}</span></span>`
-    + (v.motivo ? `<span class="fc-linha">${esc(v.motivo)}</span>` : "")
-    + `<span class="fc-nome" title="${esc(v.nome)}">${esc(v.nome)}</span>`
-    + `<span class="fc-meta">${metaDe(v, ag, ctx.semRelogio)}</span></button>`);
+    + (and ? `</button>${and}<div class="fc-pe">${pe}</div>`
+      : (v.motivo ? `<span class="fc-linha">${esc(v.motivo)}</span>` : "") + `${pe}</button>`));
 }
 // O bloco inteiro (sem o campo: "" e o bloco não aparece). ctx: {agora (ms), semRelogio}.
 function htmlBloco(d, ctx = {}) {
@@ -170,8 +346,18 @@ function htmlBloco(d, ctx = {}) {
 const motivoDe = x => x.motivo ? (x.etapa === "reprovada" ? `Reprovada: ${x.motivo}` : x.motivo) : "";
 function fotosDe(v, agora) {
   if (!v || !v.etapa) return {lista: [], indice: 0};
-  const um = (x, lado) => x && x.foto ? {id: x.foto, rotulo: lado === "antes" ? "Antes" : "Agora",
-    nome: `${v.vista} · ${lado} · ${x.rotulo}`, sub: [motivoDe(x), x.pc, quando(x.quando, agora), x.nome].filter(Boolean).join(" · "), motivo: x.motivo} : null;
+  // (10/12) a de agora leva também o andamento (o visor é a tela cheia do celular). (11/12, o 2º cético) Ele vem PRIMEIRO,
+  // em linhas (subLinhas: uma por parte, cada uma com «…»), e a linha da foto por último; o sub de uma linha só segue igual
+  // para quem não sabe das linhas, agora com o resumo na frente
+  const um = (x, lado) => {
+    if (!x || !x.foto) return null;
+    const foto = [motivoDe(x), x.pc, quando(x.quando, agora), x.nome].filter(Boolean).join(" · ");
+    const and = lado === "agora" ? linhasVisor(v.andamento, agora) : [];
+    const f = {id: x.foto, rotulo: lado === "antes" ? "Antes" : "Agora", nome: `${v.vista} · ${lado} · ${x.rotulo}`,
+      sub: [lado === "agora" ? resumoAnd(v.andamento, agora) : "", foto].filter(Boolean).join(" · "), motivo: x.motivo};
+    if (and.length) f.subLinhas = [...and, foto].filter(Boolean);
+    return f;
+  };
   const lista = [um(v.anterior, "antes"), um(v, "agora")].filter(Boolean);
   return {lista, indice: Math.max(0, lista.length - 1)};
 }
@@ -258,6 +444,10 @@ function htmlComparar(v, modo, ctx = {}) {
   }
   const dica = m === "slider" ? "arraste o divisor · pinça amplia · toque duplo: zoom · segure: mais opções"
     : "toque na imagem para ampliar · segure: mais opções";
+  // (v48, 11/12) o «o que falta» também na tela cheia, embaixo da de agora, nos três modos: a tela cheia do Foco do PC põe
+  // a faixa do andamento embaixo da de agora no lado a lado e embaixo do slider (web/foco.js do konoha-local, lado() e
+  // preencherSlider()). Aqui, o mesmo bloco do quadro (htmlAndamento), aberto (o texto inteiro) e sem o «ver tudo»
+  const and = v.andamento ? htmlAndamento(v, true, {agora: ag, semBotao: true}) : "";
   return `<div id="fc-cmp" class="fc-cmp" role="dialog" aria-modal="true" aria-label="${esc(`Foco · ${v.vista}: ${sub}`)}" data-modo="${m}" data-fc-vista="${esc(v.vista)}">`
     + `<div class="fc-cmp-topo"><button type="button" class="fc-cmp-voltar" data-fc-fechar aria-label="Voltar">‹</button>`
     + `<div class="fc-cmp-tit"><b>${esc(v.vista)}</b><small>${esc(sub)}</small></div>${navs}</div>`
@@ -265,6 +455,7 @@ function htmlComparar(v, modo, ctx = {}) {
     + `<div class="fc-cmp-info">${m === "final" || !ant ? htmlLado(v, "agora", ag) : htmlLado(ant, "antes", ag) + htmlLado(v, "agora", ag)}</div>`
     + `<div class="fc-cmp-palco" data-modo="${m}">${palco}</div>`
     + `<div class="fc-cmp-pe">${m === "final" || !ant ? htmlLegenda(v, "agora") : htmlLegenda(ant, "antes") + htmlLegenda(v, "agora")}`
+    + `${and ? `<div class="fc-cmp-and">${and}</div>` : ""}`
     + `<p class="fc-cmp-dica">${esc(dica)}</p></div></div>`;
 }
 // O zoom das duas juntas no slider (o do palcoComparar do Konoha): o ponto (px, py) do quadro fica parado; 1 a 6×; com
@@ -284,7 +475,9 @@ function zoomEm(e, s2, px, py) {
 const prender = e => ({...e, tx: limita(e.tx, e.qw - e.qw * e.s, 0), ty: limita(e.ty, e.qh - e.qh * e.s, 0)});
 
 // ==== a tela (só no navegador) =========================================================================================
-const F = {op: null, d: null, cache: new Map(), voando: new Set(), falhou: new Map(), fila: [], relogio: 0};
+// abertos: as vistas com o «ver tudo» do andamento aberto (fica aberto quando o bloco se redesenha); el e ctx: o último
+// pintar (o toque no «ver tudo» redesenha com eles)
+const F = {op: null, d: null, cache: new Map(), voando: new Set(), falhou: new Map(), fila: [], relogio: 0, abertos: new Set(), el: null, ctx: {}};
 const agoraTela = () => (F.op && fn(F.op.agora) ? Number(F.op.agora()) || Date.now() : Date.now());
 
 function porFoto(id, url) {
@@ -329,19 +522,134 @@ function contar() {   // o «há N» anda sozinho (só o texto)
     const s = ha(Number(t.dataset.fcT), ag);
     if (t.textContent !== s) t.textContent = s;
   }
+  // (10/12) a previsão do andamento que passou: «chega ~10:40» vira «previsto ~10:40 (passou)» (o relógio anda; o HTML
+  // comparado no pintar() fica sem o «(passou)»). O texto mais comprido pode não caber: a linha é medida de novo
+  let mudou = false;
+  for (const p of doc.querySelectorAll("#p-foco [data-fc-prev]")) {
+    const s = previsaoTexto({previsao: p.dataset.fcPrev, previsao_t: Number(p.dataset.fcPrevT) || 0}, ag);
+    if (s && p.textContent !== s) { p.textContent = s; mudou = true; }
+  }
+  if (mudou && F.el) ajustar(F.el);
 }
 // Pinta o bloco (só quando o HTML muda: a imagem já carregada não pisca) e pede as miniaturas que faltam
 function pintar(el, d, ctx = {}) {
   if (!el) return;
-  F.d = d;
-  const html = htmlBloco(d, {...ctx, semRelogio: true});   // o «há N» fica fora da comparação (o contar() escreve)
+  F.d = d; F.el = el; F.ctx = ctx;
+  // o «há N» fica fora da comparação (o contar() escreve); o «ver tudo» aberto entra (o toque redesenha)
+  const html = htmlBloco(d, {...ctx, semRelogio: true, abertos: F.abertos});
   if (el._html !== html) {   // a mesma marca do por() da página: o Início vazio (por(el, "")) e o foco de volta redesenham
     el._html = html;
     el.innerHTML = html;
     for (const [id, url] of F.cache) porFoto(id, url);
+    ajustar(el);
   }
+  vigiarLargura(el);
   contar();
   vigiar(el);
+}
+// (10/12, o cético) As 5 linhas de verdade de cada andamento fechado, medidas depois de desenhar (no próximo quadro, com a
+// largura certa): o selo do estado que quebrou em 2 linhas e a previsão que desceu para a linha de baixo tiram as últimas
+// marcas à mostra (data-fc-sobra: o CSS as esconde enquanto está fechado), que somam no «ver tudo (+N)»; o detalhe da
+// máquina ao lado do estado sai quando não cabe inteiro; na coluna de 320 px, a previsão que nem sozinha cabe quebra ao
+// lado do rosto (data-fc-estreito); a conta que não cabe no rodapé encurta ou sai; e o «ver tudo» escondido aparece quando
+// uma linha não coube inteira (ele abre as linhas inteiras). Roda depois de pintar, quando a previsão troca de texto (o
+// contar) e quando a largura do bloco muda (girar o celular, o Início que volta). Refaz do zero a cada vez (o HTML de antes
+// é a base).
+const visivel = e => !!e && e.getClientRects().length > 0;
+const cortado = e => visivel(e) && e.scrollWidth > e.clientWidth + 1;
+function linhasDoSelo(c) {   // o selo quebra em até 2 linhas (o -webkit-line-clamp do foco.css)
+  if (!visivel(c) || !fn(raiz.getComputedStyle)) return visivel(c) ? 1 : 0;
+  const cs = raiz.getComputedStyle(c), lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 11) * 1.35;
+  const h = c.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  return Math.max(1, Math.min(2, Math.round(h / lh)));
+}
+function linhasDe(el) {   // as linhas de uma linha flex (quem faz): a altura sobre a altura da linha do texto
+  const lh = fn(raiz.getComputedStyle) ? parseFloat(raiz.getComputedStyle(el).lineHeight) : 0;
+  return Math.max(1, Math.round(el.getBoundingClientRect().height / (lh || 17)));
+}
+function ajustarUm(and) {
+  if (and.hasAttribute("data-aberto") || !visivel(and)) return;
+  for (const x of and.querySelectorAll("[data-fc-sobra]")) x.removeAttribute("data-fc-sobra");
+  for (const x of and.querySelectorAll("[data-fc-estreito]")) x.removeAttribute("data-fc-estreito");
+  for (const x of and.querySelectorAll("[data-fc-inteira]")) {   // a conta encurtada na medida de antes volta inteira
+    x.textContent = x.dataset.fcInteira;
+    x.removeAttribute("data-fc-inteira");
+    x.removeAttribute("title");
+  }
+  const b = and.querySelector(".fc-and-mais"), fora = b ? Number(b.dataset.fcFora) || 0 : 0;
+  let abre = false;
+  // o detalhe da máquina: ao lado do selo só inteiro (o resto, no «ver tudo»); sozinho na linha (sem o texto do estado),
+  // fica com «…» e o «ver tudo» abre inteiro
+  const estL = and.querySelector(":scope > .fc-and-est"), chip = and.querySelector(".fc-and-est > .fc-and-chip");
+  const det = and.querySelector(".fc-and-est > .fc-and-det");
+  if (cortado(det)) {
+    abre = true;
+    if (chip) det.setAttribute("data-fc-sobra", "1");
+  }
+  const est = chip ? linhasDoSelo(chip) : visivel(estL) ? 1 : 0;
+  const marcas = [...and.querySelectorAll(":scope > .fc-and-m")].filter(visivel);
+  // quem faz: 2 linhas quando a previsão desceu. Na coluna estreita (320 px), nem sozinha na linha a previsão cabe
+  // («previsto ~11:41 (passou)»): a hora não corta, ela quebra ao lado do rosto e o nome sai (o rosto diz quem é; o nome
+  // inteiro no «ver tudo»); sem rosto, o nome fica e a previsão quebra embaixo dele
+  const q = and.querySelector(":scope > .fc-and-quem"), prev = q && q.querySelector(".fc-and-prev");
+  if (cortado(prev)) {
+    q.setAttribute("data-fc-estreito", q.querySelector(".fc-quem") ? "rosto" : "1");
+    abre = true;
+  }
+  const quem = visivel(q) ? linhasDe(q) : 0;
+  const pe = and.querySelector(":scope > .fc-and-pe") ? 1 : 0;
+  const k = aparar({est, marcas: marcas.length, quem, pe});
+  for (const m of marcas.slice(marcas.length - k)) m.setAttribute("data-fc-sobra", "1");
+  if (!abre) abre = [...and.querySelectorAll(".fc-and-l, .fc-and-chip, .fc-and-quem-t, .fc-and-prev")].some(l => !l.closest("[data-fc-sobra]") && cortado(l))
+    || (!!chip && visivel(chip) && chip.scrollHeight > chip.clientHeight + 1);   // o selo de 3 linhas, com «…»
+  if (b) {
+    const n = fora + k;
+    b.textContent = n ? `ver tudo (+${n})` : "ver tudo";
+    b.hidden = b.dataset.fcOculto === "1" && !k && !abre;
+  }
+  // «N de M feitas» que não cabe ao lado do «ver tudo» (a coluna de 320 px, os números de 2 algarismos): primeiro sem o
+  // «feitas» («5 de 15», o inteiro na dica); se nem assim couber, sai da linha fechada, para não invadir a coluna do lado.
+  // Aberta, ao lado do «fechar», ela volta inteira
+  const conta = and.querySelector(":scope > .fc-and-pe > .fc-and-conta");
+  const naoCabe = () => conta.getBoundingClientRect().right > conta.parentElement.getBoundingClientRect().right + 1;
+  if (visivel(conta) && naoCabe()) {
+    const inteira = conta.textContent;
+    conta.dataset.fcInteira = inteira;
+    conta.title = inteira;
+    conta.textContent = inteira.replace(/\s+feitas$/, "");
+    if (naoCabe()) conta.setAttribute("data-fc-sobra", "1");
+  }
+}
+const ajustes = new Set();   // os blocos que esperam a medida (uma por quadro, mesmo pedida várias vezes)
+function ajustar(el) {
+  if (!el || !el.querySelectorAll || ajustes.has(el)) return;
+  ajustes.add(el);
+  const raf = raiz.requestAnimationFrame || (f => setTimeout(f, 0));
+  raf(() => {
+    ajustes.delete(el);
+    for (const and of el.querySelectorAll(".fc-and")) ajustarUm(and);
+  });
+}
+// A largura do bloco mudou (girar o celular, o Início que estava escondido e volta): mede de novo. Só a largura (a altura
+// muda com o próprio ajustar e não pede outro).
+function vigiarLargura(el) {
+  if (F.ro_el === el || !fn(raiz.ResizeObserver)) return;
+  if (F.ro) F.ro.disconnect();
+  let largura = -1;
+  F.ro = new raiz.ResizeObserver(es => {
+    const w = Math.round(es[es.length - 1].contentRect.width);
+    if (w !== largura) { largura = w; ajustar(el); }
+  });
+  F.ro.observe(el);
+  F.ro_el = el;
+}
+// O toque no «ver tudo» / «fechar»: abre ou fecha o resto daquela vista e devolve o foco ao botão (o bloco é redesenhado)
+function alternar(vista) {
+  if (F.abertos.has(vista)) F.abertos.delete(vista); else F.abertos.add(vista);
+  if (!F.el) return;
+  pintar(F.el, F.d, F.ctx);
+  const b = [...F.el.querySelectorAll("button.fc-and-mais")].find(x => x.dataset.fcMais === vista);
+  if (b && fn(b.focus)) b.focus({preventScroll: true});
 }
 async function abrir(vista) {
   const v = F.d && arr(F.d.vistas).find(x => x.vista === vista);
@@ -363,7 +671,8 @@ async function abrir(vista) {
 // A tela fica por cima do Início (z-index 6, abaixo do visor do app, 7, que ela mesma abre) e põe body.fc-cmp-aberto (o
 // menu do toque longo e o aviso sobem por cima dela, no index.html). O toque longo (450 ms parado) ou o botão direito abrem
 // o menu do app (op.menu, o abrirMenu das sessões e das fixadas) com os outros modos e o «abrir no visor».
-const C = {el: null, vista: "", modo: "", pos: 50, z: null, ptrs: new Map(), gesto: null, segura: null, engole: 0, soltando: false, ultimoToque: null, ro: null, antesFoco: null, ponteiro: "mouse"};
+const C = {el: null, vista: "", modo: "", pos: 50, z: null, ptrs: new Map(), gesto: null, segura: null, engole: 0, soltando: false, ultimoToque: null, ro: null, antesFoco: null, ponteiro: "mouse",
+  ponto: null, soltouEm: 0};   // (v48) onde o dedo segurou e quando soltou: o clique ao soltar não escolhe item do menu (ver ligarTela)
 const TOQUE_LONGO = 450;
 const docDe = () => (F.op && F.op.doc) || raiz.document;
 const lerModo = () => { try { return modoValido(raiz.localStorage && raiz.localStorage.getItem(CHAVE_MODO)); } catch (e) { return "slider"; } };
@@ -483,7 +792,7 @@ function menuNa(vista, x, y, {aberta = true, toque = false} = {}) {
   if (!itens.length) return false;
   if (aberta) itens.push(["‹ Voltar ao Início", () => fecharComparar()]);
   F.op.menu(itens, pontoAncora(x, y));
-  if (toque) { C.engole = Date.now() + 700; C.soltando = true; }   // o clique que sobra do toque longo não abre nada (o do mouse não sobra; ver soltouDedo)
+  if (toque) { C.engole = Date.now() + 700; C.soltando = true; C.ponto = {x, y}; }   // o clique que sobra do toque longo não abre nada (o do mouse não sobra; ver soltouDedo)
   return true;
 }
 // segurar parado 450 ms (sem andar 10 px) abre o menu; quem anda cancela
@@ -505,7 +814,7 @@ function soltouSegura() { if (C.segura) { clearTimeout(C.segura.t); C.segura = n
 // visor por baixo dele (na imagem). O clique que sobra é engolido até 500 ms depois de soltar (o gestoFim das fixadas)
 function soltouDedo() {
   soltouSegura();
-  if (C.soltando) { C.soltando = false; C.engole = Math.max(C.engole, Date.now() + 500); }
+  if (C.soltando) { C.soltando = false; C.engole = Math.max(C.engole, Date.now() + 500); C.soltouEm = Date.now(); }
 }
 
 // os gestos do slider (os do palcoComparar do Konoha): um dedo move o divisor (com zoom, longe da alça, move a imagem);
@@ -585,6 +894,9 @@ function ligarTela(doc) {
       else if (b.dataset.fcVisor) abrirVisor(C.vista, b.dataset.fcVisor);
       return;
     }
+    // (10/12) o «ver tudo» do andamento (fora do botão do quadro): abre e fecha as linhas, não abre a tela
+    const m = t.closest("#p-foco button.fc-and-mais[data-fc-mais]");
+    if (m) { e.preventDefault(); alternar(m.dataset.fcMais); return; }
     const q = t.closest("#p-foco button.fc-q[data-fc-vista]");
     if (!q) return;
     e.preventDefault();
@@ -627,6 +939,18 @@ function ligarTela(doc) {
   // a pinça do Safari (gesture*) amplia a PÁGINA por cima da tela, mesmo com o touch-action do palco (a mesma barreira do
   // visor, no marcar.js, e da tabela cheia, no index.html): com a tela aberta, os dois dedos são dela
   for (const tipo of ["gesturestart", "gesturechange"]) doc.addEventListener(tipo, e => { if (C.el) e.preventDefault(); }, {passive: false});
+  // (v48, o cético de 11/12) o clique do iPhone ao soltar também não escolhe um item do MENU. Na tela baixa (320 x 568) o
+  // menu de 5 itens não cabe abaixo nem acima do dedo e o abrirMenu o prende por cima dele: o clique que o iPhone manda ao
+  // soltar caía no item embaixo do dedo («‹ Voltar ao Início», «Ver em slider»…) e fechava ou trocava a tela (na v47 só no
+  // «Só a final»; com o andamento embaixo, o palco encolhe e nos três modos). Engole só o clique no menu perto de onde o dedo
+  // segurou, com o dedo ainda no vidro ou até 600 ms depois de soltar; o toque de propósito em outro item (ou no mesmo,
+  // depois) vale. Na captura: antes do clique do próprio menu (index.html)
+  doc.addEventListener("click", e => {
+    const p = C.ponto, m = p && e.target && e.target.closest && e.target.closest("#menuSessao");
+    if (!m || !(C.soltando || Date.now() - C.soltouEm < 600) || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 30) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   // o teclado (no computador): Esc volta; ← → movem o divisor (Shift: de 10 em 10); , e . passam a vista
   doc.addEventListener("keydown", e => {
     if (!C.el || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -647,7 +971,8 @@ function ligar(op) {
   F.relogio = setInterval(contar, 20000);
 }
 
-const Foco = {ETAPAS, ROTULOS, DICAS, TITULO, juntar, versao, rotuloVista, htmlQuadro, htmlBloco, fotosDe, ha, quando, chaveVista, pintar, vigiar, ligar, abrir,
+const Foco = {ETAPAS, ROTULOS, DICAS, TITULO, ESTADOS, AND_LINHAS, MAX_VISTAS, juntar, versao, andamentoDe, linhasAnd, aparar, contaDe, resumoAnd, linhasVisor, previsaoTexto,
+  htmlAndamento, rotuloVista, htmlQuadro, htmlBloco, fotosDe, ha, quando, chaveVista, pintar, vigiar, ligar, abrir, alternar, ajustar,
   // (11/12, v47) a comparação: slider (o padrão), lado a lado ou só a final
   MODOS, MODO_ROT, CHAVE_MODO, podeModos, modoVisto, itensMenu, htmlComparar, zoomEm, abrirComparar, fecharComparar, trocarModo,
   comparando: () => C.el ? {vista: C.vista, modo: C.modo, pos: C.pos, zoom: C.z.s} : null, _F: F, _C: C};

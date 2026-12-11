@@ -262,9 +262,11 @@ const Grandes = {
 // ---- Visor: a imagem em tela cheia (pinça, arrastar, toque duplo, deslizar para o lado ou para fechar) -------------
 const V = {e: {s: 1, x: 0, y: 0}, dedos: new Map(), w: 0, h: 0, W: 0, H: 0, opts: null, toque: null, unico: 0};
 
-// opts: {lista: [{src, nome, sub, chave?, carregarAlta?, recorte?}], indice, aoMarcar(foto)?, faixa?, extra?}
+// opts: {lista: [{src, nome, sub, subLinhas?, chave?, carregarAlta?, recorte?}], indice, aoMarcar(foto)?, faixa?, extra?}
 // (ou uma foto só: {src, nome, ...}). faixa: as miniaturas embaixo (PDF, galeria); extra: [{rotulo, acao(foto)}] em cima;
 // recorte(r, px): o pedaço r ({x0, y0, x1, y1}, de 0 a 1) nítido, com px de largura (PDF no zoom).
+// subLinhas (11/12, o andamento do Foco): a legenda em até 6 linhas, cada uma com «…» própria, no lugar do sub de uma
+// linha só (que cortava tudo o que vinha depois da largura do topo).
 function ver(opts) {
   const lista = opts.lista || [opts];
   V.opts = {...opts, lista, indice: clamp(opts.indice || 0, 0, lista.length - 1)};
@@ -347,7 +349,17 @@ function mostrarFoto() {
   $("vNome").innerHTML = "";
   $("vNome").append(f.nome || "Imagem");
   const sub = [f.sub, n > 1 ? `${V.opts.indice + 1} de ${n}` : ""].filter(Boolean).join(" · ");
-  if (sub) { const el = document.createElement("small"); el.textContent = sub; $("vNome").append(el); }
+  const linhas = Array.isArray(f.subLinhas) ? f.subLinhas.filter(l => typeof l === "string" && l).slice(0, 6) : [];
+  if (linhas.length) {   // uma linha por parte, cada uma por textContent e com «…» própria (o «k de n» no fim da última)
+    const el = document.createElement("small");
+    el.className = "v-sub-linhas";
+    linhas.forEach((l, i) => {
+      const s = document.createElement("span");
+      s.textContent = i === linhas.length - 1 && n > 1 ? `${l} · ${V.opts.indice + 1} de ${n}` : l;
+      el.append(s);
+    });
+    $("vNome").append(el);
+  } else if (sub) { const el = document.createElement("small"); el.textContent = sub; $("vNome").append(el); }
   $("vMarcar").classList.toggle("hidden", !V.opts.aoMarcar);
   V.e = {s: 1, x: 0, y: 0};
   aplicar(false);
