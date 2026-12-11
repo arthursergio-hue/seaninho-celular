@@ -18,7 +18,11 @@
 // A ordem nova do Início (o PAINEL_BLOCOS da página quando este módulo está carregado)
 // 07/12 (tarefas): o card "⏱ Tarefas rodando" (tarefas.js) no lugar do Andamento, logo depois das sessões; o "andamento"
 // fica logo abaixo e desenha vazio quando o card está vivo (sem o hoje.painel.tarefas, o Andamento de sempre)
-const ORDEM = ["okchrome", "limite", "esperando", "batelada", "sessoes", "tarefas", "andamento", "contasia", "paravoce", "revisoes", "entregas",
+// 08/12 (foco): o painel "🎯 Foco · Trancoso, 4 imagens" (foco.js) no alto das sessões, antes delas e das tarefas (o PC o
+// põe no topo da área de sessões); sem o hoje.painel.foco, o bloco não aparece
+// 08/12 (agenda): o card "📅 Copiloto" (copiloto_agenda.js, as próximas reuniões) logo depois das Contas, como no PC (a
+// coluna da direita da Orquestradora: Contas e IA, Copiloto, Tarefas)
+const ORDEM = ["okchrome", "limite", "esperando", "batelada", "foco", "sessoes", "tarefas", "andamento", "contasia", "copiloto", "paravoce", "revisoes", "entregas",
   "pedidos", "dcfim", "decisoes", "frentes", "cartoes", "airats", "computadores", "chrome", "metricas", "resumos"];
 // Os dois blocos novos na folha "Mostrar" e no ▾/✕ do Início organizável (Espaco.ROTULOS e Espaco.FIXOS)
 const ROTULOS_NOVOS = {limite: "⏳ Limite da conta", andamento: "▶ Andamento"};

@@ -89,8 +89,26 @@
 // pro-117 (07/12, na v45): o modo do proxy de IA se chama Proxy no cartão de vidro (o conta_glass.js e a cabeça do
 // conta_glass.css recopiados do Pro 1.6.47, o mesmo arquivo por byte). Nenhum arquivo novo na casca: publicar a v45
 // com a pro-117 junto; se a v45 já tiver saído sem ela, o CACHE sobe para a v46.
-const CACHE = "seaninho-v45";
-const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./tarefas.js", "./tarefas.css"];
+// historico
+// 08/12 (o 🕓 das últimas mensagens no chat do Hokage, celular-chat-historico-0812): o historico.js entra na CASCA logo
+// depois do lapis.js (os módulos do chat; o par das tarefas junto, que o test_tarefas.cjs acha pelo indexOf). O número
+// do CACHE sobe na publicação (a v46, com as outras frentes). Sem agente novo a página já mostra as falas da conversa
+// e as daqui; as do PC (hoje.painel.chat_historico) chegam com o agente que tem o historico_celular.py.
+// /historico
+// agenda (08/12): copiloto_agenda.js e .css (o card «📅 Copiloto», as próximas reuniões) entram na CASCA antes do par das
+// tarefas; o número do CACHE sai na publicação, junto das outras frentes.
+// foco (08/12, o #71): foco.js e foco.css no fim. Os testes de cada frente acham o seu par pelo indexOf (o padrão do
+// test_tarefas.cjs), e não pelo fim da lista: a próxima frente entra sem quebrar as outras.
+// v46 (11/12, a página do Foco só com o telhado, branch celular-pagina-foco-v46-1112, sobre a v45 publicada em 08/12 e o
+// config.js de 10/12; o agente 0.9.0.35 do WIN já publica o hoje.painel.foco): entram na casca o foco.js e o foco.css (o
+// painel «🎯 Foco» com os 8 quadros «<vista> · telhado» e a vista sem o telhado vazia, «sem versão com telhado ainda»),
+// o copiloto_agenda.js e o .css (o card «📅 Copiloto») e o historico.js (o 🕓 do chat do Hokage), os três juntados na
+// main em 08/12 (#71 e #72) e nunca publicados; o espaco.js, o inicio_orq.js e o index.html deles; no canto do quadro,
+// o nome da vista e a etiqueta «telhado» em duas linhas (numa só, o selo da etapa cobria o nome a 390 px); o AGENTE do
+// ok_chrome.js no 0.9.0.35 (só o número exportado). A pro-119 (#73), que também pedia a v46, passa para a v47. Publicar a
+// celular/web INTEIRA, pelo conferir_pagina.py (sem os 5 arquivos novos, o addAll falha e o iPhone fica na v45).
+const CACHE = "seaninho-v46";
+const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css"];
 
 self.addEventListener("install", e => {
   // "reload": sem o cache HTTP do GitHub Pages (10 min), que podia misturar arquivos de duas versões

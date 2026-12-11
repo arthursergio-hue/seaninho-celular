@@ -30,6 +30,9 @@ const ROTULOS = {
   cartoes: "🗂 Cartões do dia",      // 16/11 (PR #34): o bloco do cartoes-dia.js, com nome no ▾, no ✕ e na folha
   okchrome: "🔐 OK do Chrome",       // pro-106: o bloco do ok_chrome.js (o OK do Seaninho no Chrome pelo celular)
   tarefas: "⏱ Tarefas rodando",      // 07/12: o card do tarefas.js (o mesmo da Orquestradora do PC), no lugar do Andamento
+  foco: "🎯 Foco",                   // 08/12: o painel do foco.js (o mesmo da Orquestradora do PC), no alto das sessões;
+                                     // 11/12: sem o «· 4 imagens» (só o telhado são 8; o título do painel vem do manifesto)
+  copiloto: "📅 Copiloto",           // 08/12: o card do copiloto_agenda.js (as próximas reuniões, como o Copiloto do PC)
 };
 const NOME = /^[a-z0-9_-]{1,30}$/;
 const MAX = 40;                              // nomes por lista (o banco aceita até 20 KB e a lista da conta tem 1 item)

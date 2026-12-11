@@ -1,0 +1,85 @@
+/* O painel «🎯 Foco · Trancoso, 4 imagens» do Início do celular (foco.js; 08/12/2026). É o web/foco.css da Orquestradora
+   do PC (C:\dev\konoha-local) no vidro escuro do app (o .bloco do Início: a vila de dia, de noite e o pergaminho só mudam
+   o topo). Referências copiadas: a grade de revisão do Frame.io (a imagem inteira num fundo neutro, o rótulo da vista no
+   canto, o selo de status colorido, o nome e o «há N» embaixo) e a linha fina de estado do PC (.fc-linha). A cor de cada
+   etapa num lugar só (--fc-c), as mesmas do PC: modelo cinza, cru ocre, no revisor índigo, reprovada vermelha, aprovada
+   verde, nas Prévias roxa. 2 × 2 a 390 px; o quadro inteiro é o toque (bem mais que 44 px). */
+
+#p-foco .fc{--fc-fundo:rgba(255,255,255,.045);padding-bottom:10px}
+#p-foco [data-e="modelo"]{--fc-c:#7C89A6}
+#p-foco [data-e="cru"]{--fc-c:#C9861C}
+#p-foco [data-e="revisor"]{--fc-c:#5865D8}
+#p-foco [data-e="reprovada"]{--fc-c:#E24A3F}
+#p-foco [data-e="aprovada"]{--fc-c:#2E9E5E}
+#p-foco [data-e="previas"]{--fc-c:#8E6BC8}
+
+/* o título (o h3 dos blocos, com o ▾ e o ✕ do Início organizável em volta) e o selo "ao vivo" (o do card Tarefas) */
+#p-foco .fc h3{flex-wrap:nowrap;min-width:0}
+#p-foco .fc-h-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-foco .fc-vivo{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;
+  text-transform:none;letter-spacing:0;color:var(--muted);white-space:nowrap}
+#p-foco .fc-vivo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint)}
+#p-foco .fc-vivo[data-e=vivo]::before{background:var(--green);box-shadow:0 0 0 3px rgba(72,214,128,.22)}
+#p-foco .fc-vivo[data-e=parado]{color:#F2A93B}
+#p-foco .fc-vivo[data-e=parado]::before{background:#F2A93B}
+/* a 390 px o título inteiro cabe: o «ao vivo» vira só o ponto (o texto fica na dica e no leitor de tela) e o título sem o
+   espaçamento largo das letras */
+#p-foco .fc h3{letter-spacing:.2px}
+@media (max-width:480px){#p-foco .fc-vivo{font-size:0;gap:0;padding:6px 2px}}
+
+/* a grade 2 × 2 (a tela larga, 4 lado a lado como no PC) */
+#p-foco .fc-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+@media (min-width:760px){#p-foco .fc-grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* cada quadro é um item da lista com o botão dentro (o .es-sk-item do estoque.js): o item não alarga a coluna */
+#p-foco .fc-grade>[role=listitem]{min-width:0}
+#p-foco .fc-q{display:flex;flex-direction:column;gap:4px;min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:12px;
+  background:none;color:var(--ink);text-align:left;font:inherit;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+#p-foco .fc-q.sem{cursor:default}
+#p-foco .fc-q:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px}
+#p-foco .fc-q:active .fc-foto{transform:scale(.985)}
+
+/* a imagem inteira num fundo neutro, o rótulo da vista e o selo da etapa (o .fc-vista e o .fc-selo do PC) */
+#p-foco .fc-foto{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--fc-fundo);
+  box-shadow:inset 0 0 0 1px var(--stroke);transition:transform .12s ease}
+#p-foco .fc-foto:not(.ok){animation:fc-brilho 1.4s ease-in-out infinite}
+#p-foco .fc-q.sem .fc-foto,#p-foco .fc-foto:has(.fc-vazio){animation:none}
+@keyframes fc-brilho{50%{background:rgba(255,255,255,.09)}}
+#p-foco .fc-foto>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#p-foco .fc-foto>img:not([src]){visibility:hidden}
+#p-foco .fc-vista{position:absolute;z-index:2;left:6px;top:6px;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:.02em;
+  color:#fff;background:rgba(14,11,8,.74);border-radius:6px;padding:4px 6px}
+/* (11/12) só o telhado: a etiqueta «telhado» logo abaixo do nome da vista (a .fc-cen-tag do Konoha, no índigo do cenário
+   02 de lá); assim o rótulo fica estreito e o selo da etapa, à direita, não o cobre a 360 e a 390 px */
+#p-foco .fc-cen-tag{display:block;margin-top:3px;font-size:10px;font-weight:600;letter-spacing:.01em;color:#C3C9FF}
+/* o selo é um bloco de texto (não flex): só assim o text-overflow põe o «…» quando não cabe (no flex o texto vira um item
+   anônimo e corta seco); o ponto vai na linha do texto */
+#p-foco .fc-selo{position:absolute;z-index:2;right:6px;top:6px;display:inline-block;max-width:calc(100% - 3.6rem);
+  font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:999px;
+  padding:2px 8px 2px 6px;background:var(--fc-c,#7C89A6);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#p-foco .fc-selo::before{content:"";display:inline-block;vertical-align:middle;margin-right:4px;width:6px;height:6px;
+  border-radius:50%;background:currentColor;opacity:.9}
+/* abaixo de 360 px (o iPhone SE de 1ª geração, 320) o quadro tem ~124 px: o selo desce para o pé da imagem (onde a
+   .fc-linha do PC fica, por cima da imagem), com a largura toda, e não cobre mais o nome da vista */
+@media (max-width:359px){#p-foco .fc-selo{top:auto;bottom:6px;max-width:calc(100% - 12px)}}
+#p-foco .fc-vazio{position:absolute;inset:0;display:grid;place-items:center;padding:8px 10px;text-align:center;font-size:12px;
+  line-height:1.3;color:var(--muted);border:1.5px dashed var(--stroke-2);border-radius:inherit}
+/* abaixo de 360 px, o texto do quadro sem imagem ("a imagem não abriu") foge do rótulo da vista em cima e do selo
+   embaixo (o cético de 08/12, a 320 px o "abriu" ficava sob o selo) */
+@media (max-width:359px){#p-foco .fc-vazio{padding:24px 6px 22px;font-size:11px;line-height:1.15}}
+/* (11/12) com a etiqueta «telhado», o rótulo da vista tem duas linhas (~40 px): o texto do quadro sem imagem («sem versão
+   com telhado ainda», «a imagem ainda não chegou…») desce para baixo dele; abaixo de 360 px, só no lugar vazio (sem selo) */
+@media (min-width:360px){#p-foco .fc-foto:has(.fc-cen-tag) .fc-vazio{padding:42px 8px 6px}}
+@media (max-width:359px){#p-foco .fc-q.sem .fc-foto:has(.fc-cen-tag) .fc-vazio{padding:38px 6px 4px;font-size:10.5px;line-height:1.1}}
+
+/* a linha de estado (a .fc-linha do PC, logo abaixo da imagem): o filete na cor da etapa; a reprovada é a fita vermelha */
+#p-foco .fc-linha{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+  margin-top:2px;padding-left:7px;border-left:2px solid var(--fc-c,var(--stroke-2));font-size:12.5px;font-weight:600;line-height:1.32;color:#DCE3F0}
+#p-foco [data-e="reprovada"] .fc-linha{border-left-width:3px;color:#FFB1AA}
+#p-foco .fc-linha.vazia{border-left-color:var(--stroke-2);font-weight:500;color:var(--muted)}
+#p-foco .fc-nome{display:block;min-width:0;font-size:11.5px;font-weight:500;color:#C9D3E6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-foco .fc-meta{display:flex;align-items:baseline;gap:5px;min-width:0;font-size:11.5px;color:var(--faint);white-space:nowrap}
+#p-foco .fc-pc{font-weight:700;color:var(--muted)}
+#p-foco .fc-pc+.fc-ha::before{content:"·";margin-right:5px;color:var(--faint)}
+#p-foco .fc-ha{font-variant-numeric:tabular-nums lining-nums}
+#p-foco .fc-dica{margin:10px 0 0;font-size:12px;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){#p-foco .fc-foto{animation:none!important;transition:none}}

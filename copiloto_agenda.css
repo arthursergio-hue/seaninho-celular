@@ -1,0 +1,43 @@
+/* O card «📅 Copiloto» do Início do celular (copiloto_agenda.js; 08/12/2026): as próximas reuniões do dia, como o card
+   Copiloto da Orquestradora do PC (C:\dev\konoha-local, web/copiloto_card.css: o selo com o ponto, o título grande da
+   reunião e a linha de baixo) nos tokens e no vidro do app (o .bloco do Início; o céu escuro em todos os fundos: a vila
+   de dia, de noite e o pergaminho só mudam o topo). A lista compacta copia o widget «A seguir» do Calendário do iPhone:
+   a hora à esquerda em algarismos de mesma largura e um filete de cor por reunião (o azul do copiloto, a faixa azul do
+   ninja dele; o compromisso pessoal em cinza). Nada aqui se toca: o card só mostra. */
+
+#p-copiloto .cpa{--cpa-azul:#8FB2FF;--cpa-verde:var(--green);padding-bottom:12px}
+
+/* o título (o h3 dos blocos, com o ▾ e o ✕ do Início organizável em volta) e o selo do estado */
+#p-copiloto .cpa-h{flex-wrap:nowrap;min-width:0}
+#p-copiloto .cpa-ic{flex:none;width:16px;height:16px;fill:none;stroke:var(--cpa-azul);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#p-copiloto .cpa-h-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-copiloto .cpa-selo{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;
+  text-transform:none;letter-spacing:0;color:var(--muted);white-space:nowrap}
+#p-copiloto .cpa-selo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint)}
+#p-copiloto .cpa-selo[data-e=agora]{color:#BFF2D3}
+#p-copiloto .cpa-selo[data-e=agora]::before{background:var(--cpa-verde);box-shadow:0 0 0 3px rgba(72,214,128,.22)}
+
+/* as duas linhas do card do PC: a próxima (grande) e o «em 42 min · acorda às 09:20» */
+#p-copiloto .cpa-corpo{display:flex;flex-direction:column;gap:2px;min-width:0}
+#p-copiloto .cpa-l1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+  font-size:16px;font-weight:650;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums lining-nums}
+#p-copiloto .cpa-l2{font-size:13.5px;line-height:1.35;color:#C9D3E6;font-variant-numeric:tabular-nums lining-nums;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-copiloto .cpa[data-estado=sem] .cpa-l2{color:var(--muted)}
+#p-copiloto .cpa-l2[hidden]{display:none}
+#p-copiloto .cpa[data-estado=sem] .cpa-l1,#p-copiloto .cpa[data-estado=livre] .cpa-l1{font-size:15px}
+
+/* as outras do dia, compactas (uma por linha) e o «+N» */
+#p-copiloto .cpa-outras{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--stroke);display:flex;flex-direction:column;gap:5px}
+#p-copiloto .cpa-outras[hidden]{display:none}
+#p-copiloto .cpa-o{display:grid;grid-template-columns:3px 44px minmax(0,1fr);align-items:center;column-gap:8px;min-height:22px;font-size:13.5px;line-height:1.3}
+#p-copiloto .cpa-o::before{content:"";align-self:stretch;border-radius:2px;background:var(--cpa-azul)}
+#p-copiloto .cpa-o.pessoal::before{background:var(--faint)}
+#p-copiloto .cpa-o-h{color:#C9D3E6;font-weight:600;font-variant-numeric:tabular-nums lining-nums}
+#p-copiloto .cpa-o-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+#p-copiloto .cpa-o.pessoal .cpa-o-t{color:var(--muted);font-style:italic}
+#p-copiloto .cpa-mais{padding-left:55px;font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* a nota pequena: a leitura velha, o PC desligado */
+#p-copiloto .cpa-nota{margin:8px 0 0;font-size:12px;line-height:1.35;color:var(--faint)}
+#p-copiloto .cpa-nota[hidden]{display:none}

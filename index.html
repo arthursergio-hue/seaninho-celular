@@ -1698,6 +1698,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="arroba.js"></script><!-- 04/12: o @ no chat do Hokage e a resposta de cada sessão marcada, como no Konoha -->
 <script src="links.js"></script><!-- 04/12: os links como botão (Abrir no iPhone, Copiar), como o web/links.js do Konoha -->
 <script src="lapis.js"></script><!-- 04/12: o lápis nas fotos da conversa (abre o editor direto), como o lapis() do Konoha -->
+<!-- historico --><script src="historico.js"></script><!-- 08/12: o 🕓 das últimas mensagens no chat do Hokage (as do PC, as da conversa e as daqui), como o ↑ da Orquestradora do PC --><!-- /historico -->
 <script src="orq.js"></script><!-- 04/12: o nome e o personagem do repouso (o Hokage da Orquestradora) -->
 <script src="contas_ia.js"></script><!-- 04/12: o cartão Contas e IA, no lugar da faixa (o mesmo do Konoha) -->
 <script src="preferencias.js"></script><!-- 07/12: as Preferências do Hokage (as do konoha-local), no ⚙ › Hokage -->
@@ -1707,7 +1708,9 @@ body.tela24 #appAviso{z-index:8}
 <script src="contas_pc.js"></script><!-- 07/12: a aba Contas (uma aba por PC) e as Contas em resumo no Início -->
 <script src="limite.js"></script><!-- 07/12: o cartão de limite em português com o Continuar (o limite.js do Konoha) -->
 <script src="inicio_orq.js"></script><!-- 07/12: a ordem nova do Início e a Batelada no formato da Orquestradora do PC -->
+<!-- foco --><link rel="stylesheet" href="foco.css"><script src="foco.js"></script><!-- 08/12: o painel "🎯 Foco · Trancoso, 4 imagens" no alto do Início (o mesmo da Orquestradora do PC), quando o PC publica hoje.painel.foco --><!-- /foco -->
 <!-- tarefas --><link rel="stylesheet" href="tarefas.css"><script src="tarefas.js"></script><!-- 07/12: o card "⏱ Tarefas rodando" do Início (o mesmo da Orquestradora do PC), no lugar do Andamento quando o PC publica hoje.painel.tarefas --><!-- /tarefas -->
+<!-- agenda --><link rel="stylesheet" href="copiloto_agenda.css"><script src="copiloto_agenda.js"></script><!-- 08/12: o card "📅 Copiloto" do Início (as próximas reuniões, como o Copiloto da Orquestradora do PC), pelo hoje.painel.copiloto_agenda --><!-- /agenda -->
 <script src="pvlista.js"></script><!-- pro-105: as contas da lista compacta do Para você (iguais às do Monitor geral) -->
 <script src="cards.js"></script>
 <script src="paravoce.js"></script>
@@ -2872,6 +2875,7 @@ function desenharInicio() {
   por($("p-esperando"), blocoEsperando(ss, agora));
   por($("p-frentes"), blocoFrentes(lista));   // 0.9.0.4
   por($("p-cartoes"), window.CartoesDia ? CartoesDia.htmlBloco(lista, {agora, nomePc: nomeCurtoPc, online}) : "");   // cartões do dia (cartoes-dia.js; o PC fora do ar, cinza)
+  if (window.Foco) Foco.pintar($("p-foco"), Foco.juntar(lista, {online: pc => !!(pcs[pc] && online(pcs[pc]))}), {agora: agoraBanco()});   // foco: as 4 imagens do foco (foco.js), o mesmo painel da Orquestradora do PC; sem o hoje.painel.foco, nada
   if (!(window.GaleriaSessoes && GaleriaSessoes.segurando()))   // 07/12: não refaz a galeria embaixo do dedo (o toque longo de 500 ms)
     por($("p-sessoes"), window.GaleriaSessoes ? GaleriaSessoes.bloco(ss, galeriaCtx(agora, lista, c)) : blocoSessoes(c, lista));
   // tarefas: o card "Tarefas rodando" (tarefas.js) com o retrato que cada PC publica (hoje.painel.tarefas); com ele vivo, o
@@ -2890,6 +2894,7 @@ function desenharInicio() {
   por($("p-pedidos"), blocoMeusPedidos());
   por($("p-dcfim"), blocoDecisoesFim());
   por($("p-contasia"), window.ContasPc ? ContasPc.resumo(lista, contasIaCtx(lista, agora)) : blocoContasIa(lista, agora));   // 07/12: as Contas em resumo (contas_pc.js); sem o módulo, o cartão de hoje
+  if (window.CopilotoAgenda) CopilotoAgenda.pintar($("p-copiloto"), CopilotoAgenda.juntar(lista, {agora: agoraBanco(), nomePc: nomeCurtoPc, online: pc => !!(pcs[pc] && online(pcs[pc]))}));   // agenda 08/12: o card Copiloto (as próximas reuniões, copiloto_agenda.js)
   por($("p-metricas"), blocoMetricas(lista, paineis));
   por($("p-computadores"), blocoComputadores(lista, agora));
   por($("p-chrome"), window.Chrome ? Chrome.bloco(lista, {agora, online}) : "");   // entrega 6: só mostra, sem botão
@@ -6029,6 +6034,7 @@ async function mandar() {
   // é montado e vale o Melhorar de sempre. (O texto editado pode vir com a citação na frente: o cabeçalho se procura sem ela.)
   const loteEditado = !!(texto && window.Batelada && Batelada.ehLote(Chat.separarCitacao(texto).texto));
   const direto = (eraLote && !!texto) || loteEditado || !melhorar || !!(ar && ar.envios.length);   // 04/12: com @, sem o ✨ (a IA reescreveria a marca)
+  if (window.Historico && ehCentral(sessaoAberta())) Historico.guardar($("texto").value);   // historico: o cru da caixa (sem citação, anexo, marca do @ nem lote montado) vai às últimas
   $("texto").value = ""; store.set("seaninho.rascunho." + aberta.id, "");
   if (eraLote) { loteLigado = false; desenharLote(); }   // depois de mandar, a chave desliga (como no Konoha)
   limparAnexos(); naoCitar(); ajustarCaixa();
@@ -8238,6 +8244,7 @@ function desenharAldeiaDoChat() {
   // /fixar
   $("dLote").classList.toggle("hidden", !cen);
   if (window.Arroba) Arroba.naCentral(cen && s ? `${s.pc}|${s.id}` : "");   // 04/12: o botão @ ao lado do Lote (arroba.js)
+  if (window.Historico) Historico.naCentral(cen && s ? `${s.pc}|${s.id}` : "");   // historico: o 🕓 das últimas só na conversa do Hokage
   if (!cen) { loteLigado = false; if (aldeiaChave) { Aldeia.limpar($("aldeiaFundo")); aldeiaChave = ""; } }
   else {
     const n = btPendentes().length;
@@ -8273,6 +8280,10 @@ if (window.Arroba) Arroba.ligar({doc: document, campo: $("texto"), lista: $("dAr
   msgs: $("dMsgs"), sessoes: todasSessoes, aberta: sessaoAberta, ehCentral, pedidos: () => pedidos, versaoDe: pc => (pcs[pc] || {}).versao,
   rpc, acompanhar: tomar, store, horaDe, avisar: avisoChat, tirarAviso: msg => tirarAviso("dAviso", msg),   // 07/12: o "responda no PC" sai com a marca seguinte ou o envio
   redesenhar: () => { if (aberta) desenharDetalhe(); }, abrir, ajustar: ajustarCaixa, arrastouHa: () => Date.now() - arrastouBalao});
+// historico: o 🕓 dentro da caixa (historico.js) abre as últimas que ele mandou ao Hokage (o PC, a conversa e este aparelho) e
+// historico: põe a escolhida na caixa, sem mandar; no teclado físico, ↑ e ↓ como na Orquestradora do PC
+if (window.Historico) Historico.ligar({doc: document, campo: $("texto"), store, arrobaLista: $("dArrobaLista"), ajustar: ajustarCaixa,   // historico
+  sessao: () => { const s = aberta ? sessaoAberta() : null; return ehCentral(s) ? s : null; }, pcs: () => Object.values(pcs)});   // historico
 
 function blocoDecisoes() {
   if (!temV24()) return "";
@@ -9619,6 +9630,11 @@ if (window.Limite) Limite.ligar({doc: document, store,
 // tarefas: os toques do card "Tarefas rodando" (tarefas.js). O item abre a conversa (o abrir da galeria); o "Por que parou?"
 // tarefas: e o "Continuar" (só esta sessão, com a tarefa citada) vão ao Hokage pelo caminho do cartão de limite (mzEnviar)
 // tarefas: o "Perguntar ao Hokage" abre o chat dele com a tarefa citada (o citando do ↩ Responder); a prova abre nas Entregas
+// foco: tocar num quadro abre o visor de foto (marcar.js) com a anterior e a de agora (antes × depois), a de agora à mostra;
+// foco: a miniatura na hora e a grande ("alta") quando chega, pelo fotoZoom de sempre
+if (window.Foco) Foco.ligar({doc: document, foto: (id, tam) => celFoto(id, tam || "media").then(urlFoto), agora: () => agoraBanco(),   // foco
+  ver: (fotos, i) => Marcar.ver({lista: fotos.map(f => ({...fotoZoom(f.id, f.mini, f.nome, f.sub), rotuloFaixa: f.rotulo})), indice: i, faixa: fotos.length > 1}),   // foco
+  avisar: m => avisar("appAviso", m)});   // foco
 if (window.Tarefas) Tarefas.ligar({doc: document, store, abrir: (pc, id) => abrir(pc, id), hokage: () => hokageAgora(),   // tarefas
   enviar: (pc, id, t) => { mzEnviar(pc, id, t); desenharDetalhe(true); desenharInicio(); return true; },   // tarefas
   citar: (s, c) => { abrir(s.pc, s.id); citando = {id: "tr:" + c.k, nome: c.nome, texto: c.texto, mini: "", cita: c.cita}; desenharCitando(); $("texto").focus(); },   // tarefas
