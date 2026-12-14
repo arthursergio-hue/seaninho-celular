@@ -138,7 +138,7 @@ function naoLidas(conversa, vistoId, vistoT) {
 }
 
 // As seções do Menu (telas.js 680-701, no vocabulário daqui). dados: {nWf, nSessoes, nBatelada, nDecisoes, nEntregasNovas,
-// temV24, temPreferencias, prefResumo, pcs: [{pc, nome, modo}], vps: [pc]}. Item: {id, icone, texto, nota, arg?, apagado?, notaApagado?}.
+// temV24, temPreferencias, prefResumo, temChatReserva, chatReservaNota, pcs: [{pc, nome, modo}], vps: [pc]}. Item: {id, icone, texto, nota, arg?, apagado?, notaApagado?}.
 // 07/12 (o cético do pedido, F6): como no Menu do Konoha (telas.js:687 e :693), a busca acha "Preferências" (só com o
 // módulo na página), "Contas" (os itens de cada PC dizem "Contas e IA") e "pergaminho"/"fundo" (a Aparência)
 function secoes(dados) {
@@ -155,6 +155,9 @@ function secoes(dados) {
     {id: "copias", icone: "📋", texto: "Cópias", nota: ""},
     {id: "novidades", icone: "🔔", texto: "Novidades", nota: ""},
     {id: "sessoes", icone: "💬", texto: "Todas as sessões (lista)", nota: nota(d.nSessoes)},
+    // 11/12: o chat reserva (chat_reserva.js; só com o módulo na página): a conversa do IA Hub ou do Nemotron quando a
+    // central está fora; a nota é o modelo da conversa aberta ou «fechado»
+    ...(d.temChatReserva ? [{id: "chat_reserva", icone: "🛟", texto: "Chat reserva", nota: txt(d.chatReservaNota)}] : []),
     dep({id: "batelada", icone: "🍃", texto: "Batelada", nota: nota(d.nBatelada)}),
     dep({id: "decisoes", icone: "🗳", texto: "Decisões", nota: nota(d.nDecisoes)}),
     dep({id: "entregas", icone: "📦", texto: "Entregas", nota: ne ? (ne === 1 ? "1 nova" : `${ne} novas`) : ""}),

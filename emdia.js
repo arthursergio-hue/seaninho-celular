@@ -30,7 +30,9 @@ const DIAS_S = 14 * 86400;
 const CHAVE = "seaninho.msgfixadas";
 const FEITO_MS = 3 * 60 * 1000, VISTOS_MAX = 80, ARRASTO = 72;
 const ESPERA_MS = 5000;        // o "Marcar tudo" espera isso aqui (o Desfazer cancela antes de sair, o "Desfazer envio" do Gmail)
-const AVISO_FOLHA_MS = 5000;   // o aviso dentro da folha aberta (o #dAviso fica atrás do véu dela)
+// o aviso dentro da folha aberta (o #dAviso fica atrás do véu dela). 08/12 (o cético da pro-131): ~8 s, como todo
+// passageiro (era 5 s), com o ✕; o do "Marcar tudo" fica só o tempo em que o Desfazer ainda cancela (ESPERA_MS)
+const AVISO_FOLHA_MS = 8000;
 // o tipo do item -> o filtro (o GRUPO do emdia.py do konoha)
 const GRUPO = {hokage: "hokage", quadro: "hokage", bloco: "hokage", fixada: "hokage",
   sessao: "sessoes", espera: "sessoes", arroba: "sessoes", nova: "sessoes", fim: "sessoes", imagem: "sessoes",
@@ -199,7 +201,8 @@ function folhaHtml(m, {pend = new Set(), erroAcao = "", avisoFolha = null} = {})
   const filtrado = m.filtro !== "tudo", alvos = m.itens.filter(i => !i.lido);
   const acoes = `<div class="ed-barra"><label class="ed-mostrar"><input type="checkbox" data-ed-mostrar${m.mostrarLidos ? " checked" : ""}> Mostrar lidos</label>`
     + (alvos.length ? `<button type="button" class="ed-tudo" data-ed-tudo>${filtrado ? `Marcar ${alvos.length === 1 ? "este" : `os ${alvos.length}`} como lido${alvos.length === 1 ? "" : "s"}` : `Marcar tudo como lido${m.mais ? ` (${esc(rotulo(m.n))})` : ""}`}</button>` : "") + `</div>`;
-  const avisos = (avisoFolha ? `<p class="ed-aviso${avisoFolha.erro ? " ed-aviso-err" : ""}" role="status">${esc(avisoFolha.msg)}${avisoFolha.acao ? ` <button type="button" data-ed-aviso>${esc(avisoFolha.rotulo || "Desfazer")}</button>` : ""}</p>` : "")
+  // 08/12: o mesmo cartão de vidro compacto dos avisos da página, com o ✕ (no fluxo da folha, o texto quebra inteiro)
+  const avisos = (avisoFolha ? `<p class="ed-aviso${avisoFolha.erro ? " ed-aviso-err" : avisoFolha.ok ? " ed-aviso-ok" : ""}" role="status"><span class="ed-av-t" title="${esc(avisoFolha.msg)}">${esc(avisoFolha.msg)}</span>${avisoFolha.acao ? ` <button type="button" data-ed-aviso>${esc(avisoFolha.rotulo || "Desfazer")}</button>` : ""}<button type="button" class="ed-av-x" data-ed-aviso-x aria-label="Fechar o aviso">✕</button></p>` : "")
     + (m.parado ? `<p class="ed-parado" role="status">A Orquestradora está fechada desde ${esc(horaDe(m.parado))}: a lista pode não estar em dia.</p>` : "")
     + (m.erro || erroAcao ? `<p class="ed-erro" role="alert">${esc(erroAcao || `${TEXTOS.erro}: ${m.erro}`)} <button type="button" data-ed-tentar>${esc(TEXTOS.tentar)}</button></p>` : "");
   if (m.vazio) return topo + chips + acoes + avisos + `<div class="ed-vazio"><span class="ed-vazio-ic" aria-hidden="true">✓</span><b>${esc(TEXTOS.vazio)}</b><span>${esc(TEXTOS.vazioSub)}</span></div>`;
@@ -279,8 +282,9 @@ let avisoFolha = null;
 function avisoAtual(agoraMs = Date.now()) { return avisoFolha && agoraMs < avisoFolha.ate ? avisoFolha : null; }
 function aviso(msg, o = {}) {
   if (aberta && els.folha) {
-    avisoFolha = {...o, msg, ate: Date.now() + AVISO_FOLHA_MS};
-    const t = setTimeout(() => desenhar(), AVISO_FOLHA_MS + 50); if (t && t.unref) t.unref();
+    const ms = o.ms || AVISO_FOLHA_MS;
+    avisoFolha = {...o, msg, ate: Date.now() + ms};
+    const t = setTimeout(() => desenhar(), ms + 50); if (t && t.unref) t.unref();
     desenhar();
     return;
   }
@@ -345,7 +349,7 @@ function marcarTudo(ms = Date.now()) {
   let ch = null, n = 0;
   if (m.filtro !== "tudo") { const alvos = m.itens.filter(i => !i.lido); n = alvos.length; ch = n ? agir("lido", alvos, null, ms, {espera: true}) : null; }
   else if (num(m.ate)) { n = m.n; ch = agir("tudo", [], m.ate, ms, {espera: true}); }
-  if (ch) aviso(`✓ ${n === 1 ? "1 marcado" : `${n} marcados`} como lido${n === 1 ? "" : "s"}`, {ok: true, acao: () => cancelar(ch), rotulo: "Desfazer"});
+  if (ch) aviso(`✓ ${n === 1 ? "1 marcado" : `${n} marcados`} como lido${n === 1 ? "" : "s"}`, {ok: true, acao: () => cancelar(ch), rotulo: "Desfazer", ms: ESPERA_MS});
   return ch;
 }
 // Trazer: fecha a folha, abre a conversa do Hokage e põe a citação do item no "respondendo a"; a mensagem sai pelo
@@ -420,6 +424,7 @@ function tocarFolha(e) {
   if (f) { filtro = f.dataset.edFiltro || "tudo"; return desenhar(); }
   if (t.closest("[data-ed-mostrar]")) { mostrarLidos = !mostrarLidos; return desenhar(); }
   if (t.closest("[data-ed-tudo]")) return marcarTudo();
+  if (t.closest("[data-ed-aviso-x]")) { avisoFolha = null; return desenhar(); }   // 08/12: o ✕ do aviso
   if (t.closest("[data-ed-aviso]")) { const a = avisoAtual(); avisoFolha = null; if (a && a.acao) a.acao(); return desenhar(); }
   if (t.closest("[data-ed-tentar]")) { erroAcao = ""; if (ctx && ctx.atualizar) ctx.atualizar(); for (const [k, p] of pendentes) if (p.estado === "fila") enviar(k); return desenhar(); }
   const l = t.closest("[data-ed-lido]");

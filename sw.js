@@ -118,8 +118,36 @@
 // marcar.js) e o «↻ Atualizar» do Foco (foco_atualizar.js e foco_atualizar.css, os 2 arquivos novos no fim da CASCA; o
 // index.html os carrega). O PR #73 (pro-119), ainda aberto e com a v46 no título, passa para a v49 se esta entrar antes.
 // Publicar a celular/web INTEIRA, pelo conferir_pagina.py (sem os 2 arquivos novos, o addAll falha e o iPhone fica na v47).
-const CACHE = "seaninho-v48";
-const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css"];
+// v50 (12/12, o «+» único e as ações de texto da caixa, branch celular-caixa-texto-1212, sobre a v48 da origin/main
+// bc40546; com o agente 0.9.0.39): o caixa_texto.js e o caixa_texto.css (os 2 arquivos novos no fim da CASCA; o index.html
+// os carrega). A v49 é a da celular-chat-reserva-1112 (o chat reserva), que entrou ANTES desta (o rebase de 12/12): no conflito desta
+// linha da CASCA, ficam os arquivos novos das duas (os dela e estes 2), e o CACHE fica seaninho-v50. Publicar a
+// celular/web INTEIRA, pelo conferir_pagina.py (sem os 2 arquivos novos, o addAll falha e o iPhone fica na versão de antes).
+// v49 (11/12, o chat reserva, branch celular-chat-reserva-1112, sobre a v48 da origin/main bc40546; com o agente
+// 0.9.0.38): a entrada «🛟 Chat reserva» nas Telas, a faixa no topo das duas conversas dele (o lado do IA Hub e o do
+// Nemotron, o modelo com o seletor, o número do Hub, a causa do erro do porteiro), o modelo no pé de cada balão do
+// Claude e o «Usar o chat reserva» no cartão de limite e na tira «central fora» (chat_reserva.js e chat_reserva.css,
+// os 2 arquivos novos no fim da CASCA; o index.html os carrega; o limite.js e o nav_orq.js mudam). O número foi conferido
+// às 22h3x de 11/12: nenhuma branch remota nem PR aberto passa da v48 (o #73, pro-119, ainda diz v46: se ele entrar
+// antes, esta sobe para a v50). Publicar a celular/web INTEIRA, pelo conferir_pagina.py.
+// foco_360 (12/12, os aéreos 360 no Foco, branch celular-foco-360-1212, sobre a celular-melhorias-1212; com o agente
+// novo do foco_celular.py): o foco_360.js e o .css e o Pannellum 2.5.6 local (lib/pannellum-2.5.6/pannellum.js e .css, a
+// cópia byte a byte do tour 360 da Kel no 3D viewer), os 4 arquivos novos no fim da CASCA; o index.html os carrega. O
+// número do CACHE sai na publicação: se a v50 (a caixa e as melhorias) sair antes, esta sobe para a v51. Publicar a
+// celular/web INTEIRA (com a pasta lib/), pelo conferir_pagina.py: sem os 4 arquivos, o addAll falha.
+// avisos em vidro (08/12, celular-avisos-glass-0812): mudam o index.html, o estoque.js, o decisoes.js, o emdia.js, o
+// fixar.css e o marcar.js (os consertos do cético), que já estão na casca; nenhum
+// arquivo novo e nenhum agente novo. 14/12 (celular-avisos-glass-1412, os 3 commits de 08/12 sobre a celular-foco-360-1212):
+// o CACHE fica o da base (seaninho-v50); o número sobe na publicação, com o trem do celular.
+// v51 (14/12, o trem: avisos em vidro, Manda / Não manda e as frentes da pilha juntas, branch trem-celular-1412): o manda.js e o manda.css, os 2 arquivos novos no fim da CASCA (o index.html os carrega no bloco <!-- manda -->). Publicar a celular/web INTEIRA, pelo conferir_pagina.py.
+// manda
+// 14/12 («Manda / Não manda» no balão do Hokage que pede o «Manda?» de um rascunho, branch celular-manda-1412, sobre a
+// origin/main bc40546; sem agente novo): o manda.js e o manda.css, os 2 arquivos novos no fim da CASCA (o index.html os
+// carrega no bloco <!-- manda -->). O número do CACHE sobe na publicação (quem publica escolhe, junto das outras frentes);
+// sem os 2 arquivos no site, o addAll falha e o iPhone fica na versão de antes.
+// /manda
+const CACHE = "seaninho-v51";
+const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css"];
 
 self.addEventListener("install", e => {
   // "reload": sem o cache HTTP do GitHub Pages (10 min), que podia misturar arquivos de duas versões

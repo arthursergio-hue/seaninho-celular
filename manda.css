@@ -1,0 +1,23 @@
+/* 14/12: «Manda / Não manda» embaixo do balão do Hokage que pede o «Manda?» de um rascunho (manda.js; o contrato é o
+   docs/MANDA.md do konoha-local). «Não crie, copie»: os botões copiam o veredito do bloco vivo daqui («aprovo» /
+   «refazer», .vv-vb no vivo_mais.js), que é o mesmo .vv-vb do PC: pílula de borda, o escolhido cheio na cor da tinta. O
+   balão do Hokage é escuro em todos os fundos (a vila de dia, de noite e o pergaminho), então as cores são as da noite. O
+   «Mandar «Não manda»» é o botão cheio de ouro do bloco vivo (.vv-enviar). Toques de 44 px; o campo em 16 px (o iPhone
+   não dá zoom). As classes mnd-* só aqui. */
+.mnd{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px}
+.mnd-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mnd-bt{min-height:44px;padding:0 20px;border:1.5px solid var(--stroke-2);border-radius:999px;font-weight:650;color:var(--ink);background:transparent}
+.mnd-bt:active:not(:disabled):not(.on){background:var(--glass-2)}
+.mnd-bt.on{background:var(--ink);border-color:var(--ink);color:#0B1E3F}
+.mnd-bt:disabled{cursor:default}
+.mnd-bt:disabled:not(.on){opacity:.45}
+.mnd-bt:focus-visible,.mnd-link:focus-visible,.mnd-vai:focus-visible,.mnd-sai:focus-visible,.mnd-campo:focus-visible{outline:2px solid rgba(226,184,74,.8);outline-offset:2px}
+.mnd-msg{font-size:13.5px;color:var(--muted)}
+.mnd-msg.ok{color:#86E8AE}
+.mnd-link{min-height:44px;padding:0 6px;color:var(--gold-2);font-weight:650;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.mnd-motivo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mnd-campo{flex:1 1 100%;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--stroke-2);background:rgba(0,0,0,.25);color:var(--ink);font-size:16px;-webkit-user-select:text;user-select:text}
+.mnd-campo:focus{outline:2px solid rgba(226,184,74,.6);border-color:transparent}
+.mnd-vai{min-height:44px;padding:0 14px;border-radius:999px;background:var(--gold);color:#241A02;font-weight:750;font-size:15px;white-space:nowrap}
+.mnd-sai{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--stroke-2);color:var(--muted);font-weight:600;font-size:15px}
+@media (prefers-reduced-motion:no-preference){.mnd-bt{transition:background .12s,border-color .12s,color .12s}}

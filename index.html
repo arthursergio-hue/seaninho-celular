@@ -395,9 +395,9 @@ body.md-ver-cartoes .md-tab .md-seg [data-tab-modo="tabela"],body.md-ver-tabela 
 .tc-zoom{min-width:3.3em;text-align:center;font-size:13px;color:var(--md-suave);font-variant-numeric:tabular-nums}
 .tc-baixo .vao{flex:1}
 .tc-baixo .tc-copiar{padding:0 11px;font-size:13.5px;white-space:nowrap;background:rgba(127,127,127,.14)}
-.tc-aviso{position:absolute;left:50%;bottom:calc(var(--bottom) + 64px);transform:translateX(-50%);max-width:90%;padding:9px 15px;border-radius:999px;
-  background:rgba(0,0,0,.8);color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;transition:opacity .2s}
-.tc-aviso.ver{opacity:1}
+/* 08/12 (o cético da pro-131): o aviso da tabela cheia é o mesmo cartão de vidro dos avisos da página (o ✕ e ~8 s; era
+   uma pílula preta de 1,8 s, sem ✕), pela fila da página, embaixo, acima da barra de baixo */
+#tcAviso{position:absolute;left:16px;right:16px;bottom:calc(var(--bottom) + 64px);z-index:3;margin:0 auto;max-width:440px}
 #tabelaCheia.deitada{inset:auto;top:0;left:100vw;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 #tabelaCheia.deitada .tc-topo{padding-top:4px}
 @media (orientation:landscape){#tcGirar{display:none}}
@@ -573,16 +573,88 @@ textarea:focus{outline:2px solid rgba(226,184,74,.6);border-color:transparent}
 .status{margin-top:12px;padding:12px;border-radius:14px;font-size:15px;background:var(--glass);border:1px solid var(--stroke)}
 .status.ok{border-color:rgba(72,214,128,.4);color:var(--green)}
 .status.err{border-color:rgba(255,90,79,.45);color:#ffb3ad}
-/* avisos: o passageiro entra e sai com uma animação curta; o que pede ação tem o botão e o ✕ */
+/* avisos: o passageiro entra e sai com uma animação curta; todo aviso tem o ✕; o que pede ação tem o botão e fica */
 .aviso{display:flex;align-items:center;gap:8px;animation:aviso-entra .18s ease-out}
 .aviso>span{flex:1;min-width:0}
 .aviso.saindo{animation:aviso-sai .26s ease-in forwards}
 .aviso.destaque{animation:aviso-destaque .7s ease-out}
-.aviso-acao{flex:none;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.13);color:inherit;font-weight:650;font-size:13.5px}
-.aviso-x{flex:none;width:40px;height:40px;margin:-10px -10px -10px -4px;display:grid;place-items:center;color:inherit;font-size:15px;opacity:.85}
-@keyframes aviso-entra{from{opacity:0;transform:translateY(5px)}}
-@keyframes aviso-sai{to{opacity:0;transform:translateY(5px)}}
-@keyframes aviso-destaque{0%{opacity:0;transform:translateY(8px) scale(.96)}55%{opacity:1;transform:scale(1.03)}100%{transform:none}}
+/* entra e sai pelo lado de onde vem (o deslize de 6 a 8 px do Pro): de baixo no #appAviso e nas linhas, de cima no #dAviso */
+@keyframes aviso-entra{from{opacity:0;transform:translateY(var(--av-dy,6px)) scale(.98)}}
+@keyframes aviso-sai{to{opacity:0;transform:translateY(var(--av-dy,6px)) scale(.98)}}
+@keyframes aviso-destaque{0%{opacity:0;transform:translateY(calc(var(--av-dy,6px) * 1.33)) scale(.96)}55%{opacity:1;transform:scale(1.03)}100%{transform:none}}
+/* 08/12 («avisos em glass tbm e menores», com o print do Seaninho Pro): o aviso é um cartão de VIDRO compacto, o mesmo
+   desenho do Seaninho Pro (pro-131, scripto/proui.py, a NoticeStack) e da Orquestradora. Não crie, copie:
+   - os tokens são os do vidro da Conta do Claude do Pro: a tinta, o brilho de 150°, o texto secundário e a reserva quase
+     opaca (scripto/assets/claude.html, html.vidro, pro-118: tinta .75 de noite e .62 de dia, medidas para o texto passar de
+     4,5:1 no pior fundo) e a borda clara de 1 px, o realce de cima, a sombra, o blur e o saturate (conta_glass.css, pro-116;
+     o blur de 16 px e o saturate de 140% são os do aviso do Pro, BLUR_PX e SATURA);
+   - o tamanho é o dos banners da Central de Notificações do iOS/macOS: uma linha de título em negrito e uma de texto, com
+     reticências, e o botão numa pílula pequena. ~46 px de altura (eram de 48 a 135), fonte de 13 e 12,5 px (era 15).
+   Nos fundos claros (a vila de dia e o pergaminho), o vidro de dia do Pro (o mesmo dia/noite da Conta do Claude). */
+:root{--av-tinta:rgba(10,22,48,.75);--av-brilho-a:rgba(255,255,255,.10);--av-brilho-b:rgba(255,255,255,.02);
+  --av-borda:rgba(255,255,255,.30);--av-realce:rgba(255,255,255,.45);--av-base:rgba(255,255,255,.10);
+  --av-ink:#F4F7FD;--av-muted:rgba(226,234,250,.92);--av-erro:#FF5A4F;--av-ok:#48D680;--av-x:rgba(226,234,250,.92);
+  --av-btn:rgba(255,255,255,.16);--av-btn-toque:rgba(255,255,255,.28);--av-btn-borda:rgba(255,255,255,.30);
+  --av-sombra:0 10px 24px rgba(3,10,30,.5),0 2px 6px rgba(3,10,30,.3);--av-texto-sombra:0 1px 2px rgba(0,0,0,.35);
+  --av-reserva:rgba(14,28,58,.94);--av-selo-fundo:rgba(255,255,255,.14);--av-ok-fundo:rgba(72,214,128,.18);--av-erro-fundo:rgba(255,90,79,.18)}
+html[data-fundo="dia"],html[data-fundo="pergaminho"]{--av-tinta:rgba(240,246,255,.62);--av-brilho-a:rgba(255,255,255,.30);
+  --av-brilho-b:rgba(255,255,255,.06);--av-borda:rgba(255,255,255,.90);--av-base:rgba(16,36,74,.10);
+  --av-ink:#10244A;--av-muted:rgba(16,36,74,.88);--av-erro:#A3231A;--av-ok:#1C7A43;--av-x:rgba(16,36,74,.85);
+  --av-btn:rgba(16,36,74,.08);--av-btn-toque:rgba(16,36,74,.15);--av-btn-borda:rgba(16,36,74,.18);
+  --av-sombra:0 10px 24px rgba(40,70,130,.25),0 2px 6px rgba(40,70,130,.14);--av-texto-sombra:none;
+  --av-reserva:rgba(240,246,255,.96);--av-selo-fundo:rgba(16,36,74,.08);--av-ok-fundo:rgba(28,122,67,.12);--av-erro-fundo:rgba(163,35,26,.12)}
+.status.aviso,.status.aviso-and{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;border-radius:14px;
+  font:13px/16px var(--font);color:var(--av-ink);text-shadow:var(--av-texto-sombra);
+  background:linear-gradient(150deg,var(--av-brilho-a),var(--av-brilho-b)),var(--av-tinta);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--av-borda);
+  box-shadow:var(--av-acento,0 0 #0000),inset 0 1px 0 var(--av-realce),inset 0 -1px 0 var(--av-base),var(--av-sombra)}
+/* o erro (e o ✓) continua distinguível: um acento fino à esquerda, sem fundo sólido; o texto fica na cor de leitura */
+.status.aviso.err{--av-acento:inset 3px 0 0 var(--av-erro)}
+.status.aviso.ok{--av-acento:inset 3px 0 0 var(--av-ok)}
+.status.aviso.err,.status.aviso.ok{color:var(--av-ink);border-color:var(--av-borda)}
+/* uma linha de título (negrito) e uma de texto, com reticências; o texto inteiro no title (o mouse) e no toque (o aviso
+   abre). As duas linhas são inline-block: o texto do elemento continua igual à mensagem (o innerText dos testes e o leitor
+   de tela), e o separador (": ", "; ", ". ") fica no DOM, só invisível */
+.av-txt{flex:1;min-width:0;line-height:0}
+.av-t,.av-s{display:inline-block;width:100%;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-t{font-size:13px;line-height:16px;font-weight:650}
+.av-s{font-size:12.5px;line-height:15px;color:var(--av-muted)}
+.av-s.duas{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;color:var(--av-ink)}
+/* 09/12 (a 2ª leitura do cético): o separador sem altura de linha. Com o line-height de 16 px herdado, a caixa dele (de
+   fonte 0, na linha de base) esticava a linha do título para 21 px e o cartão ia a 50 px */
+.av-sep{font-size:0;line-height:0;white-space:pre}
+.aviso.aberto .av-t,.aviso.aberto .av-s{white-space:normal;overflow-wrap:anywhere}
+.aviso.aberto .av-s{max-height:105px;overflow-y:auto}
+.aviso.aberto .av-s.duas{-webkit-line-clamp:7}
+/* o botão em pílula pequena (24 px; o toque tem 44 px pelo ::after) e o ✕ compacto (o toque também 44 px) */
+.aviso-acao{flex:none;position:relative;max-width:46%;height:24px;padding:0 10px;border-radius:999px;background:var(--av-btn);
+  border:1px solid var(--av-btn-borda);color:var(--av-ink);font:650 12px/22px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aviso-acao::after{content:"";position:absolute;inset:-10px -3px}
+.aviso-acao:active{background:var(--av-btn-toque)}
+.aviso-x{flex:none;position:relative;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--av-x);font-size:11px;line-height:1}
+.aviso-x::after{content:"";position:absolute;inset:-10px -6px -10px -2px}
+.aviso-x:active{background:var(--av-btn-toque)}
+/* 09/12 (a 2ª leitura do cético: «alinhar o selo»): o selo redondo à esquerda, o LEAD do Seaninho Pro (scripto/proui.py:
+   20 px e 9 px até o texto) e o .avs-selo da Orquestradora (web/avisos.css e os mesmos traços do avisos.js: o ✓, a espera
+   e o alerta), na cor do aviso; o acento fino do erro e do ✓ continua */
+/* (.aviso>.av-selo: o .aviso>span{flex:1} de antes esticava o selo até a metade do cartão) */
+.aviso>.av-selo{flex:none;width:20px;height:20px;margin-right:3px;border-radius:50%;display:grid;place-items:center;background:var(--av-selo-fundo);color:var(--av-ink)}
+.av-ico{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.status.aviso.ok .av-selo{background:var(--av-ok-fundo);color:var(--av-ok)}
+.status.aviso.err .av-selo{background:var(--av-erro-fundo);color:var(--av-erro)}
+/* a reserva: sem desfoque (navegador sem backdrop-filter, transparência reduzida, contraste alto, cores forçadas) o aviso
+   fica quase opaco, no mesmo tamanho (o RESERVA_A .94 do Pro) */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .status.aviso,.status.aviso-and,.aviso-mais{background:var(--av-reserva)}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .status.aviso,.status.aviso-and,.aviso-mais{background:var(--av-reserva);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (forced-colors:active){
+  .status.aviso,.status.aviso-and,.aviso-mais{background:Canvas;color:CanvasText;border-color:CanvasText;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+  .status.aviso.err{border-left:3px solid CanvasText}
+  .aviso>.av-selo,.status.aviso.ok .av-selo,.status.aviso.err .av-selo{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+}
 .note{font-size:15px;color:var(--muted);margin:10px 2px}
 .code{font-size:34px;letter-spacing:10px;text-align:center;padding:14px;border-radius:14px;width:100%;border:1px solid var(--stroke-2);background:rgba(0,0,0,.22)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px;margin-right:8px}
@@ -619,6 +691,9 @@ textarea:focus{outline:2px solid rgba(226,184,74,.6);border-color:transparent}
 .v-alta{position:absolute;left:50%;bottom:calc(var(--bottom) + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;
   padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;white-space:nowrap}
 .v-alta .spin{width:15px;height:15px;margin:0}
+/* 08/12 (o cético da pro-131): o aviso do visor no mesmo cartão de vidro, embaixo, acima da faixa das páginas e da pílula
+   da imagem em alta (o topo tem o ✕ e o ⤴ do visor) */
+#vAviso{position:absolute;left:16px;right:16px;bottom:calc(var(--bottom) + 88px);z-index:4;margin:0 auto;max-width:440px}
 #editor{position:fixed;left:0;right:0;top:0;z-index:8;height:var(--altura,100dvh);display:flex;flex-direction:column;background:#000;
   overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 .e-topo{flex:none;display:flex;align-items:center;gap:6px;padding:calc(var(--top) + 6px) 6px 4px}
@@ -804,7 +879,31 @@ button.bloco-cab{display:block;width:100%;text-align:left}
 .puxar .seta-p{display:inline-block;transition:transform .15s}
 .puxar.pronto .seta-p{transform:rotate(180deg)}
 .puxar .spin{margin:0}
-#appAviso{position:fixed;left:12px;right:12px;bottom:calc(var(--bottom) + 70px);z-index:5;margin:0;background:#13294f;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+/* 08/12 (avisos em vidro; o cético da pro-131): a pilha de verdade, como a NoticeStack do Pro (scripto/proui.py): até 3
+   cartões inteiros à vista, o mais novo em cima, 6 px entre eles, e o "+N" do resto numa pílula em cima (o chip do Pro).
+   O #appAviso fica EMBAIXO, acima das abas, como antes e como o aviso do Pro (embaixo, no meio): no alto ele cobria o Foco
+   do Início e a barra das telas cheias (o ‹ e o ↻). A tela menos 16 px de cada lado (até 440 px, centrado na tela larga).
+   O #dAviso fica no topo da conversa, logo abaixo do título, por cima das falas mais antigas (a caixa e as falas novas
+   ficam livres). O lugar da pilha não pega o dedo; só os cartões. */
+.aviso-pilha{display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.aviso-pilha>*{pointer-events:auto}
+.aviso-pilha>.status{margin:0}
+#appAviso{position:fixed;left:16px;right:16px;bottom:var(--av-pe,calc(var(--bottom) + 70px));z-index:5;margin:0 auto;max-width:440px}
+/* 09/12 (a 2ª leitura do cético: embaixo, a pilha cobria o Foco no Início sem rolar e os botões da folha do Para você).
+   O lugar continua EMBAIXO, acima das abas (o do Pro). Quando ali ela cobriria o Foco à vista ou um botão da folha ou da
+   tela aberta, ela fica logo acima do pé fixo da tela (--av-pe), sobe para o ALTO, abaixo da área segura (.no-alto), ou
+   logo abaixo da barra fixa de cima (--av-alto); se nem assim couber sem cobrir, recolhe para 1 cartão e o "+N"
+   (.recolhida: os outros 2 ficam atrás, sem contar o tempo). A conta é a do posicionarPilha. O #avMedida é a régua dos
+   dois lugares de sempre (o alto e o pé da pilha), na mesma conta das duas regras. */
+#appAviso.no-alto{top:var(--av-alto,calc(var(--top) + 8px));bottom:auto;--av-dy:-6px}
+#avMedida{position:fixed;left:0;width:0;top:calc(var(--top) + 8px);bottom:calc(var(--bottom) + 70px);visibility:hidden;pointer-events:none}
+.aviso-pilha>.aviso.atras{position:absolute;left:0;right:0;top:0;visibility:hidden;pointer-events:none}
+.aviso-pilha.medindo>*{pointer-events:none!important}
+.d-aviso-lugar{flex:none;position:relative;height:0;z-index:3}
+#dAviso{position:absolute;top:6px;left:16px;right:16px;margin:0 auto;max-width:440px;--av-dy:-6px}
+.aviso-mais{align-self:center;flex:none;height:18px;padding:0 9px;border-radius:9px;font:700 11px/16px var(--font);color:var(--av-ink);
+  text-shadow:var(--av-texto-sombra);background:var(--av-tinta);border:1px solid var(--av-borda);box-shadow:var(--av-sombra);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);pointer-events:none!important}
 .busca{position:relative;margin:0 0 8px}
 .busca svg{position:absolute;left:11px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--faint);pointer-events:none}
 .busca input{width:100%;padding:10px 38px 10px 36px;border-radius:12px;border:0;background:rgba(255,255,255,.09);font-size:16px;
@@ -991,7 +1090,7 @@ body{padding-left:max(16px,var(--esq));padding-right:max(16px,var(--dir))}
 #detalhe,#editor,#aiRats,#tabelaCheia{padding-left:var(--esq);padding-right:var(--dir)}
 nav{padding-left:max(8px,var(--esq));padding-right:max(8px,var(--dir))}
 .v-topo{padding-left:max(8px,var(--esq));padding-right:max(8px,var(--dir))}
-#appAviso{left:max(12px,var(--esq));right:max(12px,var(--dir))}
+#appAviso{left:max(16px,var(--esq));right:max(16px,var(--dir))}
 html{touch-action:manipulation}   /* sem o zoom do toque duplo; a pinça continua */
 /* alvos de toque (o "Tentar de novo" aparece justo quando a rede falha) */
 .acoes-msg button{min-height:36px;padding:7px 13px;font-size:13px}
@@ -1480,7 +1579,8 @@ body.tela24 #appAviso{z-index:8}
 <div id="menuOrq" class="hidden" role="dialog" aria-modal="true" aria-label="Menu"></div>
 <div id="galeriaTodas" class="hidden" role="dialog" aria-modal="true" aria-label="Todas as sessões"></div>
 <div class="puxar" id="puxar" aria-live="polite"></div>
-<div class="status hidden" id="appAviso" role="status"></div>
+<div class="aviso-pilha hidden" id="appAviso" role="status" aria-live="polite"></div>
+<div id="avMedida" aria-hidden="true"></div><!-- 09/12: a régua do lugar da pilha (o alto e o pé), lida pelo posicionarPilha -->
 <div class="menu-balao hidden" id="menuSessao" role="menu"></div>
 <div id="aiRats" class="hidden" role="dialog" aria-modal="true" aria-label="Post do AI Rats">
   <div class="ar-topo"><b>📣 Post do AI Rats</b><button id="arFechar" aria-label="Fechar (o post continua esperando)">✕</button></div>
@@ -1543,6 +1643,9 @@ body.tela24 #appAviso{z-index:8}
     <button class="mais bt-topo hidden" id="dBatelada" aria-label="Abrir a Batelada">🍃<b class="hidden" id="dBateladaN"></b></button>
     <button class="mais" id="dMais" aria-label="Mais ações da sessão" aria-haspopup="menu">⋯</button>
   </div>
+  <div id="dReserva" class="hidden" role="region" aria-label="Chat reserva"></div><!-- chat_reserva 11/12: a faixa do chat reserva (chat_reserva.js) -->
+  <!-- 08/12 (avisos em vidro): o aviso do chat no topo da conversa, logo abaixo do título, por cima das falas -->
+  <div class="d-aviso-lugar"><div class="aviso-pilha hidden" id="dAviso" role="status" aria-live="polite"></div></div>
   <div class="msgs-caixa">
     <div class="msgs" id="dMsgs" aria-live="polite"></div>
     <button class="descer hidden" id="dDescer" aria-label="Ir para as mensagens mais novas">↓<b class="hidden" id="dNovas"></b></button>
@@ -1551,13 +1654,7 @@ body.tela24 #appAviso{z-index:8}
     <div id="dLimite"></div><!-- 07/12: o cartão "Chegou ao limite" com o Continuar (limite.js), fora do #dMsgs -->
     <div id="dRascunho"></div>
     <div class="status hidden" id="dBloqueio"></div>
-    <div class="status hidden" id="dAviso" role="status"></div>
     <div id="dCompor">
-      <div class="menu-anexo hidden" id="dMenuAnexo" role="menu">
-        <button role="menuitem" id="dEscolher">🖼️ Foto ou print</button>
-        <button role="menuitem" id="dColar">📋 Colar imagem</button>
-        <button role="menuitem" id="dPdfEscolher">📄 PDF (Arquivos)</button>
-      </div>
       <div class="sugestoes" id="dSugestoes"></div>
       <div class="anexo hidden" id="dAnexo" aria-label="Imagens que vão junto"></div>
       <div class="citando hidden" id="dCitando"></div>
@@ -1566,9 +1663,10 @@ body.tela24 #appAviso{z-index:8}
       <div class="ar-chips hidden" id="dArrobaChips" aria-label="Sessões marcadas"></div>
       <div class="compor">
         <div class="caixa">
-          <button class="clipe hidden" id="dClipe" aria-label="Anexar foto ou print" aria-haspopup="menu" aria-expanded="false"></button>
-          <button type="button" class="bt-lote-chip hidden" id="dLote" aria-pressed="false" aria-label="Lote: cada linha vira uma sessão nova" title="Lote: cada linha vira uma sessão nova"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 6h10.5M9.5 12h10.5M9.5 18h10.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4.6" cy="6" r="1.7" fill="currentColor"/><circle cx="4.6" cy="12" r="1.7" fill="currentColor"/><circle cx="4.6" cy="18" r="1.7" fill="currentColor"/></svg></button>
-          <button type="button" class="bt-arroba hidden" id="dArroba" aria-label="Marcar uma sessão com @" aria-haspopup="listbox" aria-expanded="false" aria-controls="dArrobaLista">@</button>
+          <!-- caixa 12/12: o «+» único (o #dClipe de antes, que era o 📎) abre a folha com Prévia, Lote, @ Mencionar, Anexar
+               arquivo e Ações do texto (caixa_texto.js); o Lote e o @ saíram daqui para dentro dela -->
+          <button class="clipe" id="dClipe" aria-label="Mais: Prévia, Lote, @ Mencionar, anexar arquivo e ações do texto" aria-haspopup="menu" aria-expanded="false" aria-controls="dMenuAnexo"></button>
+          <button type="button" class="cx-lote-chip hidden" id="dLoteChip" aria-label="Lote ligado: toque para desligar">Lote</button>
           <textarea id="texto" rows="1" placeholder="Mensagem"></textarea>
         </div>
         <button class="mic" data-alvo="texto" aria-label="Falar"></button>
@@ -1576,6 +1674,31 @@ body.tela24 #appAviso{z-index:8}
       </div>
       <div class="d-conta hidden" id="dConta" aria-live="polite"></div>
       <div class="micinfo" id="micinfo-texto"></div>
+    </div>
+  </div>
+  <!-- caixa 12/12: a folha do «+» (a do WhatsApp no iPhone e a do Slack): o que cada linha fazia continua igual -->
+  <div class="cx-fundo hidden" id="dMaisFundo" aria-hidden="true"></div>
+  <!-- caixa 12/12 (a rodada 2 do cético): cada seção é um group do menu (o padrão de menu com grupos da WAI-ARIA), com o
+       nome pelo título (aria-labelledby; o título visível fica fora da árvore, para não ser lido duas vezes); a nota é
+       role=none (o texto dela, sem papel inválido dentro do menu) -->
+  <div class="menu-anexo cx-folha hidden" id="dMenuAnexo" role="menu" aria-label="Mais">
+    <div class="cx-pega" aria-hidden="true"><span></span></div>
+    <div class="cx-gr hidden" id="dMaisConv" role="group" aria-labelledby="dMaisConvSec">
+    <div class="cx-sec hidden" id="dMaisConvSec" aria-hidden="true">Conversa</div>
+    <button type="button" role="menuitem" class="cx-item hidden" id="dMaisPrevia"><span data-cx-ic="previa"></span><span class="cx-txt"><b>Prévia</b><small>As imagens do Foco e das Prévias, no Início</small></span></button>
+    <button type="button" role="menuitemcheckbox" class="cx-item hidden" id="dLote" aria-checked="false" aria-label="Lote: cada linha vira uma sessão nova"><span data-cx-ic="lote"></span><span class="cx-txt"><b>Lote</b><small>Cada linha vira uma sessão nova</small></span><span class="cx-chave" aria-hidden="true"></span></button>
+    <button type="button" role="menuitem" class="cx-item hidden" id="dArroba" aria-label="@ Mencionar: marcar uma sessão" aria-haspopup="listbox" aria-expanded="false" aria-controls="dArrobaLista"><span class="cx-ic-ar" aria-hidden="true">@</span><span class="cx-txt"><b>Mencionar</b><small>Chamar uma sessão para a conversa</small></span></button>
+    </div>
+    <div class="cx-gr" id="dMaisAnexo" role="group" aria-labelledby="dMaisAnexoSec">
+    <div class="cx-sec" id="dMaisAnexoSec" aria-hidden="true">Anexar arquivo</div>
+    <button type="button" role="menuitem" class="cx-item" id="dEscolher"><span data-cx-ic="foto"></span><span class="cx-txt"><b>Foto ou print</b><small>Da galeria ou da câmera</small></span></button>
+    <button type="button" role="menuitem" class="cx-item" id="dColar"><span data-cx-ic="colarimg"></span><span class="cx-txt"><b>Colar imagem</b><small>A foto ou o print que você copiou</small></span></button>
+    <button type="button" role="menuitem" class="cx-item" id="dPdfEscolher"><span data-cx-ic="pdf"></span><span class="cx-txt"><b>PDF</b><small>Do app Arquivos</small></span></button>
+    <div class="cx-nota hidden" id="dMaisAnexoNota" role="none"></div>
+    </div>
+    <div class="cx-gr" id="dMaisTexto" role="group" aria-labelledby="dMaisTextoSec">
+    <div class="cx-sec" id="dMaisTextoSec" aria-hidden="true">Texto</div>
+    <button type="button" role="menuitem" class="cx-item" id="dMaisAcoes"><span data-cx-ic="acoes"></span><span class="cx-txt"><b>Ações do texto</b><small>Corrigir, encurtar, traduzir… (ou toque e segure na caixa)</small></span></button>
     </div>
   </div>
   <input type="file" id="dArquivo" accept="image/*" multiple hidden>
@@ -1610,7 +1733,7 @@ body.tela24 #appAviso{z-index:8}
     <button class="tc-copiar" data-tc-copiar="texto" data-md-icone="linhas" aria-label="Copiar como texto">Texto</button>
     <button class="tc-copiar" data-tc-copiar="md" data-md-icone="cerquilha" aria-label="Copiar em markdown">MD</button>
   </div>
-  <div class="tc-aviso" id="tcAviso" role="status"></div>
+  <div class="status hidden" id="tcAviso" role="status" aria-live="polite"></div>
 </div>
 
 <div id="visor" class="hidden" role="dialog" aria-label="Imagem em tela cheia">
@@ -1624,6 +1747,7 @@ body.tela24 #appAviso{z-index:8}
   </div>
   <div class="v-faixa hidden" id="vFaixa" role="toolbar" aria-label="Páginas"></div>
   <button class="v-alta hidden" id="vAlta" aria-live="polite"></button>
+  <div class="status hidden" id="vAviso" role="status" aria-live="polite"></div><!-- 08/12: o aviso do visor, em vidro (marcar.js, avisoVisor) -->
 </div>
 
 <div id="editor" class="hidden" role="dialog" aria-label="Marcar a imagem">
@@ -1703,6 +1827,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="links.js"></script><!-- 04/12: os links como botão (Abrir no iPhone, Copiar), como o web/links.js do Konoha -->
 <script src="lapis.js"></script><!-- 04/12: o lápis nas fotos da conversa (abre o editor direto), como o lapis() do Konoha -->
 <!-- historico --><script src="historico.js"></script><!-- 08/12: o 🕓 das últimas mensagens no chat do Hokage (as do PC, as da conversa e as daqui), como o ↑ da Orquestradora do PC --><!-- /historico -->
+<!-- manda --><link rel="stylesheet" href="manda.css"><script src="manda.js"></script><!-- 14/12: «Manda / Não manda» embaixo do balão do Hokage que pede o «Manda?» de um rascunho, como na Orquestradora do PC (konoha-local docs/MANDA.md) --><!-- /manda -->
 <script src="orq.js"></script><!-- 04/12: o nome e o personagem do repouso (o Hokage da Orquestradora) -->
 <script src="contas_ia.js"></script><!-- 04/12: o cartão Contas e IA, no lugar da faixa (o mesmo do Konoha) -->
 <script src="preferencias.js"></script><!-- 07/12: as Preferências do Hokage (as do konoha-local), no ⚙ › Hokage -->
@@ -1713,9 +1838,12 @@ body.tela24 #appAviso{z-index:8}
 <script src="limite.js"></script><!-- 07/12: o cartão de limite em português com o Continuar (o limite.js do Konoha) -->
 <script src="inicio_orq.js"></script><!-- 07/12: a ordem nova do Início e a Batelada no formato da Orquestradora do PC -->
 <!-- foco --><link rel="stylesheet" href="foco.css"><script src="foco.js"></script><!-- 08/12: o painel "🎯 Foco · Trancoso, 4 imagens" no alto do Início (o mesmo da Orquestradora do PC), quando o PC publica hoje.painel.foco --><!-- /foco -->
+<!-- foco_360 --><link rel="stylesheet" href="lib/pannellum-2.5.6/pannellum.css"><link rel="stylesheet" href="foco_360.css"><script src="lib/pannellum-2.5.6/pannellum.js"></script><script src="foco_360.js"></script><!-- 12/12: os aéreos 360 no Foco, girando (o Pannellum 2.5.6 local do tour da Kel, sem CDN), pelo "tipo": "360" do hoje.painel.foco --><!-- /foco_360 -->
 <!-- tarefas --><link rel="stylesheet" href="tarefas.css"><script src="tarefas.js"></script><!-- 07/12: o card "⏱ Tarefas rodando" do Início (o mesmo da Orquestradora do PC), no lugar do Andamento quando o PC publica hoje.painel.tarefas --><!-- /tarefas -->
 <!-- agenda --><link rel="stylesheet" href="copiloto_agenda.css"><script src="copiloto_agenda.js"></script><!-- 08/12: o card "📅 Copiloto" do Início (as próximas reuniões, como o Copiloto da Orquestradora do PC), pelo hoje.painel.copiloto_agenda --><!-- /agenda -->
+<!-- caixa 12/12 --><link rel="stylesheet" href="caixa_texto.css"><script src="caixa_texto.js"></script><!-- o «+» único (Prévia, Lote, @ Mencionar, Anexar arquivo, Ações do texto) e as ações de texto no toque longo da caixa (Corrigir, Encurtar, Traduzir… pelo Konoha do PC: o cel_pedir "texto_acao"); contrato CONTRATO-caixa-texto.md --><!-- /caixa -->
 <!-- foco_atualizar --><link rel="stylesheet" href="foco_atualizar.css"><script src="foco_atualizar.js"></script><!-- 10/12: o «↻ Atualizar» do Foco (o vigia do PC relê as pastas na hora), pelo hoje.painel.foco_atualizar e o cel_pedir "foco_atualizar" --><!-- /foco_atualizar -->
+<!-- chat_reserva --><link rel="stylesheet" href="chat_reserva.css"><script src="chat_reserva.js"></script><!-- 11/12: o «🛟 Chat reserva» (a conversa do IA Hub e a do Nemotron quando a central está fora): a faixa com o modelo, o seletor, o número do Hub e a causa do erro do porteiro, pelo hoje.painel.chat_reserva e os cel_pedir "chat_reserva_modelo" e "chat_reserva_abrir" --><!-- /chat_reserva -->
 <script src="pvlista.js"></script><!-- pro-105: as contas da lista compacta do Para você (iguais às do Monitor geral) -->
 <script src="cards.js"></script>
 <script src="paravoce.js"></script>
@@ -1759,7 +1887,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.34";   // esta página (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.39";   // esta página (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -1825,10 +1953,11 @@ const VERSAO_APP = "0.9.0.34";   // esta página (v45, a casca seaninho-v45: a O
 // (s.direcionadas na central) e responde à "preferencia" e ao "vivo_responder". A página liga cada recurso pela presença
 // do campo: com o 0.9.0.32 ou de antes, o resumo e a nota "precisa do Seaninho do PC atualizado", sem estrago. O 0.9.0.33
 // é o da pro-108 e da pro-125 (sem junção): quem juntar por último acerta o número.
-const AGENTE_ATUAL = "0.9.0.34";
+const AGENTE_ATUAL = "0.9.0.39";   // caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
 // 0.9.0.15 (12/11): o agente que entrega no terminal, no app do Claude e no segundo plano (o mesmo do Chat.AGENTE_QUALQUER)
 const AGENTE_QUALQUER = "0.9.0.15";
 const NOVIDADES_APP = [
+  ["0.9.0.39", "A caixa do chat ficou com um «+» só: nele estão a Prévia, o Lote, o @ Mencionar, o anexo (Foto ou print, Colar imagem, PDF) e as Ações do texto. Toque e segure na caixa, sem mexer o dedo, e solte: vêm as ações do texto, as mesmas do botão direito do Konoha no PC: Corrigir texto, Deixar mais curto, Deixar mais claro, Virar lista e Traduzir PT ↔ EN, com o antes e o depois para você aceitar ou descartar (e o Desfazer); e mais Responder citando, Inserir data e hora, Limpar, Recortar, Copiar, Colar e Selecionar tudo. Com um trecho selecionado, a ação vale só para ele. Texto ditado sem revisão ganha o ✓ Corrigir acima da caixa: um toque mostra o antes e o depois, e a caixa só muda se você aceitar (o × esconde). Texto longo ganha o ⤢ no canto da caixa: ela abre quase na tela inteira, com o teclado aberto, e o ⤡ volta. Nada é mandado sozinho. Precisa do agente 0.9.0.39 nos PCs."],
   ["0.9.0.34", "O app virou a Orquestradora: a aldeia no topo, o Hokage em repouso e o cartão Contas e IA no lugar da faixa. Embaixo, Início · Chat · Contas · Menu; no Início, a galeria das sessões com o print de cada uma; o chat do Hokage virou grupo, com o @ para chamar as sessões. O fundo se troca no ⚙ Ajustes: Automático pela hora, Vila de dia, Vila de noite ou Pergaminho. As Preferências do Hokage e os blocos vivos das decisões pedem o Seaninho do PC atualizado. O nome embaixo do ícone só muda adicionando o app de novo à Tela de Início. Precisa do agente 0.9.0.34 nos PCs."],
   ["0.9.0.32", "O Para você do Início fica igual ao do Monitor geral, enxuto: a faixa fina de contadores, os grupos recolhíveis (Ação sua, Decisão, Mensagens, Informação) com o Mostrar mais, a linha compacta com até 3 respostas e os botões ↩ ✓ ↗, e a folha que sobe de baixo com o texto inteiro, o anexo, o ⚡ Rodar no PC só para comando de terminal e a resposta livre. Deslize para a direita para a resposta principal e para a esquerda para o depois, com 5 s para desfazer; as respostas travadas abrem a folha com o ✓ Confirmar, e as do Slack abrem a folha com o rascunho (o Enviar no Slack pede a confirmação). Precisa do agente 0.9.0.32 nos PCs."],
   ["0.9.0.31", "O recado de outra sessão aparece aqui, com botões: quando uma sessão segura uma mensagem que outra mandou e o Claude pede para você aprovar, o cartão 📨 Recado de outra sessão mostra quem mandou e o recado em português (nunca o endereço interno do canal), com Negar o recado (quem mandou fica sabendo) em destaque e Entregar o recado ao Claude desta sessão ao lado. O toque aperta a opção na tela do Herdr pela seta e pelo enter, conferindo antes que o cursor chegou nela, e a sua mensagem que estava esperando sai sozinha logo depois, sem Tentar agora. Com o recado longo, o cartão avisa que a tela mostra só o começo (ao entregar, o Claude recebe inteiro); com dois recados segurados, diz quantos são. Negar é o que fica em destaque, porque é a opção segura, e não há mais Cancelar neste cartão: ali o Esc nega o recado de verdade. O pedido que não cabe inteiro na tela do Herdr também passou a ter botões: o cartão mostra o que apareceu, diz quantas linhas ficaram acima e, quando dá, traz o começo que faltava; só o pedido da trava de segredos cortado continua no PC. E o aviso de trocar de modelo (Sim, trocar para … / Não, voltar) chega como pergunta comum, em português. Precisa do agente 0.9.0.31 nos PCs e do Seaninho Pro 1.6.46."],
@@ -2835,7 +2964,11 @@ const hokageAgora = () => {
 };
 // 07/12: o relógio do banco e o "o Arthur já mandou algo depois do aviso" (a fila local e os pedidos que já subiram ao
 // banco mas ainda não viraram fala na conversa): o cartão de limite some com eles
+// chat_reserva 11/12: reserva (o chat reserva à mão: o botão «Usar o chat reserva»), ehCentral (o botão só no cartão da
+// chat_reserva: central) e centralFora (a tira «central fora» do retrato do Konoha, já em palavras)
 const limiteCtx = () => ({agora: agoraBanco(), nomePc: nomeCurtoPc, store,
+  reserva: () => !!(window.ChatReserva && ChatReserva.oferta()), ehCentral: s => ehCentral(s) || !!(s && hokageAgora() && s.id === hokageAgora().id && s.pc === hokageAgora().pc),
+  centralFora: () => window.ChatReserva ? ChatReserva.centralFora(ChatReserva.foraDoRetrato(), null, agoraBanco()) : null,
   jaMandouDepois: (pc, id, t) => locais.some(l => l.sessao === id && (l.t || 0) >= t)
     || pedidos.some(p => (p.tipo || "claude") === "claude" && p.sessao === id && p.pc === pc && p.estado !== "erro"
       && Date.parse(p.criado_em) / 1000 >= t)});
@@ -3220,13 +3353,10 @@ function blocoParaVoceSemDados() {
 // avisar vazio zerava a fila e levava junto um erro de envio ou o Desfazer de um ✓ Resolvido de 1 s antes)
 const ehAvisoPv = a => !!a && a.rotulo === "Desfazer" && /^(?:Mandando “|Adiado por )/.test(String(a.msg || ""));
 function pvAvisoDesfazer(msg, desfazer) {
-  const el = $("appAviso");
-  if (el) {
-    el._fila = (el._fila || []).filter(a => !ehAvisoPv(a));
-    if (ehAvisoPv(el._atual)) sumirAviso(el);
-  }
+  // 08/12 (a pilha de 3): o Desfazer anterior sai, esteja à vista ou atrás no "+N"
+  for (const a of avisosDe("appAviso").filter(ehAvisoPv)) sumirAviso("appAviso", false, a);
   avisar("appAviso", msg, {ok: true, rotulo: "Desfazer", acao: desfazer});
-  setTimeout(() => { const el = $("appAviso"); if (el._atual && el._atual.msg === msg) sumirAviso(el); }, PV_MANDAR_MS);
+  setTimeout(() => { const a = avisosDe("appAviso").find(x => x.msg === msg); if (a) sumirAviso("appAviso", false, a); }, PV_MANDAR_MS);
 }
 // A linha que sai: o vão dela fecha devagar (altura, ~220 ms), depois que a lista já mudou. mudar: muda o estado e redesenha.
 function pvSumir(chave, mudar) {
@@ -5088,109 +5218,363 @@ async function tocarCopia(card) {
 
 // ---- Microfone: grava aqui, o PC transcreve com o transcritor do Seaninho ----------------------------
 let gravando = null;   // {rec, stream, alvo, inicio, timer}
-// ---- Avisos (30/10: o "Não ouvi nada no áudio." ficava para sempre). Cada lugar de aviso tem uma fila: um por vez,
-// nenhum some sem ter sido visto. O passageiro conta AVISO_MS só enquanto está de fato na frente da pessoa (app na
-// frente e com foco, a tela dele aberta e ele na área visível); saiu, a conta pausa e volta de onde parou. O que
-// chegou com ela fora entra com destaque quando ela vê. Some também no toque, ao digitar, gravar ou mandar. O que
-// pede ação fica até resolver, com o botão dela e o ✕. O andamento (gravando, transcrevendo, "O PC está fazendo…")
-// não é aviso: ocupa o lugar enquanto dura e a fila espera. Aviso do chat é da sessão em que nasceu.
-const AVISO_MS = window.__avisoMs || 4500;
+// ---- Avisos (30/10: o "Não ouvi nada no áudio." ficava para sempre). Cada lugar de aviso tem uma fila e nenhum aviso
+// some sem ter sido visto: o passageiro conta AVISO_MS só enquanto está de fato na frente da pessoa (app na frente e com
+// foco, a tela dele aberta e ele à vista); saiu, a conta pausa e volta de onde parou. O que chegou com ela fora entra com
+// destaque quando ela vê. Some também no toque, ao digitar, gravar ou mandar. O que pede ação fica até resolver, com o
+// botão dela e o ✕. O andamento (gravando, transcrevendo, "O PC está fazendo…") não é aviso: ocupa o lugar enquanto dura
+// e a fila espera. Aviso do chat é da sessão em que nasceu.
+// 08/12 («avisos em glass tbm e menores»): ~8 s (era 4,5), o AVISO_TTL_S do Seaninho Pro; todo aviso tem o ✕ (o que pede
+// ação continua ficando até o ✕ ou a ação); o compacto mostra título e texto numa linha cada, e o toque no texto cortado
+// abre o aviso inteiro (e ele fica até fechar ou tocar de novo).
+// 08/12 (o cético da pro-131): a pilha de verdade, como a NoticeStack do Pro (scripto/proui.py, MAX_VISIBLE = 3, «o mais
+// novo por cima»). Nos dois que flutuam (#appAviso e #dAviso) ficam até 3 cartões inteiros à vista, o mais novo em cima, e
+// o resto num "+N". A diferença para o Pro, de propósito: quem está no "+N" (atrás) não conta o tempo; a conta de cada
+// passageiro só corre com ele à vista, e ele volta à pilha quando abre lugar (a regra «nenhum some sem ter sido visto»).
+// Os lugares de uma linha só (o do microfone, embaixo da caixa, e os do fluxo da página) mostram um por vez, o mais
+// antigo primeiro, como antes.
+const AVISO_MS = window.__avisoMs || 8000;
+const PILHA_VISTA = 3;   // cartões inteiros à vista na pilha (o MAX_VISIBLE do Pro); o resto vira "+N"
 const lugaresDeAviso = new Set();
 const naArea = new IntersectionObserver(es => { for (const e of es) { e.target._naArea = e.isIntersecting; contarAviso(e.target); } });
 const lugar = el => typeof el === "string" ? $(el) : el;
 // (getClientRects e não offsetParent: o aviso de baixo das abas é position:fixed, e aí o offsetParent é sempre null)
 const naFrente = el => document.visibilityState === "visible" && document.hasFocus() && !!el._naArea && el.getClientRects().length > 0;
 const daTela = a => !a.sessao || (aberta && aberta.id === a.sessao);   // aviso do chat: só no chat daquela sessão
-
+const ehPilha = el => !!el && (el.id === "appAviso" || el.id === "dAviso");
+let avisoSeq = 0;
+function registrarLugar(el) {
+  if (lugaresDeAviso.has(el)) return;
+  lugaresDeAviso.add(el); naArea.observe(el); el._fila = [];
+}
+// Os avisos do lugar que estão à vista agora: na pilha, até 3, o mais novo primeiro (1 com a pilha recolhida, que não
+// cabe sem cobrir o Foco ou os botões da folha); no de uma linha, o mais antigo.
+function avisosVisiveis(el) {
+  if (!el || el._andamento) return [];
+  const d = (el._fila || []).filter(daTela);
+  return ehPilha(el) ? d.slice(-(el._recolhida ? 1 : PILHA_VISTA)).reverse() : d.slice(0, 1);
+}
+// Os cartões que a pilha tem (os 3 mais novos, à vista ou atrás quando ela está recolhida).
+function avisosNaPilha(el) {
+  return !el || el._andamento ? [] : (el._fila || []).filter(daTela).slice(-PILHA_VISTA).reverse();
+}
 function avisar(el, msg, {erro = false, ok = false, acao = null, rotulo = "Tentar de novo", fica = false, sessao = null, passa = false} = {}) {
   el = lugar(el);
   if (el && el.id === "appAviso" && aberta && !$("detalhe").classList.contains("hidden")) el = $("dAviso");
   if (!el) return;
-  if (!lugaresDeAviso.has(el)) { lugaresDeAviso.add(el); naArea.observe(el); el._fila = []; }
-  if (!msg) { el._fila = []; return mostrarAviso(el, null); }   // limpar o lugar
-  if ([el._atual, ...el._fila].some(a => a && a.msg === msg && a.sessao === sessao)) return;   // o mesmo já está lá
-  el._fila.push({msg, erro, ok, acao, rotulo, fica: !passa && !!(acao || fica), sessao, resta: AVISO_MS});   // passa: o "Desfazer" some sozinho
-  if (!el._atual && !el._andamento) proximoAviso(el);
+  registrarLugar(el);
+  if (!msg) { for (const a of el._fila) pausarAviso(a); el._fila = []; return mostrarAvisos(el); }   // limpar o lugar
+  if (el._fila.some(a => a.msg === msg && a.sessao === sessao && !a.saindo)) return;   // o mesmo já está lá
+  el._fila.push({id: ++avisoSeq, msg, erro, ok, acao, rotulo, fica: !passa && !!(acao || fica), sessao, resta: AVISO_MS});   // passa: o "Desfazer" some sozinho
+  mostrarAvisos(el);
 }
-function proximoAviso(el) {
-  const i = el._andamento ? -1 : el._fila.findIndex(daTela);
-  mostrarAviso(el, i < 0 ? null : el._fila.splice(i, 1)[0]);
+// O compacto: o título é o começo da mensagem até o primeiro ": ", "; " ou ". " (até 72 letras, na primeira linha); o
+// resto é o texto. Sem separador, a mensagem curta vira só o título e a longa vai em duas linhas de texto.
+function partesDoAviso(msg) {
+  const s = String(msg ?? "");
+  const m = /^(.{3,72}?)([:;.] +)(?=\S)/.exec(s);
+  if (m) return {titulo: m[1], sep: m[2], texto: s.slice(m[0].length)};
+  return s.length <= 44 && !s.includes("\n") ? {titulo: s, sep: "", texto: ""} : {titulo: "", sep: "", texto: s};
 }
-function mostrarAviso(el, a) {
-  clearTimeout(el._sumir); el._sumir = null;
-  el._atual = a;
-  const base = el.classList.contains("micinfo") ? "micinfo" : "status";
-  if (!a) {
-    if (el._andamento) { el.textContent = el._andamento.texto; el.className = base; if (el._andamento.spin) el.insertAdjacentHTML("afterbegin", `<span class="spin"></span>`); }
-    else { el.textContent = ""; el.className = base + (base === "status" ? " hidden" : ""); }
-    return;
+// 09/12 (a 2ª leitura do cético: «alinhar o selo»): o selo redondo, os mesmos traços da Orquestradora (web/avisos.js,
+// ICONES) no lugar do LEAD do Pro: o alerta no erro, a espera no que termina em "…" (sem ação) e o ✓ no resto.
+const AV_ICONES = {ok: "M5 12.5l4.5 4.5L19 7.5", alerta: "M12 4 21 19.5H3ZM12 10v4.5M12 17.4h.01",
+  espera: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5V12l3 2"};
+const iconeDoAviso = a => a.erro ? "alerta" : !a.acao && /(…|\.\.\.)$/.test(String(a.msg ?? "").trim()) ? "espera" : "ok";
+function htmlDoAviso(a) {
+  const p = partesDoAviso(a.msg);
+  const txt = p.titulo ? `<b class="av-t">${esc(p.titulo)}${p.sep ? `<span class="av-sep">${esc(p.sep)}</span>` : ""}</b>`
+      + (p.texto ? `<span class="av-s">${esc(p.texto)}</span>` : "")
+    : `<span class="av-s duas">${esc(p.texto)}</span>`;
+  return `<span class="av-selo" aria-hidden="true"><svg class="av-ico" viewBox="0 0 24 24"><path d="${AV_ICONES[iconeDoAviso(a)]}"/></svg></span>`
+    + `<span class="av-txt" title="${esc(a.msg)}">${txt}</span>`
+    + (a.acao ? `<button class="aviso-acao" data-aviso="acao">${esc(a.rotulo)}</button>` : "")
+    + `<button class="aviso-x" data-aviso="fechar" aria-label="Fechar o aviso">✕</button>`;
+}
+// O cartão de um aviso na pilha (um elemento por aviso, guardado nele: entra uma vez, com a animação, e não é refeito
+// quando chega outro, o que faria o leitor de tela anunciar a pilha inteira de novo).
+function cartaoDoAviso(a) {
+  if (a._card) return a._card;
+  const c = document.createElement("div");
+  c.className = `status aviso${a.erro ? " err" : a.ok ? " ok" : ""}${a.aberto ? " aberto" : ""}`;
+  c.dataset.av = String(a.id);
+  c.innerHTML = htmlDoAviso(a);
+  c._aviso = a;
+  a._card = c;
+  return c;
+}
+// O elemento que mostra o aviso: o cartão dele na pilha; no lugar de uma linha, o próprio lugar.
+const cartaoDe = (el, a) => ehPilha(el) ? (a && a._card) || null : el;
+// Desenha a pilha: o "+N" em cima (como o chip do Pro) e os cartões do mais novo ao mais velho; com ela recolhida, os 2
+// de trás ficam no lugar, invisíveis e sem contar (.atras), e o "+N" conta com eles.
+function desenharPilha(el) {
+  const vis = avisosVisiveis(el), tem = avisosNaPilha(el);
+  el._atual = vis[0] || null;   // o da frente (o mais novo)
+  const resto = el._andamento ? 0 : (el._fila || []).filter(daTela).length - vis.length;
+  let and = el.querySelector(".aviso-and"), mais = el.querySelector(".aviso-mais");
+  if (el._andamento) {
+    if (!and) { and = document.createElement("div"); and.className = "status aviso-and"; }
+    and.innerHTML = (el._andamento.spin ? `<span class="spin"></span>` : "") + esc(el._andamento.texto);
+  } else and = null;
+  if (resto > 0) {
+    if (!mais) { mais = document.createElement("span"); mais.className = "aviso-mais"; mais.setAttribute("aria-hidden", "true"); }
+    mais.textContent = "+" + resto;
+  } else mais = null;
+  const ordem = [mais, and, ...tem.map(cartaoDoAviso)].filter(Boolean);
+  for (const a of tem) a._card.classList.toggle("atras", !vis.includes(a));
+  for (const c of [...el.children]) if (!ordem.includes(c)) c.remove();
+  ordem.forEach((c, i) => { if (el.children[i] !== c) el.insertBefore(c, el.children[i] || null); });
+  el.classList.toggle("hidden", !ordem.length);   // (classList e não className: o .no-alto e o .recolhida ficam)
+}
+// Desenha o lugar: a pilha (e, no #appAviso, o lugar dela que não cobre o Foco nem os botões da folha) ou a linha.
+function mostrarAvisos(el) {
+  if (ehPilha(el)) {
+    desenharPilha(el);
+    if (posicionarPilha(el)) desenharPilha(el);   // recolheu ou abriu: o "+N" e os de trás mudam
+  } else {
+    const vis = avisosVisiveis(el);
+    el._atual = vis[0] || null;   // o da frente (o mais antigo)
+    const a = vis[0] || null, base = el.classList.contains("micinfo") ? "micinfo" : "status";
+    const ass = el._andamento ? "and" : a ? a.id : 0;
+    if (el._pintado !== ass || el._andamento) {
+      el._pintado = ass;
+      if (el._andamento) { el.textContent = el._andamento.texto; el.className = base; if (el._andamento.spin) el.insertAdjacentHTML("afterbegin", `<span class="spin"></span>`); }
+      else if (!a) { el.textContent = ""; el.className = base + (base === "status" ? " hidden" : ""); }
+      else {
+        el.className = `${base} aviso${base === "micinfo" ? " status" : ""}${a.erro ? " err" : a.ok ? " ok" : ""}${a.aberto ? " aberto" : ""}`;
+        el.innerHTML = htmlDoAviso(a);
+      }
+    }
   }
-  a.chegouFora = a.chegouFora ?? !naFrente(el);
-  el.className = `${base} aviso${base === "micinfo" ? " status" : ""}${a.erro ? " err" : a.ok ? " ok" : ""}`;
-  el.innerHTML = `<span>${esc(a.msg)}</span>` + (a.acao ? `<button class="aviso-acao" data-aviso="acao">${esc(a.rotulo)}</button>` : "")
-    + (a.fica ? `<button class="aviso-x" data-aviso="fechar" aria-label="Fechar o aviso">✕</button>` : "");
   contarAviso(el);
 }
-// A conta do passageiro: corre só com ele na frente da pessoa.
+// O toque no texto cortado abre o aviso inteiro (o title não existe no toque); aberto, ele não some sozinho até fechar.
+function abrirAviso(el, a, card) {
+  if (!a || !card) return false;
+  const cortado = [...card.querySelectorAll(".av-t,.av-s")].some(t => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1);
+  if (!a.aberto && !cortado) return false;
+  a.aberto = !a.aberto;
+  card.classList.toggle("aberto", a.aberto);
+  if (a.aberto) pausarAviso(a);
+  else a.resta = Math.max(a.resta, 2000);   // fechou: ainda dá tempo de ver
+  contarAviso(el);
+  return true;
+}
+function pausarAviso(a) {
+  if (!a || !a._t) return;
+  clearTimeout(a._t); a._t = null; a.resta -= Date.now() - a.desde;
+}
+// A conta de cada passageiro: corre só com ele à vista (na pilha, entre os 3 de cima) e o lugar na frente da pessoa.
 function contarAviso(el) {
-  const a = el._atual;
-  if (!a) return;
-  if (!naFrente(el)) {
-    if (el._sumir) { clearTimeout(el._sumir); el._sumir = null; a.resta -= Date.now() - a.desde; }   // pausa
-    return;
+  if (!el || !el._fila) return;
+  const vis = avisosVisiveis(el), frente = vis.length > 0 && naFrente(el);
+  for (const a of el._fila) {
+    if (!frente || !vis.includes(a) || a.saindo) { pausarAviso(a); continue; }
+    a.chegouFora = a.chegouFora ?? false;
+    if (!a.visto) {
+      a.visto = true;
+      const c = cartaoDe(el, a);
+      if (a.chegouFora && c) { c.classList.remove("destaque"); void c.offsetWidth; c.classList.add("destaque"); }
+    }
+    if (!a.fica && !a.aberto && !a._t) { a.desde = Date.now(); a._t = setTimeout(() => sumirAviso(el, false, a), Math.max(300, a.resta)); }
   }
-  if (!a.visto) {
-    a.visto = true;
-    if (a.chegouFora) { el.classList.remove("destaque"); void el.offsetWidth; el.classList.add("destaque"); }
-  }
-  if (!a.fica && !el._sumir) { a.desde = Date.now(); el._sumir = setTimeout(() => sumirAviso(el), Math.max(300, a.resta)); }
+  // o que apareceu com a pessoa fora (app atrás, sem foco, a tela dele fechada) entra com destaque quando ela vê
+  if (!frente) for (const a of vis) if (!a.visto && a.chegouFora === undefined) a.chegouFora = true;
 }
 function contarAvisos() { for (const el of lugaresDeAviso) contarAviso(el); }
 document.addEventListener("visibilitychange", contarAvisos);
 addEventListener("focus", contarAvisos);
 addEventListener("blur", contarAvisos);
 
-function sumirAviso(el, soPassageiro = false) {
+// ---- O lugar da pilha do #appAviso (09/12, a 2ª leitura do cético) -----------------------------------------------------
+// Embaixo, a pilha de 3 cobria o Foco no Início sem rolar (a 390x844 o Foco vai de 354 a 789 e a pilha de 624 a 774) e os
+// botões da folha do Para você. A regra: ela fica EMBAIXO, acima das abas (o lugar do aviso do Pro). Se ali cobrir o Foco
+// à vista, o cabeçalho (14/12) ou um botão da folha ou da tela aberta, ela tenta, nesta ordem: logo acima do pé fixo da
+// tela (o «Conferir e enviar» das Decisões, que não rola); no ALTO, abaixo da área segura; logo abaixo da barra fixa de
+// cima (o ‹ e o ↻); e os mesmos quatro com a pilha recolhida em 1 cartão e o "+N"; e, se ainda cobre algo, os mesmos logo
+// abaixo do cabeçalho (o lugarComCabecalho). Vale o primeiro que não cobre nada; se todos cobrem, o que
+// cobre menos (o peso × a altura coberta: o que não rola, a barra e o pé, pesa 10; o que rola com o conteúdo, 1; o Foco,
+// 10). Os de trás, na pilha recolhida, não contam o tempo (nenhum some sem ter sido visto).
+// lugarDaPilha é a conta pura. T e B: o alto e o pé do lugar de sempre (px da janela); vh: a altura da janela; cheia e
+// rec: as alturas da pilha inteira e da recolhida; obst: [{top, bottom, peso, fixo}], já filtrados pela largura da pilha
+// (fixo: a barra e o pé, que não rolam). Devolve {alto, rec, y, custo}: y é o pé (embaixo) ou o alto (no alto) da pilha.
+function lugarDaPilha({T, B, vh = 0, cheia, rec, obst}) {
+  const folga = 4, meio = vh ? vh / 2 : (T + B) / 2;   // folga: nem encostar (o cartão de cima encostava no «⚡ Rodar»)
+  const B2 = Math.min(B, ...obst.filter(o => o.fixo && (o.top + o.bottom) / 2 > meio).map(o => o.top - 6));
+  const T2 = Math.max(T, ...obst.filter(o => o.fixo && (o.top + o.bottom) / 2 <= meio).map(o => o.bottom + 6));
+  const ancoras = [[false, B], ...(B2 < B ? [[false, B2]] : []), [true, T], ...(T2 > T ? [[true, T2]] : [])];
+  let melhor = null;
+  for (const [recolhida, h] of [[false, cheia], [true, rec]]) for (const [alto, y] of ancoras) {
+    const c = {alto, rec: recolhida, y, h};
+    const y0 = (alto ? y : y - h) - folga, y1 = (alto ? y + h : y) + folga;
+    c.custo = obst.reduce((s, o) => s + o.peso * Math.max(0, Math.min(y1, o.bottom) - Math.max(y0, o.top)), 0);
+    if (!c.custo) return c;
+    if (!melhor || c.custo < melhor.custo) melhor = c;
+  }
+  return melhor;
+}
+// (14/12, o cético: no Início sem rolar, a pilha que subia para o alto cobria o título «Orquestradora», o selo do PC e
+// encostava no ⚙, e o erro com «Tentar de novo» fica até o ✕) O cabeçalho entra nos obstáculos (o obstaculosDaPilha o
+// marca com cab: peso 10, como o Foco, mesmo rolando com a página) e, se o lugar da conta ainda cobre algo, a pilha tenta
+// logo abaixo dele, com a MESMA conta: a medida do Konoha (web/avisos.js, a tentativa logo acima da caixa), sem mudar o
+// lugarDaPilha, que é igual nos dois. Vence a tentativa só se cobre menos. A folga é a de 4 px da conta: o padding de
+// baixo do cabeçalho já dá o respiro (com 8, o cartão encostava no bloco Esperando você).
+function lugarComCabecalho({T, B, vh = 0, cheia, rec, obst}) {
+  let c = lugarDaPilha({T, B, vh, cheia, rec, obst});
+  const cab = obst.find(o => o.cab);
+  if (c.custo && cab) {
+    const T2 = cab.bottom + 4;
+    if (T2 > T && T2 + rec < B) {
+      const c2 = lugarDaPilha({T: T2, B, vh, cheia, rec, obst});
+      if (c2.custo < c.custo) c = c2;
+    }
+  }
+  return c;
+}
+// A camada aberta por cima da página (folha, tela cheia, Estoque…): o primeiro ancestral fixo do que está no meio da tela.
+// Sem ela, é a página (o Início e as abas).
+function telaPorCima() {
+  for (let e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); e && e !== document.body && e !== document.documentElement; e = e.parentElement)
+    if (getComputedStyle(e).position === "fixed") return e;
+  return null;
+}
+// O que a pilha não cobre: na camada aberta, os botões dela que estão à vista e por cima (o elementFromPoint no meio de
+// cada um), com o que não rola (sticky, fixo ou fora de qualquer rolagem) marcado como fixo; na página, o Foco à vista e
+// (14/12) o cabeçalho (o título, o selo do PC e o ⚙), a mesma lista do Konoha.
+function obstaculosDaPilha(el) {
+  const vh = innerHeight, p = el.getBoundingClientRect();
+  const cruza = r => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh && r.right > p.left && r.left < p.right;
+  const naoRola = (b, raiz) => {
+    for (let e = b; e && e !== raiz; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.position === "sticky" || s.position === "fixed") return true;
+      if (e !== b && (s.overflowY === "auto" || s.overflowY === "scroll")) return false;
+    }
+    return true;
+  };
+  el.classList.add("medindo");   // os cartões não pegam o elementFromPoint enquanto mede (sem pintar: tudo no mesmo passo)
+  try {
+    const raiz = telaPorCima(), out = [];
+    if (!raiz) {
+      const caixa = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null;
+      const r = caixa(document.getElementById("p-foco")), h = caixa(document.querySelector("body > header"));
+      if (r && cruza(r)) out.push({top: r.top, bottom: r.bottom, peso: 10, fixo: false});
+      if (h && cruza(h)) out.push({top: h.top, bottom: h.bottom, peso: 10, fixo: false, cab: true});
+      return out;
+    }
+    for (const b of raiz.querySelectorAll("button,a[href],input,select,textarea,[role=button],[data-rd-rodei]")) {
+      const r = b.getBoundingClientRect();
+      if (!cruza(r)) continue;
+      const h = document.elementFromPoint(Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1), Math.min(Math.max((r.top + r.bottom) / 2, 0), vh - 1));
+      if (!h || !(h === b || b.contains(h))) continue;   // atrás de outra camada
+      const fixo = naoRola(b, raiz);
+      out.push({top: r.top, bottom: r.bottom, peso: fixo ? 10 : 1, fixo});
+    }
+    return out;
+  } finally { el.classList.remove("medindo"); }
+}
+// Põe a pilha no lugar: a classe .no-alto (no alto) e .recolhida, e o --av-pe ou o --av-alto quando ela fica acima do pé
+// ou abaixo da barra da tela. Devolve true quando ela recolheu ou abriu (aí o "+N" e os de trás mudam e a pilha é desenhada
+// de novo). Só o #appAviso (o do chat fica no topo da conversa) e só com o navegador de verdade.
+function posicionarPilha(el) {
+  if (!el || el.id !== "appAviso" || typeof el.getBoundingClientRect !== "function" || typeof document.elementFromPoint !== "function") return false;
+  const antes = !!el._recolhida, m = document.getElementById("avMedida");
+  if (!m || el.classList.contains("hidden")) {
+    el.classList.remove("no-alto", "recolhida"); el.style.removeProperty("--av-pe"); el.style.removeProperty("--av-alto");
+    el._recolhida = false;
+    return antes;
+  }
+  const filhos = [...el.children], cartoes = filhos.filter(c => c.classList.contains("aviso"));
+  const and = filhos.find(c => c.classList.contains("aviso-and")), mais = filhos.find(c => c.classList.contains("aviso-mais"));
+  const total = el._andamento ? 0 : (el._fila || []).filter(daTela).length, g = 6, hMais = mais ? mais.offsetHeight : 18;
+  const soma = hs => hs.reduce((s, h) => s + h, 0) + g * Math.max(0, hs.length - 1);
+  const base = and ? [and.offsetHeight] : [], hs = cartoes.map(c => c.offsetHeight);   // (offsetHeight: sem o deslize da entrada)
+  const cheia = soma([...(total > hs.length ? [hMais] : []), ...base, ...hs]);
+  const rec = soma([...(total > Math.min(1, hs.length) ? [hMais] : []), ...base, ...hs.slice(0, 1)]);
+  const r = m.getBoundingClientRect();
+  const c = lugarComCabecalho({T: r.top, B: r.bottom, vh: innerHeight, cheia, rec, obst: obstaculosDaPilha(el)});
+  el.classList.toggle("no-alto", c.alto);
+  el.classList.toggle("recolhida", c.rec);
+  if (!c.alto && c.y < r.bottom - 0.5) el.style.setProperty("--av-pe", `${Math.round(innerHeight - c.y)}px`); else el.style.removeProperty("--av-pe");
+  if (c.alto && c.y > r.top + 0.5) el.style.setProperty("--av-alto", `${Math.round(c.y)}px`); else el.style.removeProperty("--av-alto");
+  el._recolhida = c.rec;
+  return el._recolhida !== antes;
+}
+// O lugar muda com a página: a rolagem (o Foco sobe e desce), o tamanho, a folha ou a tela que abre e fecha (a classe do
+// body) e o toque (a folha redesenhada). Uma vez por quadro e só com a pilha à vista.
+let posPilhaQuadro = 0;
+function pedirLugarDaPilha() {
+  if (posPilhaQuadro || typeof requestAnimationFrame !== "function") return;
+  posPilhaQuadro = requestAnimationFrame(() => {
+    posPilhaQuadro = 0;
+    const el = document.getElementById("appAviso");
+    if (!el || el.classList.contains("hidden") || !lugaresDeAviso.has(el)) return;
+    if (posicionarPilha(el)) { desenharPilha(el); contarAviso(el); }
+  });
+}
+addEventListener("scroll", pedirLugarDaPilha, {capture: true, passive: true});
+addEventListener("resize", pedirLugarDaPilha);
+document.addEventListener("click", pedirLugarDaPilha, true);
+if (typeof MutationObserver === "function" && document.body) new MutationObserver(pedirLugarDaPilha).observe(document.body, {attributes: true, attributeFilter: ["class"]});
+
+// Some com a animação curta. alvo: o aviso (na pilha pode ser qualquer um dos 3); sem ele, o da frente.
+function sumirAviso(el, soPassageiro = false, alvo = null) {
   el = lugar(el);
-  if (!el || !el._atual || (soPassageiro && el._atual.fica)) return;
-  clearTimeout(el._sumir); el._sumir = null;
-  const a = el._atual;
-  el.classList.add("saindo");
-  setTimeout(() => { if (el._atual === a) { el.classList.remove("saindo", "destaque"); proximoAviso(el); } }, 260);
+  if (!el) return;
+  const a = alvo || el._atual;
+  if (!a || a.saindo || !(el._fila || []).includes(a) || (soPassageiro && a.fica)) return;
+  pausarAviso(a);
+  if (!avisosVisiveis(el).includes(a)) { el._fila = el._fila.filter(x => x !== a); return mostrarAvisos(el); }   // atrás: sai sem animação
+  a.saindo = true;
+  const c = cartaoDe(el, a);
+  if (c) c.classList.add("saindo");
+  setTimeout(() => {
+    if (!el._fila.includes(a)) return;
+    el._fila = el._fila.filter(x => x !== a);
+    if (!ehPilha(el)) el.classList.remove("saindo", "destaque");
+    mostrarAvisos(el);
+  }, 260);
 }
 // 07/12 (a conferência dos prints, telas 12 e 13): o aviso que perdeu a razão (o "responda no PC" do @ depois de marcar
 // outra sessão ou de mandar) sai na hora, sem a conta nem a animação; o mesmo texto na fila também sai. Os outros ficam.
 function tirarAviso(el, msg) {
   el = lugar(el);
-  if (!el || !msg) return;
-  el._fila = (el._fila || []).filter(a => a.msg !== msg);
-  if (el._atual && el._atual.msg === msg) { clearTimeout(el._sumir); el._sumir = null; el.classList.remove("saindo", "destaque"); el._atual = null; proximoAviso(el); }
+  if (!el || !msg || !el._fila) return;
+  const sai = el._fila.filter(a => a.msg === msg);
+  if (!sai.length) return;
+  for (const a of sai) pausarAviso(a);
+  el._fila = el._fila.filter(a => a.msg !== msg);
+  if (!ehPilha(el)) el.classList.remove("saindo", "destaque");
+  mostrarAvisos(el);
 }
-// Trocou de conversa: o aviso do chat que é de outra sessão volta para a fila (espera a sessão dele).
+// Os avisos do lugar (para quem precisa achar um: o Desfazer do Para você).
+function avisosDe(el) { el = lugar(el); return el && el._fila ? el._fila.filter(a => !a.saindo) : []; }
+// Trocou de conversa: o aviso do chat que é de outra sessão sai da vista e espera a sessão dele (com a conta pausada).
 function avisosDaTela() {
-  for (const el of lugaresDeAviso) {
-    if (el._atual && !daTela(el._atual)) { el._fila.unshift(el._atual); mostrarAviso(el, null); }
-    if (!el._atual && !el._andamento) proximoAviso(el);
-    else contarAviso(el);
-  }
+  for (const el of lugaresDeAviso) mostrarAvisos(el);
 }
 document.addEventListener("click", e => {
-  const el = e.target.closest(".aviso");
-  if (!el || !el._atual) return;
-  const acao = e.target.closest('[data-aviso="acao"]') && el._atual.acao;
-  if (acao || e.target.closest('[data-aviso="fechar"]') || !el._atual.fica) sumirAviso(el);   // o com ação só fecha no ✕
+  const card = e.target.closest(".aviso");
+  if (!card) return;
+  const el = lugaresDeAviso.has(card) ? card : card.parentElement;
+  if (!el || !lugaresDeAviso.has(el)) return;
+  const a = el === card ? el._atual : (el._fila || []).find(x => x._card === card);
+  if (!a || a.saindo) return;
+  const acao = e.target.closest('[data-aviso="acao"]') && a.acao;
+  const fechar = e.target.closest('[data-aviso="fechar"]');
+  if (!acao && !fechar && e.target.closest(".av-txt") && abrirAviso(el, a, card)) return;   // 08/12: o texto cortado abre no toque
+  if (acao || fechar || !a.fica) sumirAviso(el, false, a);   // o com ação só fecha no ✕
   if (acao) acao();
 });
-// O andamento ocupa o lugar enquanto dura (o aviso que estava na frente e já foi visto sai; o não visto espera).
+// O andamento ocupa o lugar enquanto dura (o passageiro à vista que já foi visto sai; o não visto e o que fica esperam).
 function andamento(el, texto, spin = false) {
   el = lugar(el);
   if (!el) return;
-  if (!lugaresDeAviso.has(el)) { lugaresDeAviso.add(el); naArea.observe(el); el._fila = []; }
-  const a = el._atual;
-  if (a && !(a.visto && !a.fica)) { if (el._sumir) a.resta -= Date.now() - a.desde; el._fila.unshift(a); }
+  registrarLugar(el);
+  if (texto) for (const a of avisosVisiveis(el)) if (a.visto && !a.fica) { pausarAviso(a); el._fila = el._fila.filter(x => x !== a); }
   el._andamento = texto ? {texto, spin} : null;
-  el._atual = null;
-  if (texto) mostrarAviso(el, null); else proximoAviso(el);
+  if (!ehPilha(el)) el.classList.remove("saindo", "destaque");
+  mostrarAvisos(el);
 }
 const chatAviso = () => ({sessao: aberta ? aberta.id : null});
 // 04/12: o aviso do chat que os módulos da conversa em grupo usam (grupo.js, arroba.js, links.js, lapis.js); uma vez só
@@ -5201,6 +5585,7 @@ function infoMic(alvo, msg) { andamento("micinfo-" + alvo, msg); }   // andament
 async function alternarMic(botao) {
   const alvo = botao.dataset.alvo;
   if (gravando) { if (gravando.alvo === alvo) gravando.rec.stop(); return; }
+  if (alvo === "texto" && micBarrado(sessaoAberta())) return erroMic(alvo, ChatReserva.MIC_PESSOAL);   // chat_reserva 11/12: nunca grava na conversa pessoal
   if (!pcAtivo()) return erroMic(alvo, "Nenhum PC ligado agora para transcrever.");
   if (!navigator.mediaDevices || !window.MediaRecorder) return erroMic(alvo, "Este navegador não grava áudio. Use o microfone do teclado.");
   let stream;
@@ -5342,6 +5727,14 @@ const dentro = el => !!(document.activeElement && el.contains(document.activeEle
 const escrevendoEm = el => dentro(el) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 const horaDe = t => t ? new Date(t * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}) : "";
 
+// chat_reserva 11/12: no chat reserva e na sessão pessoal o texto vai como está, sem o ✨ Melhorar (que passa pela IA do
+// chat_reserva: Seaninho no IA Hub da Seazone: o texto pessoal não pode ir, e o chat reserva existe para quando algo está fora)
+const semIa = s => !!(s && ((window.ChatReserva && ChatReserva.ladoDe(s)) || s.pessoal === true || (window.Lista && Lista.grupoDe(s.cwd) === "Pessoais")));
+// chat_reserva: o modelo da conversa não aceita imagem (o Nemotron; o "sem imagem" da lista): a frase do porquê, ou ""
+const imagemBarrada = s => { const cr = window.ChatReserva && s ? ChatReserva.info(s) : null; return cr && !cr.imagem ? (cr.lado === "nemotron" ? "O Nemotron não lê imagem: mande em texto (ou use o chat do IA Hub)." : "O modelo escolhido não lê imagem: troque o modelo ou mande em texto.") : ""; };
+const micBarrado = s => { const cr = window.ChatReserva && s ? ChatReserva.info(s) : null; return !!(cr && cr.pessoal); };   // chat_reserva 11/12 (o cético): o 🎤 transcreve pelo IA Hub; na conversa pessoal do chat reserva (o Nemotron) ele some
+function micDoChat() { const m = document.querySelector('#dCompor .mic'), t = $("texto"); if (m && t) m.classList.toggle("hidden", (!!(t.value.trim() || anexos.length) && !gravando) || micBarrado(sessaoAberta())); }
+
 function sessaoAberta() {
   if (!aberta) return null;
   const s = todasSessoes().find(x => x.id === aberta.id && x.pc === aberta.pc);
@@ -5356,9 +5749,13 @@ function abrir(pc, id) {
   if (pvFolha) fecharPvFolha();   // pro-105: a folha do Para você não fica por cima da conversa
   frVolta = null;   // 0.9.0.4: a conversa aberta por outro caminho não volta para a frente
   if (frAberta) fecharFrente();
+  const mesma = !!(aberta && aberta.pc === pc && aberta.id === id);   // caixa 12/12 (a rodada 2 do cético): o toque no aviso da conversa aberta
   aberta = {pc, id};
   assinaturaChat = ""; ultimaMsg = ""; novas = 0;   // 0.8.9: os balões que não saíram ficam (antes, sumiam ao sair do chat)
   limparAnexos(); menuAnexo(false); naoCitar(); fecharMenuBalao();
+  // caixa 12/12 (o cético): a ação de texto da outra conversa não vai à caixa desta. (a rodada 2) Na MESMA conversa (o push
+  // do Hokage tocado enquanto a correção espera ou o antes × depois está na tela), a ação fica: antes ela sumia em silêncio
+  if (window.CaixaTexto && !mesma) CaixaTexto.sair();
   avisosDaTela();
   $("texto").value = store.get("seaninho.rascunho." + id);
   $("detalhe").classList.remove("hidden");
@@ -5371,6 +5768,7 @@ function fechar() {
   setTimeout(avisosDaTela, 0);
   if (gravando && gravando.alvo === "texto") gravando.rec.stop();
   aberta = null; menuAnexo(false);
+  if (window.CaixaTexto) CaixaTexto.sair();   // caixa 12/12: a folha, a espera (cancelada no banco) e a tira do Desfazer
   $("detalhe").classList.add("hidden");
   if (fotoEsperando.length) { const f = fotoEsperando; fotoEsperando = []; f.forEach(r => r()); }   // 07/12: as fotos da galeria que esperavam
   document.body.style.overflow = "";
@@ -5394,7 +5792,9 @@ function desenharDetalhe(paraOFim = false) {
   if (locais.length !== antes) guardarFila();
   const base = s || vistas[aberta.id] || {id: aberta.id, pc: aberta.pc, conversa: []};
   // 07/12 (o cético do pedido, F1): a central diz "Hokage", não o título automático do Claude Code ("Continuar aquí")
-  $("dTitulo").textContent = (silencioDe(aberta.pc, aberta.id) ? "🔕 " : "") + ((s && nomeDeCentral(s)) || base.titulo || (ped.find(p => p.titulo) || {}).titulo || "Sessão");
+  const cr = window.ChatReserva ? ChatReserva.pintar(s) : null;   // chat_reserva 11/12: a faixa (o lado, o modelo, o Hub, a causa); null fora dele
+  micDoChat();   // chat_reserva 11/12 (o cético): o 🎤 some na conversa pessoal do chat reserva (e volta nas outras)
+  $("dTitulo").textContent = (silencioDe(aberta.pc, aberta.id) ? "🔕 " : "") + ((cr && cr.titulo) || (s && nomeDeCentral(s)) || base.titulo || (ped.find(p => p.titulo) || {}).titulo || "Sessão");
   const varios = pcsDeVerdade().length > 1;
   // 07/12: o #dChip só é reescrito quando muda (o por(), nos dois ramos, para o _html guardado nunca ficar velho): reescrito a
   // cada volta (~4 s), o Hokage em repouso recomeçava a respiração e o pisca (aos 6 s) nunca chegava
@@ -5435,6 +5835,7 @@ function desenharDetalhe(paraOFim = false) {
   else if (!s.entregavel) motivo = Chat.motivoSemEntrega(s, (pcs[s.pc] || {}).versao, {agentePermissao: AGENTE_PERMISSAO});
   const rascunho = ped.find(p => p.estado === "pronto" && (p.tipo || "claude") === "claude");
   if (!escrevendoEm($("dRascunho"))) $("dRascunho").innerHTML = rascunho ? desenharRascunho(rascunho) : "";
+  const comporVisto = !$("dCompor").classList.contains("hidden");   // melhorias 12/12 (o cético): a caixa estava à vista?
   $("dCompor").classList.toggle("hidden", !!motivo || !!rascunho || ((!!enquete || respondePerm) && !naFila));
   const fila = naFila ? " Pode escrever: a mensagem entra na fila e vai depois da resposta." : "";
   const info = enquete ? "Responda a enquete acima. Se nenhuma opção servir, use “Outra resposta”." + fila
@@ -5444,8 +5845,17 @@ function desenharDetalhe(paraOFim = false) {
     $("dBloqueio").insertAdjacentHTML("beforeend", ` <button class="bloq-acao" data-recusar="${esc(s.enquete.id)}">✕ Não quero responder</button>`);
   $("dBloqueio").className = "status" + (info ? "" : " hidden");
   desenharSugestoes(s);
-  $("dClipe").classList.toggle("hidden", !(s && agenteNovo(s.pc)));
-  if ($("dClipe").classList.contains("hidden") || $("dCompor").classList.contains("hidden")) menuAnexo(false);
+  // caixa 12/12: o anexo só com o agente novo (antes, o 📎 sumia; agora o «+» fica, sem as linhas do anexo); chat_reserva 11/12:
+  // nem no modelo que não lê imagem (antes, o 📎 sumia; agora só as linhas do anexo saem, com a nota)
+  anexoPode = !!(s && agenteNovo(s.pc)) && !(cr && !cr.imagem);
+  // melhorias 12/12 (o cético): a caixa cheia ocupa o lugar da conversa; com a caixa escondida (a enquete, a permissão, o
+  // rascunho, o PC sem entrega), ela fecha e a conversa volta (o texto fica). A caixa que volta (a enquete respondida) se
+  // mede de novo: escondida, ela não tem altura
+  if ($("dCompor").classList.contains("hidden")) { menuAnexo(false); if (window.CaixaTexto) { CaixaTexto.fecharTx(false); CaixaTexto.cheia(false); } }
+  else {
+    if (!comporVisto) ajustarCaixa();
+    if (window.CaixaTexto && !$("dMenuAnexo").classList.contains("hidden")) CaixaTexto.pintarMais();
+  }
   desenharMensagens(base, paraOFim);
   desenharAldeiaDoChat();   // 02/12: o fundo de aldeia, o 🍃 e o Lote na conversa do Hokage
   // 07/12: o cartão "Chegou ao limite" (limite.js) acima da caixa, só quando dá para escrever na sessão (motivo vazio)
@@ -5463,7 +5873,8 @@ function desenharSugestoes(s) {
   $("melhorar").title = melhorar ? "O Seaninho melhora o texto e mostra antes de mandar" : "Vai exatamente como você escreveu";
   // 07/12: com o Lote ligado o ✨ some (o lote vai sempre direto: o botão aceso prometeria uma reescrita que não acontece)
   const dl = $("dLote");
-  $("melhorar").classList.toggle("hidden", !!dl && dl.getAttribute("aria-pressed") === "true");
+  $("melhorar").classList.toggle("hidden", (!!dl && dl.getAttribute("aria-checked") === "true") || semIa(s));   // chat_reserva 11/12: nem no chat reserva nem na pessoal
+  if (window.CaixaTexto) CaixaTexto.pintarChip();   // melhorias 12/12: o chip «✓ Corrigir» volta à fileira refeita (e segue o PC de agora)
 }
 
 function desenharRascunho(p) {
@@ -5482,6 +5893,7 @@ let msgsNoFim = true;   // 07/12: a leitura está no fim (a rolagem e o desenho 
 function desenharMensagens(s, paraOFim = false, forcar = false) {
   const caixa = $("dMsgs");
   if (escrevendoEm(caixa) && !forcar) return;   // escrevendo a "Outra resposta" da enquete: não refaz por baixo
+  if (window.Manda && Manda.editando() && !forcar) return;   // manda 14/12: com o foco no motivo do «Não manda» (o campo ou os botões dele)
   // 0.8.9: com o dedo num balão (arrastar para responder, toque longo) ou um menu aberto, espera a próxima volta
   if (!forcar && !paraOFim && (gestoBalao || !$("dMenuBalao").classList.contains("hidden") || !$("tabMenu").classList.contains("hidden")
       || (window.Reacoes && Reacoes.aberto()))) return;   // 12/11: a fileira solta, a grade do "+" ou a hora do chip abertas
@@ -5495,6 +5907,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   // fixar
   if (window.FixadasMsg) FixadasMsg.pintar(s, window.Arroba ? Arroba.paraReacoes(linhas) : linhas);   // 07/12: as fixadas da central, os selos e a faixa (sem as respostas do @, como as reações)
   // /fixar
+  if (window.Manda) Manda.preparar(s, linhas);   // manda 14/12: as respostas da conversa e os pedidos de «Manda?» (só na central); o par já na tela se repinta
   const viva = sessaoAberta();
   if (viva && viva.id === s.id && viva.permissao && !viva.enquete)   // o pedido de permissão que espera: no fim
     linhas.push({tipo: "msg", id: "perm:" + viva.permissao.id, de: "claude", texto: "", t: viva.permissao.t || 0, permissao: viva.permissao});
@@ -5530,6 +5943,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   }
   caixa.innerHTML = html;
   if (window.Links) Links.enfeitarDom(caixa); if (window.Lapis) Lapis.enfeitarDom(caixa);   // 04/12: links como botão e o lápis nas fotos
+  if (window.Manda) Manda.enfeitarDom(caixa);   // manda 14/12: «Manda / Não manda» embaixo do balão do Hokage que pede
   assinaturaChat = html;
   for (const [k, [x, y]] of Object.entries(rolos)) {
     const [id, i] = [k.slice(0, k.lastIndexOf("#")), Number(k.slice(k.lastIndexOf("#") + 1))];
@@ -5650,7 +6064,8 @@ async function buscarAlta(f) {
 function desenharLinha(l, ant, s) {
   if (l.tipo === "dia") return `<div class="dia"><span>${esc(l.rotulo)}</span></div>`;
   if (l.de === "aviso") {
-    const t = l.ferramentas ? `🔧 ${l.ferramentas.map(esc).join(" · ")}${l.n > 1 ? ` <b>${l.n}</b>` : ""}` : esc(l.texto);
+    const causa = window.ChatReserva ? ChatReserva.textoAviso(l, s) : null;   // chat_reserva 11/12: o erro do porteiro em palavras
+    const t = l.ferramentas ? `🔧 ${l.ferramentas.map(esc).join(" · ")}${l.n > 1 ? ` <b>${l.n}</b>` : ""}` : esc(causa || l.texto);
     return `<div class="aviso" data-id="${esc(l.id)}"><span>${t}</span></div>`;
   }
   if (l.de === "sessao")
@@ -5718,7 +6133,7 @@ function desenharLinha(l, ant, s) {
     ? `<button class="erro-linha ${l.sinal}${erroAb ? " aberta" : ""}${erroLongo ? " longa" : ""}" data-erro="${esc(l.id)}" aria-expanded="${erroAb}" title="${esc(erroTx)}"><span class="erro-txt">${esc(erroTx)}</span>${erroLongo ? `<i class="erro-mais" aria-hidden="true">ler tudo</i>` : ""}</button>${acoesDaMsg(l)}`
     : eu && l.fila ? acoesDaMsg(l) : "";
   return `<div class="linha-msg ${eu ? "eu" : "ele"}${seguida ? " seguida" : ""}" data-id="${esc(l.id)}">${icone}`
-    + `<div class="bolha${l.enquete ? " enq" : ""}${!eu && !l.texto && !l.enquete ? " so-foto" : ""}">${corpo}<span class="hora">${selo}${horaDe(l.t)}${sinal}</span></div>${erro}</div>`;
+    + `<div class="bolha${l.enquete ? " enq" : ""}${!eu && !l.texto && !l.enquete ? " so-foto" : ""}">${corpo}<span class="hora">${selo}${horaDe(l.t)}${window.ChatReserva ? ChatReserva.pe(l, s) : ""}${sinal}</span></div>${erro}</div>`;   // chat_reserva 11/12: «hora · modelo» no chat reserva
 }
 
 // ---- Enquete (a pergunta com opções do Claude) ------------------------------------------------------------
@@ -6015,6 +6430,7 @@ async function mandar() {
   let texto = $("texto").value.trim();
   if ((!texto && !anexos.length) || !aberta) return;
   if (envioBloqueado) return avisar("dAviso", envioBloqueado, {erro: true, sessao: aberta.id});
+  if (anexos.length && imagemBarrada(sessaoAberta())) return avisar("dAviso", imagemBarrada(sessaoAberta()), {erro: true, sessao: aberta.id});   // chat_reserva 11/12
   // 02/12: com o Lote ligado na conversa do Hokage, o texto vira UMA mensagem no formato do Konoha (um pedido por linha)
   const eraLote = loteLigado && ehCentral(sessaoAberta());
   // 04/12: o @ (arroba.js): na conversa do Hokage, com sessões marcadas, a marca do Konoha vai no fim do texto ao Hokage e
@@ -6039,9 +6455,10 @@ async function mandar() {
   // voltou à caixa pelo "✎ Editar" (a chave já desligou, mas o texto ainda tem o cabeçalho). Só imagens, sem texto: nada
   // é montado e vale o Melhorar de sempre. (O texto editado pode vir com a citação na frente: o cabeçalho se procura sem ela.)
   const loteEditado = !!(texto && window.Batelada && Batelada.ehLote(Chat.separarCitacao(texto).texto));
-  const direto = (eraLote && !!texto) || loteEditado || !melhorar || !!(ar && ar.envios.length);   // 04/12: com @, sem o ✨ (a IA reescreveria a marca)
+  const direto = (eraLote && !!texto) || loteEditado || !melhorar || !!(ar && ar.envios.length) || semIa(sessaoAberta());   // 04/12: com @, sem o ✨ (a IA reescreveria a marca); chat_reserva 11/12: nem no chat reserva e na pessoal
   if (window.Historico && ehCentral(sessaoAberta())) Historico.guardar($("texto").value);   // historico: o cru da caixa (sem citação, anexo, marca do @ nem lote montado) vai às últimas
   $("texto").value = ""; store.set("seaninho.rascunho." + aberta.id, "");
+  if (window.CaixaTexto) CaixaTexto.mandou(texto);   // caixa 12/12 (o do PC): a caixa saiu, o cartão e a espera de antes caem
   if (eraLote) { loteLigado = false; desenharLote(); }   // depois de mandar, a chave desliga (como no Konoha)
   limparAnexos(); naoCitar(); ajustarCaixa();
   const corpo = Chat.comCitacao(cita, texto || (ims.length > 1 ? "Seguem as imagens." : "Segue a imagem."));
@@ -6054,7 +6471,7 @@ async function mandar() {
 // no balão; a que falhar avisa qual e o toque continua dali, sem subir de novo as que já foram. Com todas no banco,
 // vai a mensagem (mime "imagens/<grupo>/<n>"): o agente espera as n guardadas e entrega um [imagem: …] por imagem.
 // `direto` (07/12): o mandar() decide (o lote vai sempre direto); os outros chamadores ficam no ✨ Melhorar de sempre
-function enviarVarias(corpo, ims, pv = null, direto = !melhorar) {
+function enviarVarias(corpo, ims, pv = null, direto = !melhorar || semIa(sessaoAberta())) {   // chat_reserva 11/12: o semIa
   const s = sessaoAberta(), n = ims.length;
   const grupo = (crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))]
     .map(b => b.toString(16).padStart(2, "0")).join("")).toLowerCase();
@@ -6096,7 +6513,7 @@ async function subirVarias(local, ims, args) {
   await enviarLocal(local, args);   // a mensagem: ✓ quando o banco aceita, ✓✓ quando entra na sessão
 }
 
-function enviarMensagem(corpo, im, pv = null, direto = !melhorar) {
+function enviarMensagem(corpo, im, pv = null, direto = !melhorar || semIa(sessaoAberta())) {   // chat_reserva 11/12: o semIa
   const s = sessaoAberta();
   if (!im && reusoEditar && reusoEditar.mime) {   // a editada leva as imagens do envio que não saiu
     const r = reusoEditar;
@@ -6110,6 +6527,19 @@ function enviarMensagem(corpo, im, pv = null, direto = !melhorar) {
   return enviarLocal(local, {pc: aberta.pc, sessao: aberta.id, titulo: s ? s.titulo : "", texto: corpo, direto,
                              ...(im ? {audio: im.b64, mime: im.mime} : {})});
 }
+// manda 14/12: o toque no «Manda / Não manda» (manda.js) sai pela resposta citada de sempre, o enviarLocal, direto (sem o
+// manda: ✨ Melhorar, que reescreveria a citação), na central em que ele tocou. O que o banco recusou sai do chat e o par volta.
+async function mandarManda(corpo, s) {   // manda
+  if (!s || !s.pc || !ehCentral(s)) return {ok: false, msg: "a conversa do Hokage não está aberta"};   // manda
+  const local = {id: idLocal(), sessao: s.id, de: "eu", texto: corpo, t: Math.floor(Date.now() / 1000), mini: "", grande: "", mime: ""};   // manda
+  await enviarLocal(local, {pc: s.pc, sessao: s.id, titulo: s.titulo || "", texto: corpo, direto: true});   // manda
+  if (local.sinal !== "erro") return {ok: true, fila: !!local.fila};   // manda: sem rede, ele sai sozinho quando ela voltar
+  locais = locais.filter(x => x !== local); guardarFila(); desenharDetalhe();   // manda
+  return {ok: false, msg: String(local.erro || "").replace(/^Não saiu do celular: /, "")};   // manda
+}   // manda
+// manda: por que não dá para mandar na conversa aberta (o PC desligado, a caixa escondida pela enquete ou pela prévia); "" = dá
+const semEnvioManda = s => !aberta || !s || s.id !== aberta.id || s.pc !== aberta.pc ? ""   // manda
+  : envioBloqueado.replace(/\s*Pode escrever:.*$/, "") || ($("dCompor").classList.contains("hidden") ? ($("dBloqueio").textContent || "a caixa desta conversa está fechada") : "");   // manda
 
 // A mensagem que não saiu nunca se perde (0.8.7, a de 15h27): o balão fica com o texto e as imagens e com os botões.
 // Com erro: Tentar de novo, Editar, Copiar e Apagar. Esperando (o PC tenta de novo sozinho quando a causa some):
@@ -6217,7 +6647,8 @@ async function reenviarPedido(l) {
 
 // Dá para mandar agora para a sessão aberta (a caixa de escrever e o 📎 estão na tela)?
 let envioBloqueado = "";   // 0.8.9: o PC desligado: a caixa fica, o enviar avisa
-const podeMandar = () => !!aberta && !envioBloqueado && !$("dCompor").classList.contains("hidden") && !$("dClipe").classList.contains("hidden");
+let anexoPode = false;   // caixa 12/12: o agente do PC desta conversa aceita foto e PDF (antes, o #dClipe visível dizia isso)
+const podeMandar = () => !!aberta && !envioBloqueado && !$("dCompor").classList.contains("hidden") && anexoPode;
 
 // ---- 0.8.8: as tabelas do Claude (markdown.js): cartões ou tabela, Copiar, tela cheia com pinça, deitada e tema claro ----
 // A escolha Cartões | Tabela vale para todas (fica no celular); sem escolha, o CSS decide: cartões no celular em pé
@@ -6285,7 +6716,7 @@ function tocarMarkdown(e) {
   return false;
 }
 
-let tcId = null, tcZoom = 1, tcAvisoT = 0;
+let tcId = null, tcZoom = 1;
 function abrirTabela(id, tab) {
   const d = Markdown.dados(id);
   if (!d) return;
@@ -6316,12 +6747,8 @@ function zoomTabela(z) {
   $("tcPalco").style.setProperty("--z", tcZoom);
   $("tcZoom").textContent = Math.round(tcZoom * 100) + "%";
 }
-function fecharTabela() { $("tabelaCheia").classList.add("hidden"); $("tabelaCheia").classList.remove("deitada"); tcId = null; }
-function avisoTabela(msg) {
-  const a = $("tcAviso");
-  a.textContent = msg; a.classList.add("ver");
-  clearTimeout(tcAvisoT); tcAvisoT = setTimeout(() => a.classList.remove("ver"), 1800);
-}
+function fecharTabela() { $("tabelaCheia").classList.add("hidden"); $("tabelaCheia").classList.remove("deitada"); tcId = null; avisar("tcAviso", ""); }
+function avisoTabela(msg) { avisar("tcAviso", msg, {ok: /^✓/.test(msg), erro: /^Não /.test(msg)}); }   // 08/12: o vidro, o ✕ e ~8 s
 $("tcFechar").addEventListener("click", fecharTabela);
 $("tcModo").addEventListener("click", () => { gravarPref(PREF_CHEIA, lerPref(PREF_CHEIA) === "cartoes" ? "tabela" : "cartoes"); desenharTabelaCheia(); });
 $("tcTema").addEventListener("click", () => {
@@ -6517,6 +6944,7 @@ async function mandarPdf(arquivo) {
   if (Lista.compararVersao((pcs[s.pc] || {}).versao, AGENTE_PDF) < 0)
     return erroMic("texto", `Para mandar PDF, o ${s.pc} precisa do Seaninho no celular ${AGENTE_PDF}.`);
   if (arquivo.size > 20 * 1048576) return erroMic("texto", `O PDF tem ${mb(arquivo.size)}: o limite é 20 MB.`);
+  if (window.ChatReserva && ChatReserva.ladoDe(s) === "nemotron") return erroMic("texto", "O Nemotron não lê PDF: mande em texto (ou use o chat do IA Hub).");   // chat_reserva 11/12
   const b64 = await new Promise((ok, falha) => {
     const r = new FileReader();
     r.onload = () => ok(String(r.result).split(",")[1] || "");
@@ -6526,9 +6954,10 @@ async function mandarPdf(arquivo) {
   if (!b64) return erroMic("texto", "Não consegui ler o PDF.");
   const corpo = $("texto").value.trim() || `Segue o PDF ${arquivo.name}.`;
   $("texto").value = ""; store.set("seaninho.rascunho." + s.id, ""); ajustarCaixa();
+  if (window.CaixaTexto) CaixaTexto.mandou(corpo);   // caixa 12/12 (o do PC): a caixa saiu com o PDF
   const local = {id: idLocal(), sessao: s.id, de: "eu", texto: corpo, t: Math.floor(Date.now() / 1000),
                  mini: "", grande: "", mime: "application/pdf", pdfNome: `${arquivo.name} · ${mb(arquivo.size)}`};
-  enviarLocal(local, {pc: s.pc, sessao: s.id, titulo: s.titulo || "", texto: corpo, direto: !melhorar, audio: b64, mime: "application/pdf"});
+  enviarLocal(local, {pc: s.pc, sessao: s.id, titulo: s.titulo || "", texto: corpo, direto: !melhorar || semIa(s), audio: b64, mime: "application/pdf"});   // chat_reserva 11/12: o semIa
 }
 
 // A galeria da conversa: todas as fotos do chat em tela cheia, com a fileira embaixo.
@@ -6556,6 +6985,7 @@ async function marcar(f) {
       let corpo = legenda.trim() || "Marquei na imagem o que precisa ajustar.";
       if (f.caminho) corpo += `\n(As marcações estão em cima de ${f.caminho})`;
       $("texto").value = ""; store.set("seaninho.rascunho." + sessao, "");
+      if (window.CaixaTexto) CaixaTexto.mandou(legenda);   // caixa 12/12 (o do PC): a legenda (a caixa) saiu com a marcação
       ajustarCaixa();
       enviarMensagem(corpo, im);   // o balão aparece já com 🕓; erro de rede vira ⚠ com "tentar de novo"
     },
@@ -6765,12 +7195,14 @@ function soltarAnexo(e) {
 const podeColar = () => !!(navigator.clipboard && navigator.clipboard.read);
 
 function menuAnexo(abrir) {
+  if (window.CaixaTexto) return CaixaTexto.mais(!!abrir);   // caixa 12/12: a folha de baixo do «+» (o fundo, o arrastar, o teclado)
   $("dMenuAnexo").classList.toggle("hidden", !abrir);
   $("dClipe").setAttribute("aria-expanded", String(!!abrir));
 }
 
+// caixa 12/12: o «+» abre sempre a folha (antes, sem como ler a área de transferência, o 📎 ia direto à galeria: agora a
+// folha tem também a Prévia, o Lote, o @ e as Ações do texto; o «Colar imagem» some sozinho quando não dá)
 function tocarClipe() {
-  if (!podeColar()) return $("dArquivo").click();   // sem como ler a área de transferência: direto à galeria
   menuAnexo($("dMenuAnexo").classList.contains("hidden"));
 }
 
@@ -6799,6 +7231,7 @@ function colarNaCaixa(e) {
   }
   const s = sessaoAberta();
   if (!(s && agenteNovo(s.pc))) return erroMic("texto", `Para mandar imagem, o PC precisa do Seaninho no celular ${AGENTE_CHAT}.`);
+  if (imagemBarrada(s)) return erroMic("texto", imagemBarrada(s));   // chat_reserva 11/12: colar imagem no modelo que não lê
   adicionarImagens(imgs);
 }
 
@@ -6813,8 +7246,9 @@ function ajustarCaixa() {
   conta.classList.toggle("hidden", n < 3500);
   conta.classList.toggle("passou", n > 4000);
   conta.textContent = n > 4000 ? `${n.toLocaleString("pt-BR")} / 4.000 letras: encurte para mandar` : `${n.toLocaleString("pt-BR")} / 4.000 letras`;
-  document.querySelector('#dCompor .mic').classList.toggle("hidden", tem && !gravando);
+  micDoChat();   // chat_reserva 11/12: vazia mostra o 🎤, menos na conversa pessoal do chat reserva
   caixaEnxuta(t);
+  if (window.CaixaTexto) CaixaTexto.pintarCaixa();   // melhorias 12/12: o chip «✓ Corrigir» pelo texto de agora
 }
 // 07/12 (a conferência final, tela 11: o Lote e o @ tomavam ~45% da caixa a 390 e a frase curta quebrava em 2 linhas): com
 // a lista do @ aberta, o Lote sai da caixa (os dois não andam juntos); e o @ sai quando a frase não cabe numa linha com ele
@@ -6824,7 +7258,7 @@ const medidor = document.createElement("canvas").getContext("2d");
 let peArroba = 48;   // o @ na caixa: 36 px + 8 de folga do Lote + 4 do texto (medido de verdade quando ele aparece)
 function caixaEnxuta(t) {
   const cx = t.closest(".caixa"), a = $("dArroba"), lista = $("dArrobaLista");
-  if (!cx) return;
+  if (!cx || !a || !cx.contains(a)) { if (cx) cx.classList.toggle("ar-listando", !!lista && !lista.classList.contains("hidden")); return; }   // caixa 12/12: o @ mora na folha do «+»
   cx.classList.toggle("ar-listando", !!lista && !lista.classList.contains("hidden"));
   const v = t.value, marcadas = window.Arroba ? Arroba.quantas() : 0;
   let enxuta = false;
@@ -7083,7 +7517,9 @@ function guardarUltimo() {
   try {
     const leves = Object.values(pcs).map(p => ({...p, sessoes: (p.sessoes || []).map(x => ({...x,
       conversa: Array.isArray(x.conversa) ? x.conversa.slice(-12) : x.conversa}))}));
-    localStorage.setItem("seaninho.ultimo", JSON.stringify({em: rede.em, pcs: leves, pedidos: pedidos.slice(0, 40)}));
+    // caixa 12/12 (o cético, achado 12): a linha de uma ação de texto (o texto da caixa e a versão da IA) não fica no aparelho
+    const guardaveis = window.CaixaTexto ? pedidos.filter(p => !CaixaTexto.ehPedidoDeTexto(p)) : pedidos;
+    localStorage.setItem("seaninho.ultimo", JSON.stringify({em: rede.em, pcs: leves, pedidos: guardaveis.slice(0, 40)}));
   } catch { try { localStorage.removeItem("seaninho.ultimo"); } catch {} }
 }
 function lerUltimo() {
@@ -8265,17 +8701,20 @@ function desenharAldeiaDoChat() {
 }
 function desenharLote() {
   const liga = loteLigado && !$("dLote").classList.contains("hidden");
-  $("dLote").setAttribute("aria-pressed", String(liga));
-  if ($("melhorar")) $("melhorar").classList.toggle("hidden", liga);   // 07/12: o lote vai sempre direto, sem o ✨ Melhorar
+  $("dLote").setAttribute("aria-checked", String(liga));   // caixa 12/12 (o cético, achado 13): o menuitemcheckbox só com o aria-checked
+  if ($("melhorar")) $("melhorar").classList.toggle("hidden", liga || semIa(sessaoAberta()));   // 07/12: o lote vai sempre direto, sem o ✨ Melhorar; chat_reserva 11/12: nem no chat reserva e na pessoal
   const pv = $("dLotePv");
   pv.classList.toggle("hidden", !liga);
   if (liga) pv.innerHTML = Batelada.htmlPrevia(Batelada.previa($("texto").value));
   $("texto").placeholder = liga ? "Um pedido por linha: cada linha vira uma sessão nova" : "Mensagem";
   if (window.Arroba) Arroba.lote(liga);   // 04/12: Lote e @ não se misturam (arroba.js)
+  $("dLoteChip").classList.toggle("hidden", !liga);   // caixa 12/12: o Lote mora no «+»; ligado, o chip na caixa diz e desliga
+  $("texto").closest(".caixa").classList.toggle("lote-on", liga);
 }
 // 07/12: trocou o fundo (o toque no ⚙ › Aparência ou a virada do Automático): redesenha os 3 lugares, sem animar
 document.addEventListener("orq:fundo", () => { desenharAldeiaTopo(); desenharAldeiaDoChat(); if (telaV24 === "batelada") desenharBatelada(true); });
 $("dLote").addEventListener("click", () => { loteLigado = !loteLigado; desenharLote(); });
+$("dLoteChip").addEventListener("click", () => { loteLigado = false; desenharLote(); $("texto").focus(); });   // caixa 12/12
 $("dBatelada").addEventListener("click", () => abrirBatelada());
 $("texto").addEventListener("input", () => { if (loteLigado) desenharLote(); });
 // 04/12: o @ no chat do Hokage (arroba.js): "@" na caixa (ou o botão @ ao lado do Lote) abre a lista das sessões dos dois PCs
@@ -9436,6 +9875,12 @@ if (window.EmDia) EmDia.ligar({doc: document, ancora: $("dBatelada"), rpc, store
   citar: citarFx, abrirCentral: pc => { const s = aberta ? sessaoAberta() : null; if (s && ehCentral(s) && (!pc || s.pc === pc)) return;   // a já aberta fica (o anexo e o rascunho)
     const o = orquestraDe(Object.values(pcs).filter(p => !pc || p.pc === pc)); if (o && o.sessao) abrir(o.pc, o.sessao); }});
 // /fixar
+// manda 14/12: «Manda / Não manda» no balão do Hokage (manda.js; o docs/MANDA.md do konoha-local). A página diz onde está o
+// manda: chat, como mandar (mandarManda) e o aviso; o módulo desenha o par e guarda o estado.
+if (window.Manda) Manda.ligar({doc: document, msgs: $("dMsgs"), ehCentral, nomeCentral: s => nomeDeCentral(s), horaDe,   // manda
+  origemDe: l => window.Grupo ? Grupo.origemDe(l, {central: true}) : null, enviar: mandarManda, semEnvio: semEnvioManda,   // manda
+  avisar: avisoChat, tirarAviso: m => tirarAviso("dAviso", m), arrastouHa: () => Date.now() - arrastouBalao,   // manda
+  vibrar: () => { if (navigator.vibrate) navigator.vibrate(8); }});   // manda
 $("dCitando").addEventListener("click", e => { if (e.target.closest("[data-cancelar-cita]")) naoCitar(); });
 $("dMenuBalao").addEventListener("click", async e => {
   const b = e.target.closest("[data-menu]"), id = $("dMenuBalao").dataset.id;
@@ -9533,7 +9978,7 @@ $("dAnexo").addEventListener("click", e => {
   if (tirar) { anexos.splice(Number(tirar.dataset.tirar), 1); refazerCorrecoes(); desenharAnexos(); ajustarCaixa(); return; }
   const m = e.target.closest("[data-marcar-anexo]");
   if (m) return marcarAnexo(Number(m.dataset.marcarAnexo));
-  if (e.target.closest("#dAnexoMais")) return tocarClipe();
+  if (e.target.closest("#dAnexoMais")) return window.CaixaTexto ? CaixaTexto.maisImagens() : tocarClipe();   // caixa 12/12 (o cético): «Mais imagens» abre só as linhas de imagem
   const f = e.target.closest(".anexo-foto");
   if (f) verAnexo(Number(f.dataset.anexo));
 });
@@ -9607,6 +10052,7 @@ if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"
   dados: () => ({nWf: Number($("nWf").textContent) || 0, nSessoes: todasSessoes().length, nBatelada: temV24() ? btPendentes().length : 0,
     nDecisoes: temV24() ? dcPendentes().length : 0, nEntregasNovas: temV24() ? entItens().filter(x => x.estado === "nova").length : 0, temV24: temV24(),
     temPreferencias: !!prefTela,   // 07/12 (o cético do pedido, F6): as Preferências do Hokage também no Menu (e na busca)
+    temChatReserva: !!window.ChatReserva, chatReservaNota: window.ChatReserva ? crNota() : "",   // chat_reserva 11/12: a entrada «🛟 Chat reserva» nas Telas
     pcs: pcsDeVerdade().map(p => ({pc: p.pc, nome: nomeCurtoPc(p.pc), modo: window.ContasIa ? ContasIa.modoDe(p, {online, bloco: miaBloco}).rotulo : ""})),
     vps: maquinas().map(p => p.pc)}),
   acao: (id, arg) => ({workflows: () => mostrarAba("Workflows"), hoje: () => mostrarAba("Hoje"), pedir: () => mostrarAba("Pedir"), copias: () => mostrarAba("Copias"),
@@ -9614,7 +10060,7 @@ if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"
     entregas: () => abrirTela24("entregas"), revisoes: () => abrirTela24("revisoes"), pedidos: () => abrirTela24("pedidos"), computadores: () => abrirComputadores(""),
     vps: () => temAtividade() ? abrirVpsAtividade(arg) : abrirComputadores(arg), contas: () => window.ContasPc ? ContasPc.ir(arg) : mostrarAba("Contas"),
     ajustes: () => mostrarAba("Ajustes"), mostrar: () => espacoTela && espacoTela.abrirFolha(), atualizar: () => atualizarAgora(),
-    preferencias: () => abrirTela24("preferencias"),
+    preferencias: () => abrirTela24("preferencias"), chat_reserva: () => window.ChatReserva && ChatReserva.abrirTela({de: "menu"}),   // chat_reserva 11/12
     sessao: () => arg && abrir(arg.pc, arg.id)}[id] || (() => {}))()});
 if (window.GaleriaSessoes) GaleriaSessoes.ligar({doc: document, todas: $("galeriaTodas"), foto: fotoMedia, abrir: (pc, id) => abrir(pc, id),
   menu: (pc, id, el) => menuDaSessao(pc, id, el), lista: () => mostrarAba("Claude"), sessoes: () => todasSessoes(),
@@ -9626,6 +10072,7 @@ if (window.ContasPc) ContasPc.ligar({doc: document, store, mostrarAba, desenhar:
 // 07/12: o cartão de limite (limite.js): o Continuar vai pelo MESMO caminho da caixa (mzEnviar: a fila sem rede, o 🕓, o ✓✓),
 // um por aviso; o "Ver sessões paradas" fecha a conversa, volta ao Início e pisca as sessões no limite
 if (window.Limite) Limite.ligar({doc: document, store,
+  reserva: motivo => window.ChatReserva && ChatReserva.abrirTela({de: motivo === "sem_resposta" || motivo === "fora" ? "fora" : "limite"}),   // chat_reserva 11/12: só abre (nunca manda)
   enviar: (pc, id, t) => { mzEnviar(pc, id, t); desenharDetalhe(true); desenharInicio(); return true; },
   verParadas: () => {
     if (aberta) fechar();
@@ -9640,14 +10087,54 @@ if (window.Limite) Limite.ligar({doc: document, store,
 // foco: numa imagem (ou o «abrir no visor» do toque longo) abre o visor de foto (marcar.js) com a anterior e a de agora;
 // foco: a miniatura na hora e a grande ("alta") quando chega, pelo fotoZoom de sempre; o toque longo usa o menu das sessões
 if (window.Foco) Foco.ligar({doc: document, foto: (id, tam) => celFoto(id, tam || "media").then(urlFoto), agora: () => agoraBanco(),   // foco
+  esquecer: (id, tam) => sfMem.delete(`${id}:${tam}`),   // foco_360: a "alta" que veio como a leve (o banco ainda não tinha) é pedida de novo
   ver: (fotos, i) => Marcar.ver({lista: fotos.map(f => ({...fotoZoom(f.id, f.mini, f.nome, f.sub), rotuloFaixa: f.rotulo, subLinhas: f.subLinhas})), indice: i, faixa: fotos.length > 1}),   // foco
   menu: (itens, ancora) => abrirMenu(itens, ancora),   // foco: o toque longo (o «botão direito» do celular) na tela e no quadro
   avisar: m => avisar("appAviso", m)});   // foco
 // foco_atualizar 10/12: o toque no «↻ Atualizar» pede ao PC que oferece (cel_pedir "acao" {"acao": "foco_atualizar", "t"}) e
 // foco_atualizar: acompanha a linha do pedido (o fim pede o hoje inteiro, com o Foco relido)
+// caixa 12/12: o «+» único e as ações de texto da caixa (caixa_texto.js). As de IA vão ao PC que publica hoje.painel.texto_acao
+// pelo cel_pedir "acao" (o agente chama a rota local do Konoha, que fala com o IA Hub com a chave só na memória de lá); nada
+// aqui chama o mandar(): só a caixa muda
+if (window.CaixaTexto) CaixaTexto.ligar({doc: document, campo: $("texto"), mais: $("dClipe"), folha: $("dMenuAnexo"), detalhe: $("detalhe"),
+  central: () => !!(aberta && ehCentral(sessaoAberta())), anexoOk: () => anexoPode, podeColarImagem: () => podeColar(),
+  semAnexo: () => imagemBarrada(sessaoAberta()) || `Para anexar foto ou PDF, o PC precisa do Seaninho no celular ${AGENTE_CHAT}.`,   // chat_reserva: o modelo que não lê imagem
+  temFoco: () => !!document.querySelector("#p-foco section.fc"),
+  irPrevias: () => { fechar(); mostrarAba("Inicio"); setTimeout(() => { const f = document.querySelector("#p-foco section.fc") || $("p-foco"); if (f) f.scrollIntoView({block: "start", behavior: "smooth"}); }, 80); },
+  temUltima: () => !!ultimaFalaDeles(), citarUltima: () => { const l = ultimaFalaDeles(); if (!l) return false; responderA(l.id); return true; },
+  imagensDosItens: itens => Chat.imagensDosItens(itens),
+  colarImagem: imgs => { if (!anexoPode) return erroMic("texto", imagemBarrada(sessaoAberta()) || `Para mandar imagem, o PC precisa do Seaninho no celular ${AGENTE_CHAT}.`); adicionarImagens(imgs); },
+  pedir: (pc, obj) => rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify(obj)}), pedido: id => pedidos.find(x => x.id === id) || null,
+  cancelar: id => rpc("cel_cancelar", {id}).then(() => voltaJa()),   // o cético: o Cancelar tira da fila do PC o que ainda não começou
+  conversa: () => aberta ? `${aberta.pc}/${aberta.id}` : "", escolherImagem: () => $("dArquivo").click(),
+  volta: () => voltaJa(), pcs: () => Object.values(pcs), online: pc => !!(pcs[pc] && online(pcs[pc])), nomePc: nomeCurtoPc,
+  motivo: e => motivoRede(e), avisar: (m, o) => avisar("dAviso", m, {...chatAviso(), ...(o || {})}), ajustar: () => ajustarCaixa(), agora: () => agoraBanco(),
+  // (a rodada 2 do cético) o agente só faz a ação do celular aprovado (o mesmo poder de hibernar e desligar): com a lista dos
+  // aparelhos da conta já lida e este fora dela, as de IA ficam cinza com o porquê; sem a lista ainda (null), não
+  aprovado: () => aparelhos.some(a => a && a.eu) ? euAprovado() : null,
+  // a pasta pessoal (e, com a chat-reserva-1112 juntada, o lado Nemotron do chat reserva, pessoal e isolado): o texto não vai
+  // ao IA Hub. O lado IA Hub do chat reserva já fala com o Hub e não é pessoal: as ações valem lá (o cético de 12/12)
+  semIa: () => { const s = aberta ? sessaoAberta() : null; return !!(s && ((window.ChatReserva && ChatReserva.ladoDe && ChatReserva.ladoDe(s) === "nemotron") || s.pessoal === true || (window.Lista && Lista.grupoDe(s.cwd) === "Pessoais"))); }});
+// a última fala que não é minha (a do Hokage, do Claude ou de uma sessão no grupo), para o «Responder citando»
+function ultimaFalaDeles() {
+  let ult = null;
+  for (const l of linhasNaTela.values()) if (l && l.id && (l.de !== "eu" || l.grupo) && (!ult || (l.t || 0) >= (ult.t || 0))) ult = l;
+  return ult;
+}
 if (window.FocoAtualizar) FocoAtualizar.ligar({doc: document, agora: () => agoraBanco(), nomePc: nomeCurtoPc,   // foco_atualizar
   pedir: (pc, obj) => rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify(obj)}), pedido: id => pedidos.find(x => x.id === id) || null,   // foco_atualizar
   volta: () => voltaJa(), online: pc => !!(pcs[pc] && online(pcs[pc])), motivo: e => motivoRede(e), avisar: (m, o) => avisar("appAviso", m, o)});   // foco_atualizar
+// chat_reserva 11/12: a faixa das duas conversas do chat reserva, o seletor de modelo e o «abrir» (chat_reserva.js). O toque
+// chat_reserva: pede ao PC que publica o hoje.painel.chat_reserva (cel_pedir "acao" {"acao": "chat_reserva_modelo"|"chat_reserva_abrir"})
+// chat_reserva: e acompanha a linha do pedido; as folhas vão na #folha de sempre; nada é digitado na sessão
+if (window.ChatReserva) ChatReserva.ligar({doc: document, store, pcs: () => Object.values(pcs), sessoes: () => todasSessoes(), aberta: () => aberta,   // chat_reserva
+  abrir: (pc, id) => { fecharFolha(); abrir(pc, id); }, pedir: (pc, obj) => rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify(obj)}),   // chat_reserva
+  pedido: id => pedidos.find(x => x.id === id) || null, volta: () => voltaJa(), online: pc => !!(pcs[pc] && online(pcs[pc])), nomePc: nomeCurtoPc,   // chat_reserva
+  avisar: (m, o) => avisar(aberta ? "dAviso" : "appAviso", m, {...o, ...(aberta ? chatAviso() : {})}), motivo: e => motivoRede(e), agora: () => agoraBanco(),   // chat_reserva
+  folha: html => { folhaEscolher = null; $("folha").innerHTML = html; $("folhaFundo").classList.remove("hidden"); },   // chat_reserva
+  fecharFolha: () => fecharFolha(), folhaAberta: () => !$("folhaFundo").classList.contains("hidden") && !!$("folha").querySelector(".cr-folha")});   // chat_reserva
+// chat_reserva: a nota da entrada do Menu (o modelo da conversa aberta, «fechado» ou nada)
+function crNota() { const b = ChatReserva.bloco(Object.values(pcs), {online: pc => !!(pcs[pc] && online(pcs[pc]))}); return ChatReserva.notaMenu(b, ChatReserva.sessoes(todasSessoes(), b)); }   // chat_reserva
 if (window.Tarefas) Tarefas.ligar({doc: document, store, abrir: (pc, id) => abrir(pc, id), hokage: () => hokageAgora(),   // tarefas
   enviar: (pc, id, t) => { mzEnviar(pc, id, t); desenharDetalhe(true); desenharInicio(); return true; },   // tarefas
   citar: (s, c) => { abrir(s.pc, s.id); citando = {id: "tr:" + c.k, nome: c.nome, texto: c.texto, mini: "", cita: c.cita}; desenharCitando(); $("texto").focus(); },   // tarefas
@@ -9671,6 +10158,7 @@ document.addEventListener("visibilitychange", () => {
       // a resposta de um bloco vivo sendo escrita e a cópia do @ em voo
       || (prefTela && prefTela.ocupado && prefTela.ocupado()) || (vivoTela && vivoTela.ocupado && vivoTela.ocupado())
       || (window.Arroba && Arroba.emVoo && Arroba.emVoo())
+      || (window.Manda && Manda.ocupado())   // manda 14/12: o «Manda» esperando o Desfazer ou saindo, ou o motivo do «Não manda» com texto
       || locais.some(l => !l.pedidoId && !(l.fila || l.velha) || l.grande || (l.grandes || []).length || l.grupo || (l.args && l.args.audio) || l.mime)) return;
   location.reload();
 });

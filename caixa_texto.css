@@ -1,0 +1,170 @@
+/* Seaninho no celular: o «+» único e as ações de texto da caixa (12/12/2026; caixa_texto.js, contrato
+   celular/CONTRATO-caixa-texto.md). As folhas de baixo copiam a do «+» do WhatsApp no iPhone e a do Slack (o puxador,
+   linhas de 52 px com ícone e nome, o fundo escuro atrás); o cartão antes × depois copia o de sugestão do Grammarly e do
+   Google Docs (o que sai riscado em vermelho, o que entra em verde). As cores são as da página (o vidro azul-noite do
+   menu-anexo de antes). As folhas ficam DENTRO do #detalhe (que segue a tela visível do iPhone): com o teclado aberto,
+   ficam logo acima dele. */
+
+/* o «+» (o #dClipe de antes) */
+#dClipe .cx-mais-ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#dClipe{color:var(--ink)}
+#dClipe[aria-expanded="true"]{color:var(--gold-2)}
+.caixa.lote-on{border-color:rgba(226,184,74,.6)}
+.cx-lote-chip{flex:none;align-self:center;display:inline-flex;align-items:center;gap:4px;height:28px;margin:0 2px 0 0;padding:0 8px 0 9px;
+  border-radius:14px;border:1px solid rgba(226,184,74,.55);background:rgba(226,184,74,.14);color:var(--gold-2);font-size:13px;font-weight:600}
+.cx-lote-chip::after{content:"×";font-size:16px;line-height:1;opacity:.8}
+
+/* o fundo escuro (o toque fora fecha) */
+.cx-fundo{position:absolute;inset:0;z-index:40;background:rgba(2,8,22,.5);-webkit-tap-highlight-color:transparent;
+  animation:cx-fundo .18s ease}
+@keyframes cx-fundo{from{opacity:0}}
+
+/* as duas folhas de baixo */
+#dMenuAnexo.cx-folha,.cx-folha{position:absolute;left:0;right:0;bottom:0;top:auto;z-index:41;min-width:0;max-height:calc(100% - 56px);
+  overflow-y:auto;overscroll-behavior:contain;margin:0 auto;max-width:560px;padding:4px 10px calc(10px + var(--bottom,0px));
+  border-radius:18px 18px 0 0;background:#13254A;border:1px solid var(--stroke-2);border-bottom:0;
+  box-shadow:0 -10px 34px rgba(0,0,0,.55);animation:cx-sobe .22s cubic-bezier(.2,.8,.25,1);touch-action:pan-y}
+@keyframes cx-sobe{from{transform:translateY(40%);opacity:.4}}
+.cx-folha.cx-puxando{animation:none;transition:none}
+.cx-folha:not(.cx-puxando){transition:transform .18s ease}
+.cx-pega{display:flex;justify-content:center;padding:8px 0 6px;cursor:grab;touch-action:none}
+.cx-pega span{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.28)}
+
+/* as linhas (o «+» e as ações): ícone em traço, nome e a linha de baixo; 52 px de toque */
+#dMenuAnexo .cx-item,.cx-folha .cx-item{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 12px;border-radius:12px;
+  text-align:left;font-size:16px;color:var(--ink);background:none;border:0}
+.cx-folha .cx-item:active,#dMenuAnexo .cx-item:active{background:rgba(255,255,255,.08)}
+.cx-folha .cx-item:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.cx-ic{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--gold-2)}
+.cx-ic-ar{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1.8px solid currentColor;color:var(--gold-2);
+  font-weight:700;font-size:14px;line-height:1}
+.cx-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cx-txt b{font-weight:600;font-size:16px}
+.cx-txt small{font-size:12.5px;color:var(--muted);line-height:1.3;overflow-wrap:anywhere}
+.cx-cinza{opacity:.48}
+.cx-cinza .cx-txt small{color:var(--muted)}
+.cx-sec{padding:10px 12px 2px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.cx-nota{margin:4px 12px 6px;font-size:13px;color:var(--muted)}
+/* (12/12, o cético) o «Confira» da IA (mexeu em link, @, número ou caminho): o alerta do PC, em âmbar */
+.cx-nota.cx-confira{margin:0 8px 8px;padding:8px 12px;border-radius:12px;background:rgba(226,184,74,.12);border:1px solid rgba(226,184,74,.4);
+  color:var(--gold-2);font-size:14px}
+/* (12/12, o do PC) o resultado que passaria do limite da caixa (o maxlength dela): a nota em vermelho, com «Copiar o resultado» */
+.cx-nota.cx-excede{margin:0 8px 8px;padding:8px 12px;border-radius:12px;background:rgba(255,90,79,.12);border:1px solid rgba(255,90,79,.35);
+  color:#FFB4AD;font-size:14px}
+/* (12/12, o cético) o «+» da faixa do anexo («Mais imagens»): só Foto ou print e Colar imagem, como o menu do 📎 de antes */
+/* (12/12, a rodada 2 do cético) as seções são groups do menu: fica só o de anexo, e dentro dele só o título e as duas linhas */
+#dMenuAnexo.cx-so-imagens > :not(.cx-pega):not(#dMaisAnexo),
+#dMenuAnexo.cx-so-imagens #dMaisAnexo > :not(#dMaisAnexoSec):not(#dEscolher):not(#dColar){display:none!important}
+/* a chave do Lote (o interruptor do iPhone) */
+.cx-chave{flex:none;position:relative;width:42px;height:26px;border-radius:13px;background:rgba(255,255,255,.18);transition:background .18s}
+.cx-chave::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s;
+  box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#dLote[aria-checked="true"] .cx-chave{background:var(--green)}
+#dLote[aria-checked="true"] .cx-chave::after{transform:translateX(16px)}
+#dArroba.ligado .cx-ic-ar{background:rgba(226,184,74,.18)}
+
+/* a folha das ações */
+.cx-cab{display:flex;align-items:center;gap:10px;padding:2px 4px 8px 12px}
+.cx-cab-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.cx-tit{font-size:17px;font-weight:700}
+.cx-onde{font-size:12.5px;color:var(--muted)}
+.cx-b.cx-x,.cx-x{flex:none;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:none}
+.cx-x:active{background:rgba(255,255,255,.08)}
+.cx-ic-x{width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.cx-grupo{padding:4px 0;border-top:1px solid var(--stroke)}
+.cx-grupo:first-of-type{border-top:0}
+/* (12/12, a rodada 2 do cético) os grupos moram no invólucro do menu (o cabeçalho fica fora dele): o 1º grupo segue com a
+   linha embaixo do cabeçalho, como antes */
+.cx-tx-menu > .cx-grupo:first-child{border-top:1px solid var(--stroke)}
+/* a edição numa linha de 4, como a barra de edição do iPhone */
+.cx-quatro{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.cx-folha .cx-item.cx-quad{flex-direction:column;justify-content:center;gap:4px;min-height:64px;padding:8px 2px;text-align:center}
+.cx-quad .cx-txt{align-items:center}
+.cx-quad .cx-txt b{font-size:13px;font-weight:500}
+.cx-rodape .cx-item{min-height:48px}
+.cx-rodape .cx-txt b{font-size:14.5px;font-weight:500;color:var(--muted)}
+
+/* o cartão antes × depois, a espera e o erro */
+.cx-espera{display:flex;align-items:center;gap:10px;padding:6px 12px 10px;color:var(--ink);font-size:15px}
+.cx-roda{width:18px;height:18px;border-radius:50%;border:2.4px solid rgba(255,255,255,.22);border-top-color:var(--gold);animation:cx-gira .8s linear infinite}
+@keyframes cx-gira{to{transform:rotate(360deg)}}
+.cx-orig{margin:0 12px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);color:var(--muted);font-size:14.5px;
+  white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+.cx-diff{margin:0 8px 10px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--stroke);font-size:16px;
+  line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:46vh;overflow:auto;-webkit-user-select:text;user-select:text}
+.cx-sai{color:#FF8A80;text-decoration:line-through;text-decoration-color:rgba(255,138,128,.9);background:rgba(255,90,79,.14);border-radius:3px}
+.cx-entra{color:#7EF0A8;text-decoration:none;background:rgba(72,214,128,.16);border-radius:3px}
+.cx-igual{margin:2px 12px 14px;font-size:16px;color:var(--green)}
+.cx-erro{margin:2px 12px 12px;padding:10px 12px;border-radius:12px;background:rgba(255,90,79,.12);border:1px solid rgba(255,90,79,.35);
+  color:#FFB4AC;font-size:15px}
+.cx-pe{display:flex;flex-wrap:wrap;gap:8px;padding:2px 8px 6px}
+.cx-b{flex:1 1 auto;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--stroke-2);background:rgba(255,255,255,.06);
+  color:var(--ink);font-size:15.5px;font-weight:600}
+.cx-b:active{filter:brightness(1.15)}
+.cx-b.cx-sim{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.cx-b.cx-mais{flex:0 1 auto;background:none;border-color:transparent;color:var(--muted);font-weight:500}
+.cx-b:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px}
+
+/* a tira do Desfazer (a do Gmail), acima da caixa */
+.cx-tira{display:flex;align-items:center;gap:10px;margin:0 10px 6px;padding:6px 6px 6px 14px;border-radius:12px;background:#22355E;
+  border:1px solid var(--stroke-2);color:var(--ink);font-size:14px;animation:cx-fundo .18s ease}
+.cx-tira-t{flex:1;min-width:0}
+.cx-b.cx-tira-b{flex:none;min-height:36px;padding:0 14px;background:none;border-color:transparent;color:var(--gold-2)}
+
+/* (melhorias 12/12) o chip «✓ Corrigir» na fileira das sugestões (o «Corrigir» do Gboard acima do teclado, o cartão do
+   Grammarly): verde, como o que entra no antes × depois; o toque abre o cartão, o × esconde para aquela mensagem. 36 px de
+   toque nas duas partes */
+.cx-sugc{flex:none;display:inline-flex;align-items:stretch;min-height:36px;border-radius:999px;border:1px solid rgba(126,240,168,.55);
+  background:rgba(72,214,128,.13);color:#9DF5BF;overflow:hidden;animation:cx-chip .22s cubic-bezier(.2,.8,.25,1)}
+.cx-sugc.hidden{display:none}
+@keyframes cx-chip{from{opacity:0;transform:translateY(4px) scale(.96)}}
+.cx-sugc-b{display:inline-flex;align-items:center;min-height:36px;padding:0 8px 0 13px;border:0;background:none;color:inherit;
+  font-size:14px;font-weight:650;white-space:nowrap}
+.cx-sugc-x{flex:none;width:36px;min-height:36px;display:grid;place-items:center;padding:0;border:0;border-left:1px solid rgba(126,240,168,.3);
+  background:none;color:inherit}
+.cx-sugc-x .cx-ic-x{width:15px;height:15px;stroke:currentColor;opacity:.8}
+.cx-sugc-b:active,.cx-sugc-x:active{background:rgba(72,214,128,.18)}
+.cx-sugc-b:focus-visible,.cx-sugc-x:focus-visible{outline:2px solid var(--gold-2);outline-offset:-2px}
+
+/* (melhorias 12/12) a caixa cheia ⤢ para o ditado longo (o ⤢ do composer do WhatsApp e o «expand» do ChatGPT no celular):
+   o botão no canto de cima da caixa quando o texto passa de ~5 linhas; aberta, a MESMA caixa ocupa o lugar da conversa,
+   entre o topo e o enviar (o #detalhe segue a tela visível: com o teclado aberto, fica logo acima dele). 36 px de toque */
+.caixa{position:relative}
+.cx-cheia-b{position:absolute;top:2px;right:2px;z-index:1;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;
+  border-radius:50%;background:rgba(8,20,46,.78);color:var(--muted);-webkit-tap-highlight-color:transparent}
+.cx-cheia-b.hidden{display:none}
+.cx-cheia-b:active{background:rgba(255,255,255,.14);color:var(--ink)}
+.cx-cheia-b:focus-visible{outline:2px solid var(--gold-2);outline-offset:-2px}
+.cx-cheia-ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.caixa.cx-com-cheia textarea{padding-right:36px}
+#detalhe.cx-cheia .msgs-caixa{flex:0 0 0;min-height:0;overflow:hidden;visibility:hidden}
+#detalhe.cx-cheia .chat-baixo{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#detalhe.cx-cheia #dCompor{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#detalhe.cx-cheia .compor{flex:1 1 auto;min-height:0}
+/* aberta, o texto ganha a largura inteira (em cima) e o «+» (e o chip do Lote) desce para a linha de baixo, como no
+   composer aberto do ChatGPT */
+#detalhe.cx-cheia .caixa{align-self:stretch;display:grid;grid-template-columns:repeat(4,auto) 1fr;grid-template-rows:minmax(0,1fr) auto;
+  align-items:end;justify-items:start;border-radius:18px;border-color:rgba(226,184,74,.42);animation:cx-cheia .2s cubic-bezier(.2,.8,.25,1)}
+#detalhe.cx-cheia .caixa > :not(textarea):not(.cx-cheia-b){grid-row:2;align-self:end}
+#detalhe.cx-cheia .caixa textarea{grid-row:1;grid-column:1/-1;align-self:stretch;justify-self:stretch;width:100%;min-height:0;
+  height:auto!important;max-height:none!important;padding:12px 36px 6px 12px;line-height:1.45;overflow-y:auto}
+#detalhe.cx-cheia .cx-cheia-b{color:var(--gold-2)}
+/* (o cético) a caixa escondida (a enquete, a permissão, o rascunho) nunca deixa a tela vazia: a conversa volta mesmo que a
+   classe fique (o desenharDetalhe já fecha a caixa cheia nesse caso; isto é o reforço) */
+#detalhe.cx-cheia:has(#dCompor.hidden) .msgs-caixa{flex:1;min-height:0;overflow:visible;visibility:visible}
+#detalhe.cx-cheia:has(#dCompor.hidden) .chat-baixo{flex:none;display:block}
+@keyframes cx-cheia{from{opacity:.55;transform:translateY(10px)}}
+
+/* o toque longo: a caixa acende enquanto segura (soltar abre as ações) */
+.caixa textarea.cx-segurando{background:rgba(226,184,74,.10);border-radius:12px;transition:background .2s}
+.cx-escondido{position:fixed;left:-9999px;top:0;opacity:0}
+
+@media (max-width:340px){
+  .cx-quad .cx-txt b{font-size:12px}
+  .cx-txt small{font-size:12px}
+  .cx-b{padding:0 12px;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cx-folha,#dMenuAnexo.cx-folha,.cx-fundo,.cx-tira,.cx-sugc,#detalhe.cx-cheia .caixa{animation:none!important}
+  .cx-roda{animation-duration:2.4s}
+}

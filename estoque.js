@@ -41,7 +41,8 @@ const LS = "seaninho.estoque";
 const TRAB_MS = 120000;            // o cel_trabalhos com a tela aberta (~25 a 45 KB por PC)
 const SEM_FUNCAO_MS = 600000;      // o banco sem o cel_trabalhos: 10 min sem tentar de novo
 const ONLINE_MS = 150000, DESLIGADO_MS = 600000;   // os mesmos do workflows.js e da página
-const AVISO_MS = 8000, AVISO_ERRO_MS = 15000, RELER_LINK_MS = 15000;
+// 08/12 (o cético da pro-131): o erro também some em ~8 s, como no Pro («os de 15, 30 e 45 s de antes também somem em ~8 s»)
+const AVISO_MS = 8000, AVISO_ERRO_MS = 8000, RELER_LINK_MS = 15000;
 const LINKS_MAX = 4, ROTULO_MAX = 40, URL_MAX = 200, LOG_LINHAS = 20, LINHA_MAX = 300;
 const SEMANA_MS = 7 * 86400000;
 const ABAS = [["skills", "Skills"], ["crons", "Crons"]];
@@ -422,7 +423,8 @@ function htmlFolhaLink(f, a) {
 // O que um toque pede, pelo elemento tocado: {acao, valor?, off?} ou null. off: o botão cinza (a tela diz o porquê).
 const ATRS = [["esAbrir", "abrir"], ["esVoltar", "voltar"], ["esAtualizar", "atualizar"], ["esAba", "aba"], ["esCol", "col"],
   ["esDir", "dir"], ["esSkill", "skill"], ["esRodar", "rodar"], ["esDesfazer", "desfazer"], ["esAgendador", "agendador"],
-  ["esLog", "log"], ["esLink", "link"], ["esFecharFolha", "fecharFolha"], ["esLimpar", "limpar"], ["esVerTudo", "verTudo"]];
+  ["esLog", "log"], ["esLink", "link"], ["esFecharFolha", "fecharFolha"], ["esLimpar", "limpar"], ["esVerTudo", "verTudo"],
+  ["esFecharAviso", "fecharAviso"], ["esAbrirAviso", "abrirAviso"]];
 const SELETOR = ATRS.map(([k]) => `[data-${k.replace(/[A-Z]/g, c => "-" + c.toLowerCase())}]`).join(",");
 function acaoDe(el) {
   const n = el && el.closest ? el.closest(SELETOR) : null;
@@ -466,10 +468,20 @@ body.es-aberta #appAviso{z-index:8}
 .es-faixa{margin:0 0 8px;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.35;background:rgba(226,184,74,.1);border:1px solid rgba(226,184,74,.35);color:var(--gold-2,#F6D77E);overflow-wrap:anywhere}
 .es-faixa.off{background:var(--glass);border-color:var(--stroke-2);color:var(--muted)}
 .es-faixa.erro{background:rgba(255,90,79,.09);border-color:rgba(255,90,79,.35);color:var(--tag-erro,#FFA49C)}
-.es-aviso{margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:14px;background:var(--glass);border:1px solid var(--stroke-2);color:var(--ink);overflow-wrap:anywhere}
+.es-aviso{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:6px 6px 6px 12px;border-radius:14px;font:650 13px/16px var(--font);
+  color:var(--av-ink,var(--ink));text-shadow:var(--av-texto-sombra,none);border:1px solid var(--av-borda,rgba(255,255,255,.3));
+  background:linear-gradient(150deg,var(--av-brilho-a,rgba(255,255,255,.1)),var(--av-brilho-b,rgba(255,255,255,.02))),var(--av-tinta,rgba(10,22,48,.75));
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
+  box-shadow:var(--es-acento,0 0 #0000),inset 0 1px 0 var(--av-realce,rgba(255,255,255,.45)),var(--av-sombra,0 10px 24px rgba(3,10,30,.5))}
 .es-aviso:empty{display:none}
-.es-aviso.ok{border-color:rgba(72,214,128,.45);color:var(--tag-ok,#86E8AE)}
-.es-aviso.erro{border-color:rgba(255,90,79,.45);color:var(--tag-erro,#FFA49C)}
+.es-aviso.ok{--es-acento:inset 3px 0 0 var(--av-ok,#48D680)}
+.es-aviso.erro{--es-acento:inset 3px 0 0 var(--av-erro,#FF5A4F)}
+.es-av-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.es-aviso.aberto .es-av-t{display:block;-webkit-line-clamp:unset;max-height:105px;overflow-y:auto}
+.es-av-x{flex:none;position:relative;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--av-x,var(--muted));font-size:11px;line-height:1}
+.es-av-x::after{content:"";position:absolute;inset:-10px -6px -10px -2px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.es-aviso{background:var(--av-reserva,rgba(14,28,58,.94))}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.es-aviso{background:var(--av-reserva,rgba(14,28,58,.94));-webkit-backdrop-filter:none;backdrop-filter:none}}
 .es-conta{margin:0 2px 6px;font-size:12.5px;color:var(--muted)}
 .es-grade{display:grid;grid-template-columns:4px minmax(0,1fr) 54px 70px 46px;align-items:center;gap:8px}
 .es-cab{position:sticky;top:-14px;z-index:1;background:rgba(5,12,36,.94);border-bottom:1px solid var(--stroke)}
@@ -597,13 +609,29 @@ function ligar(deps = {}) {
     if (b && foco !== b && b.value !== estado.busca) b.value = estado.busca;
     tela.querySelector("[data-es-limpar]").classList.toggle("hidden", !estado.busca);
   }
+  // 08/12 (avisos em vidro): o mesmo cartão de vidro compacto dos avisos da página (index.html, .status.aviso), com o ✕.
+  // No celular não há o title (o mouse): o toque no texto cortado abre o aviso inteiro e ele para de contar; tocar de novo
+  // fecha e a conta volta (pelo menos 2 s), como na página.
+  let avisoResta = 0, avisoDesde = 0;
   function avisar(texto, {erro = false, ok = false} = {}) {
     const el = $("esAviso");
-    clearTimeout(avisoTimer);
+    clearTimeout(avisoTimer); avisoTimer = null;
     if (!el) return;
     el.className = `es-aviso${texto ? (erro ? " erro" : ok ? " ok" : "") : ""}`;
-    el.textContent = texto ? `${erro ? "⚠ " : ok ? "✓ " : ""}${texto}` : "";
-    if (texto) avisoTimer = setTimeout(() => avisar(""), erro ? AVISO_ERRO_MS : AVISO_MS);
+    const t = texto ? `${erro ? "⚠ " : ok ? "✓ " : ""}${texto}` : "";
+    el.innerHTML = t ? `<span class="es-av-t" title="${esc(t)}" data-es-abrir-aviso>${esc(t)}</span>`
+      + `<button type="button" class="es-av-x" data-es-fechar-aviso aria-label="Fechar o aviso">✕</button>` : "";
+    if (texto) contarAvisoEs(erro ? AVISO_ERRO_MS : AVISO_MS);
+  }
+  function contarAvisoEs(ms) { avisoResta = ms; avisoDesde = Date.now(); avisoTimer = setTimeout(() => avisar(""), ms); }
+  function abrirAvisoEs() {
+    const el = $("esAviso"), t = el && el.querySelector(".es-av-t");
+    if (!t) return;
+    const aberto = el.classList.contains("aberto");
+    if (!aberto && !(t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1)) return avisar("");   // inteiro: o toque fecha
+    el.classList.toggle("aberto", !aberto);
+    if (!aberto) { clearTimeout(avisoTimer); avisoTimer = null; avisoResta -= Date.now() - avisoDesde; }
+    else contarAvisoEs(Math.max(avisoResta, 2000));
   }
   function desenharFolha() {
     const el = $("esFolha");
@@ -744,6 +772,8 @@ function ligar(deps = {}) {
     if (a.acao === "voltar") return fechar();
     if (a.acao === "atualizar") return carregar(true);
     if (a.acao === "fecharFolha") return fecharFolha();
+    if (a.acao === "fecharAviso") return avisar("");
+    if (a.acao === "abrirAviso") return abrirAvisoEs();
     if (a.acao === "aba") { estado = {...estado, aba: a.valor === "crons" ? "crons" : "skills"}; salvar(); desenhar(); $("esCorpo").scrollTop = 0; return; }
     if (a.acao === "col") { estado = porColuna(estado, a.valor); salvar(); return desenhar(); }
     if (a.acao === "dir") { estado = inverter(estado); salvar(); return desenhar(); }

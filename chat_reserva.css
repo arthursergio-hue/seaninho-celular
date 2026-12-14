@@ -1,0 +1,60 @@
+/* Seaninho no celular: o «🛟 Chat reserva» (chat_reserva.js, 11/12/2026). A faixa no topo das duas conversas do chat
+   reserva (as abas de lado como o segmented control do iOS, o modelo com ▾ como o topo do ChatGPT e do Claude no iPhone,
+   o número do Hub, o estado e a causa do erro do porteiro), a folha do seletor (os grupos por lado, o ✓ no escolhido e os
+   selos) e o pé «hora · modelo» do balão do Claude. No tema da noite do app (o azul, o coral, o dourado). */
+#dReserva{flex:none;padding:6px 10px 8px;background:rgba(9,22,48,.86);border-bottom:1px solid var(--stroke);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:relative;z-index:1}
+#dReserva.hidden{display:none}
+.cr-topo{display:flex;align-items:center;gap:8px}
+.cr-abas{flex:1;display:flex;min-width:0;padding:3px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid var(--stroke)}
+.cr-aba{flex:1;min-width:0;min-height:36px;padding:0 8px;border-radius:8px;font-size:14px;font-weight:600;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+.cr-aba.on{background:#1F3C73;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cr-aba:focus-visible,.cr-modelo:focus-visible,.cr-religar:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px}
+.cr-hub{flex:none;padding:4px 9px;border-radius:999px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;
+  color:#0B1E3F;background:var(--green)}
+.cr-hub[data-estado="amarelo"]{background:var(--gold)}
+.cr-hub[data-estado="vermelho"]{background:var(--coral)}
+.cr-hub small{font-size:11px;font-weight:600;opacity:.82}
+.cr-hub.velho{color:var(--muted);background:rgba(255,255,255,.12)}
+.cr-linha{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}
+.cr-modelo{display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:68%;padding:0 12px;border-radius:999px;
+  background:rgba(255,255,255,.09);border:1px solid var(--stroke-2);color:var(--ink);font-size:15px;font-weight:700}
+.cr-modelo .cr-m-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-modelo i{font-style:normal;color:var(--gold-2);font-size:12px}
+.cr-modelo.so{border-style:dashed;font-weight:600;color:var(--muted)}
+.cr-modelo.pedindo{opacity:.75}
+.cr-estado{margin-left:auto;flex:none;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.cr-estado::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--faint)}
+.cr-estado[data-tipo="parado"]::before{background:var(--green)}
+.cr-estado[data-tipo="trabalhando"]::before{background:var(--gold);animation:cr-pulsa 1.2s ease-in-out infinite}
+.cr-estado[data-tipo="esperando"]{color:var(--gold-2)}
+.cr-estado[data-tipo="esperando"]::before{background:var(--gold-2)}
+.cr-estado[data-tipo="erro"]{color:#FFB1AA}
+.cr-estado[data-tipo="erro"]::before{background:var(--coral)}
+.cr-causa{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:7px 0 0;padding:7px 10px;border-radius:10px;
+  font-size:13.5px;line-height:1.35;color:#FFD9D5;background:rgba(255,90,79,.14);border:1px solid rgba(255,90,79,.35)}
+.cr-causa-t{flex:1 1 180px;min-width:0}
+.cr-religar{margin-left:auto;min-height:32px;padding:0 12px;border-radius:999px;background:var(--coral);color:var(--navy);font-size:13px;font-weight:700}
+.cr-msg{margin:6px 0 0;font-size:13px;line-height:1.35;color:var(--gold-2)}
+.cr-msg[data-tipo="erro"]{color:#FFB1AA}
+.cr-msg[data-tipo="ok"]{color:#9BE8B8}
+.cr-dica{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--faint)}
+/* a folha do seletor e a de abrir (dentro da #folha de sempre) */
+.cr-folha .cr-f-tit{margin:0 0 4px;font-size:17px;color:var(--ink);font-weight:700}
+.cr-folha .cr-f-nota{margin:2px 0 8px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.cr-folha .cr-grupo{margin:10px 0 4px}
+.cr-folha .cr-g-tit{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:14px;color:var(--muted);font-weight:700}
+.cr-folha .cr-g-tit small{margin-left:auto;font-size:12px;font-weight:600;color:var(--faint)}
+.cr-folha .cr-op{align-items:center;min-height:48px}
+.cr-folha .cr-op.on{color:var(--ink);font-weight:700}
+.cr-folha .cr-op i{color:var(--green);font-size:18px}
+.cr-folha .cr-op-n{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.cr-selo{padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--muted);background:rgba(255,255,255,.08)}
+.cr-selo.rec{color:#0B1E3F;background:var(--gold-2)}
+.cr-selo.fora{color:#FFD9D5;background:rgba(255,90,79,.22)}
+.cr-folha .cr-abrir{margin-top:8px}
+/* o pé do balão do Claude: «22:31 · Kimi K3» */
+.cr-pe{font-weight:600;color:var(--gold-2)}
+@keyframes cr-pulsa{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.cr-estado[data-tipo="trabalhando"]::before{animation:none}}

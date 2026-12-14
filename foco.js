@@ -143,6 +143,15 @@ function pers() {
   }
   return null;
 }
+// (12/12) O aéreo 360 (o foco_360.js, com o Pannellum local): sem ele na página, a vista 360 vira um quadro comum com a
+// equirretangular parada (a página de antes com o agente novo faz o mesmo)
+function x360() {
+  if (raiz.Foco360 && fn(raiz.Foco360.htmlQuadro)) return raiz.Foco360;
+  if (typeof module !== "undefined" && module.exports && typeof require === "function") {
+    try { return require("./foco_360.js"); } catch (e) { /* sem o foco_360.js */ }
+  }
+  return null;
+}
 // O rosto de quem faz: o slug que veio (a lista fixa do personagens.js) ou o nome do personagem no começo do «quem»
 // («Sakura (Vistas 0712)» é a sakura); sem casar, sem rosto (nunca inventa)
 function personagemDe(a, quem) {
@@ -245,10 +254,36 @@ function htmlAndamento(v, aberto, ctx = {}) {
     + ` aria-label="${esc(`O que está sendo feito na ${nomeVoz(v.vista)}`)}">`
     + est + mostra.map(htmlMarca).join("") + meio + quem + (rodape ? pe : botao) + `</div>`;
 }
+// (12/12, o cético) As vistas arquivadas (o «essas 8 que ja foram pode retirar» do Arthur) somem do Foco de TODOS os PCs:
+// o agente de cada PC só filtra as do próprio manifesto, e o notebook com um manifesto seu (sem as arquivadas) as traria
+// de volta pela união daqui. Cada PC manda os nomes (a base, só o nome: "arquivadas" no hoje.painel.foco), e a união deles
+// vale para as vistas de todos. A chave é a da BASE dos dois lados (o foco.arquivada do PC): sem o «·02» e sem o rótulo
+// do cenário que o agente põe no quadro («V3 · telhado», o ROTULO_SO_CENARIO do foco_celular.py).
+const RX_CEN02 = /^(.+?)\s*·\s*0?2$/;
+const ROTULOS_DO_QUADRO = [" · telhado", " · cenário 01"];
+function baseDe(nome) {
+  let t = umaLinha(nome);
+  for (const r of ROTULOS_DO_QUADRO) if (t.endsWith(r) && t.length > r.length) { t = t.slice(0, -r.length).trim(); break; }
+  const m = RX_CEN02.exec(t);
+  return chaveVista(m ? m[1] : t);
+}
+const MAX_ARQUIVADAS = 64;   // por PC (o N_ARQUIVADAS do foco_celular.py)
+function arquivadasDe(pubs) {
+  const out = new Set();
+  for (const x of pubs) {
+    for (const n of arr(x.f.arquivadas).slice(0, MAX_ARQUIVADAS)) {
+      const k = typeof n === "string" && n.length <= 120 ? baseDe(n) : "";
+      if (k) out.add(k);
+    }
+  }
+  return out;
+}
+
 // pcs: os PCs da página (cada um com hoje.painel.foco); ctx: {online(pc)}. Devolve null (nenhum PC publica o foco) ou
 // {titulo, gerado, vistas: [{vista, etapa, rotulo, pc, quando, motivo, nome, foto, ruim, anterior, _pub}], pcs, vivo}.
 // Com dois PCs publicando, cada vista fica com a versão mais nova (o "quando"); a ordem e o título são os do PC que
-// gravou o manifesto por último; vivo: algum PC que publica está ligado.
+// gravou o manifesto por último; vivo: algum PC que publica está ligado. (12/12) As arquivadas de qualquer PC saem das
+// vistas de todos (arquivadasDe, acima).
 function juntar(pcs, ctx = {}) {
   const online = fn(ctx.online) ? ctx.online : () => true;
   const lista = (Array.isArray(pcs) ? pcs : Object.values(pcs || {})).filter(p => p && p.pc);
@@ -260,18 +295,22 @@ function juntar(pcs, ctx = {}) {
   }
   if (!pubs.length) return null;
   pubs.sort((a, b) => b.gerado - a.gerado);
+  const arquivadas = arquivadasDe(pubs);
   const ordem = [], porChave = new Map();
+  let doTitulo = null;   // (12/12) com arquivadas, o título é o do PC mais novo que ainda tem vista à mostra
   for (const x of pubs) {
     for (const v of x.f.vistas) {
       if (!obj(v)) continue;
       const nome = curto(v.vista, 24), k = chaveVista(nome);
-      if (!k) continue;
+      if (!k || (arquivadas.size && arquivadas.has(baseDe(nome)))) continue;
+      if (!doTitulo) doTitulo = x;
       const atual = versao(v), ant = atual ? versao(v.anterior) : null;
       // (11/12) só o telhado: a vista sem o cenário à vista vem vazia com o aviso «sem versão com telhado ainda» (falta)
       const falta = !atual && typeof v.falta === "string" ? curto(v.falta, 60) : "";
       const item = {vista: nome, ...(atual || {etapa: "", rotulo: "", pc: "", quando: 0, motivo: "", nome: "", foto: null, ruim: false}),
         ...(falta ? {falta} : {}), anterior: ant, _pub: x.pc,
-        andamento: andamentoDe(v.andamento)};   // (10/12) o andamento: só o PC que tem a Orquestradora o publica
+        andamento: andamentoDe(v.andamento),   // (10/12) o andamento: só o PC que tem a Orquestradora o publica
+        ...(x360() ? x360().campos(v) : {})};   // (12/12) o aéreo 360: tipo, nome em palavras, renderizando, hora, pano
       const ja = porChave.get(k);
       if (!ja) {
         if (ordem.length >= MAX_VISTAS) continue;
@@ -282,7 +321,9 @@ function juntar(pcs, ctx = {}) {
     }
   }
   if (!ordem.length) return null;
-  return {titulo: curto(pubs[0].f.titulo, 80) || TITULO, gerado: pubs[0].gerado, vistas: ordem.map(k => porChave.get(k)),
+  // (12/12) o PC mais novo com tudo arquivado (Suna só com as 8) não dá o título («4 imagens» sobre os aéreos): o do que ficou
+  const tit = arquivadas.size && doTitulo ? doTitulo : pubs[0];
+  return {titulo: curto(tit.f.titulo, 80) || TITULO, gerado: pubs[0].gerado, vistas: ordem.map(k => porChave.get(k)),
     pcs: pubs.map(x => x.pc), vivo: pubs.some(x => online(x.pc))};
 }
 
@@ -302,6 +343,7 @@ function rotuloVista(nome) {
   return i > 0 ? `${esc(nome.slice(0, i))}<span class="fc-cen-tag">${esc(nome.slice(i + 3))}</span>` : esc(nome);
 }
 function htmlQuadro(v, ctx = {}) {
+  if (v && v.tipo === "360" && x360()) return x360().htmlQuadro(v, ctx);   // (12/12) o aéreo que gira (foco_360.js)
   const ag = ctx.agora;
   // (10/12) o andamento embaixo do quadro, no lugar da linha do motivo; aberto: o «ver tudo» dele já aberto
   const and = v.andamento ? htmlAndamento(v, !!(ctx.abertos && fn(ctx.abertos.has) && ctx.abertos.has(v.vista)), ctx) : "";
@@ -335,7 +377,8 @@ function htmlBloco(d, ctx = {}) {
   return `<section class="bloco fc" aria-label="${esc(d.titulo)}"><h3><span class="fc-h-t">🎯 ${esc(d.titulo)}</span>`
     + `<span class="fc-vivo" data-e="${vivo ? "vivo" : "parado"}" title="${vivo ? "ao vivo: o PC está ligado" : "o PC que publica o foco está fora do ar"}">${vivo ? "ao vivo" : "PC fora do ar"}</span></h3>`
     + `<div class="fc-grade" role="list">${d.vistas.map(v => htmlQuadro(v, ctx)).join("")}</div>`
-    + `<p class="fc-dica">toque numa imagem para ver antes × agora · segure para escolher como</p></section>`;
+    + `<p class="fc-dica">${d.vistas.every(v => v.tipo === "360") && x360() ? `${x360().contagem(d.vistas)} · arraste de lado para girar · toque para abrir em tela cheia`
+      : "toque numa imagem para ver antes × agora · segure para escolher como"}</p></section>`;
 }
 
 // As fotos do visor para uma vista: [a anterior (se tem foto), a de agora], cada uma {id, rotulo, nome, sub}; o índice da
@@ -546,6 +589,7 @@ function pintar(el, d, ctx = {}) {
   vigiarLargura(el);
   contar();
   vigiar(el);
+  if (x360()) x360().montar(el);   // (12/12) o 360: leva o visualizador ao quadro novo, sem recriar (foco_360.js)
 }
 // (10/12, o cético) As 5 linhas de verdade de cada andamento fechado, medidas depois de desenhar (no próximo quadro, com a
 // largura certa): o selo do estado que quebrou em 2 linhas e a previsão que desceu para a linha de baixo tiram as últimas
@@ -677,7 +721,7 @@ const TOQUE_LONGO = 450;
 const docDe = () => (F.op && F.op.doc) || raiz.document;
 const lerModo = () => { try { return modoValido(raiz.localStorage && raiz.localStorage.getItem(CHAVE_MODO)); } catch (e) { return "slider"; } };
 const guardarModo = m => { try { raiz.localStorage.setItem(CHAVE_MODO, modoValido(m)); } catch (e) { /* sem armazenamento */ } };
-const comImagem = () => arr(F.d && F.d.vistas).filter(x => x.etapa);
+const comImagem = () => arr(F.d && F.d.vistas).filter(x => x.etapa && x.tipo !== "360");
 const vistaDe = vista => comImagem().find(x => x.vista === vista) || null;
 // a foto do lado: a miniatura da memória na hora, a "media" do banco se faltar e a "alta" por cima quando chega
 function fotoCmp(im) {
@@ -968,10 +1012,11 @@ function ligar(op) {
   if (!doc || F.ligado) return;
   F.ligado = true;
   ligarTela(doc);
+  if (x360()) x360().ligar(op);   // (12/12) a tela cheia do 360 (foco_360.js)
   F.relogio = setInterval(contar, 20000);
 }
 
-const Foco = {ETAPAS, ROTULOS, DICAS, TITULO, ESTADOS, AND_LINHAS, MAX_VISTAS, juntar, versao, andamentoDe, linhasAnd, aparar, contaDe, resumoAnd, linhasVisor, previsaoTexto,
+const Foco = {ETAPAS, ROTULOS, DICAS, TITULO, ESTADOS, AND_LINHAS, MAX_VISTAS, juntar, baseDe, versao, andamentoDe, linhasAnd, aparar, contaDe, resumoAnd, linhasVisor, previsaoTexto,
   htmlAndamento, rotuloVista, htmlQuadro, htmlBloco, fotosDe, ha, quando, chaveVista, pintar, vigiar, ligar, abrir, alternar, ajustar,
   // (11/12, v47) a comparação: slider (o padrão), lado a lado ou só a final
   MODOS, MODO_ROT, CHAVE_MODO, podeModos, modoVisto, itensMenu, htmlComparar, zoomEm, abrirComparar, fecharComparar, trocarModo,

@@ -48,7 +48,9 @@ const AVISO_MUDOU = "Este card mudou na sessão depois da sua escolha: confira e
 // relance o que foi para cada lado. Depois de cada decisão, o aviso curto "Card 3 → 👎 Não gostei · Desfazer" (dz-snack).
 const FILTROS = ["todos", "nao_gostei", "meio", "gostei"];
 const ROT_COLUNA = {nao_gostei: "👎 Não gostei", meio: "Para decidir", gostei: "👍 Gostei", todos: "Todos"};
-const AVISO_MS = 5000;
+// 08/12 (o cético da pro-131): ~8 s, como todo passageiro (o AVISO_TTL_S do Seaninho Pro); era 5 s. O Desfazer daqui vale
+// a qualquer hora (desfaz no aparelho), então some com o prazo como o Desfazer dos outros avisos da página.
+const AVISO_MS = 8000;
 const filtros = new Map();   // chave do lote -> o filtro escolhido (fica entre um desenho e outro)
 const avisoSaiu = op => `A opção ${op} que você tinha escolhido saiu do lote: escolha de novo`;
 
@@ -766,11 +768,18 @@ function ligar(el, o) {
     if (!snack || !snack.isConnected) {
       snack = document.createElement("div");
       snack.className = "dc-snack"; snack.setAttribute("role", "status");
-      snack.innerHTML = `<span></span><button type="button" data-dc-snack>↶ Desfazer</button>`;
+      // 14/12 («as notificações … no design antigo»): o selo redondo com o ✓, como o LEAD do aviso do Pro e o .av-selo
+      // dos avisos da página (os mesmos traços)
+      snack.innerHTML = `<span class="dc-snack-selo" aria-hidden="true"><svg class="av-ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`
+        + `<span class="dc-snack-t"></span><button type="button" data-dc-snack>↶ Desfazer</button>`
+        + `<button type="button" class="dc-snack-x" data-dc-snack-x aria-label="Fechar o aviso">✕</button>`;
       document.body.append(snack);
-      snack.addEventListener("click", ev => { if (ev.target.closest("[data-dc-snack]")) { esconderSnack(); desfazerUltimo(); } });
+      snack.addEventListener("click", ev => {
+        if (ev.target.closest("[data-dc-snack-x]")) return esconderSnack();
+        if (ev.target.closest("[data-dc-snack]")) { esconderSnack(); desfazerUltimo(); }
+      });
     }
-    snack.firstElementChild.textContent = texto;
+    snack.querySelector(".dc-snack-t").textContent = texto;
     snack.hidden = false;
     clearTimeout(snackTimer);
     snackTimer = setTimeout(esconderSnack, AVISO_MS);
@@ -942,14 +951,27 @@ const CSS = `
 .dc-lote[data-filtro="meio"] .dc-card:not(.col-meio){display:none}
 .dc-filtro-vazio{display:none;text-align:center;color:var(--muted);font-size:13.5px;padding:18px 8px}
 .dc-lote.sem-card .dc-filtro-vazio{display:block}
-/* o aviso fica logo acima do pé e não pega o dedo (só o Desfazer): o arrasto da opção que está por baixo continua */
-.dc-snack{position:fixed;left:50%;bottom:calc(var(--bottom,0px) + 96px);pointer-events:none;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;
-  max-width:calc(100vw - 32px);padding:6px 6px 6px 14px;border-radius:12px;background:#14284F;border:1px solid var(--stroke-2);
-  box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:13.5px;color:var(--ink)}
+/* o aviso fica logo acima do pé e não pega o dedo (só o Desfazer e o ✕): o arrasto da opção que está por baixo continua.
+   08/12 (o cético da pro-131): o mesmo cartão de vidro compacto dos avisos da página (os tokens --av-* do index.html, o
+   vidro da Conta do Claude do Pro), com o ✕; a pílula e o ✕ de 24 px, o toque de 44 px pelo ::after */
+.dc-snack{position:fixed;left:50%;bottom:calc(var(--bottom,0px) + 96px);pointer-events:none;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:6px;
+  width:max-content;max-width:min(440px,calc(100vw - 32px));padding:6px 6px 6px 10px;border-radius:14px;font:650 13px/16px var(--font);
+  color:var(--av-ink,var(--ink));text-shadow:var(--av-texto-sombra,none);border:1px solid var(--av-borda,rgba(255,255,255,.3));
+  background:linear-gradient(150deg,var(--av-brilho-a,rgba(255,255,255,.1)),var(--av-brilho-b,rgba(255,255,255,.02))),var(--av-tinta,rgba(10,22,48,.75));
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
+  box-shadow:inset 3px 0 0 var(--av-ok,#48D680),inset 0 1px 0 var(--av-realce,rgba(255,255,255,.45)),var(--av-sombra,0 10px 24px rgba(3,10,30,.5))}
 .dc-snack[hidden]{display:none}
-.dc-snack span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dc-snack button{font:inherit;cursor:pointer;flex:none;pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;
-  min-height:44px;padding:0 14px;border-radius:999px;background:var(--glass-2);border:1px solid var(--stroke-2);color:var(--ink);font-weight:650;white-space:nowrap}
+.dc-snack .dc-snack-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-snack .dc-snack-selo{flex:none;width:20px;height:20px;margin-right:3px;border-radius:50%;display:grid;place-items:center;
+  background:var(--av-ok-fundo,rgba(72,214,128,.18));color:var(--av-ok,#48D680)}
+.dc-snack button{font:inherit;cursor:pointer;flex:none;pointer-events:auto;position:relative;display:inline-flex;align-items:center;justify-content:center;
+  height:24px;padding:0 10px;border-radius:999px;background:var(--av-btn,rgba(255,255,255,.16));border:1px solid var(--av-btn-borda,rgba(255,255,255,.3));
+  color:var(--av-ink,var(--ink));font:650 12px/22px var(--font);white-space:nowrap}
+.dc-snack button::after{content:"";position:absolute;inset:-10px -3px}
+.dc-snack .dc-snack-x{width:24px;padding:0;border:0;background:none;color:var(--av-x,var(--muted));font-size:11px;line-height:1}
+.dc-snack .dc-snack-x::after{inset:-10px -6px -10px -2px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dc-snack{background:var(--av-reserva,rgba(14,28,58,.94))}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.dc-snack{background:var(--av-reserva,rgba(14,28,58,.94));-webkit-backdrop-filter:none;backdrop-filter:none}}
 .dc-lh-t{margin:0;font-size:19px;line-height:1.25;font-weight:700;color:var(--ink);overflow-wrap:anywhere;text-transform:none;letter-spacing:0}
 .dc-lh-m{font-size:13px;color:var(--faint);overflow-wrap:anywhere}
 .dc-tag{font-size:11px;font-weight:600;color:#B9D2FF;border:1px solid rgba(111,168,255,.45);border-radius:999px;padding:1px 8px;vertical-align:3px}

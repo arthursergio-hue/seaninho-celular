@@ -403,6 +403,7 @@ function fecharVisor() {
   semRecorte();
   $("visor").classList.add("hidden");
   $("vAlta").classList.add("hidden");
+  if (typeof raiz.avisar === "function" && typeof raiz.andamento === "function" && $("vAviso")) { raiz.andamento("vAviso", ""); raiz.avisar("vAviso", ""); }
   $("vImg").removeAttribute("src");
   V.opts = null; V.dedos.clear();
 }
@@ -1075,8 +1076,18 @@ function iniciar() {
   if (window.visualViewport) visualViewport.addEventListener("resize", seguir);
 }
 
-// Um aviso curto no visor (em cima da imagem), por `ms`.
+// Um aviso curto no visor (em cima da imagem).
+// 08/12 (o cético da pro-131): é o mesmo cartão de vidro dos avisos da página, no lugar #vAviso do visor, pela fila da
+// página (o ✕, ~8 s para o passageiro, a conta pausada fora da tela, o toque que abre o texto cortado): o `ms` de antes
+// (2,2 a 6 s) fica só para o 0, que é andamento ("Pedindo o PDF ao PC…", com a rodinha) e ocupa o lugar enquanto dura.
+// O #vAlta continua só para a imagem em alta (o "Baixando em alta…" e o "tocar para tentar de novo").
 function avisoVisor(texto, ms = 3500, spin = false) {
+  if (typeof raiz.avisar === "function" && typeof raiz.andamento === "function" && $("vAviso")) {
+    if (spin || !ms) return raiz.andamento("vAviso", String(texto), true);
+    raiz.andamento("vAviso", "");
+    const t = String(texto);
+    return raiz.avisar("vAviso", t, {erro: /^(?:Não |Este navegador|A imagem ainda|A página ainda)/.test(t), ok: /^✓/.test(t)});
+  }
   const a = $("vAlta");
   a.innerHTML = spin ? `<i class="spin"></i>` : ""; a.append(texto); a.onclick = null; a.classList.remove("hidden");
   clearTimeout(a._sumir);

@@ -1,0 +1,103 @@
+/* O aéreo 360 no Foco do celular (foco_360.js; 12/12/2026). O quadro é o .fc-q do Foco (foco.css: o rótulo no canto, o
+   selo à direita, a linha embaixo), na largura toda do bloco e no 16:9, com o Pannellum dentro; a tela cheia copia a do
+   tour 360 da Kel no 3D viewer (tour.css: o panorama na tela toda, o título em cima num vidro escuro, os botões redondos
+   embaixo, a dica que some) no tom do #fc-cmp do Foco. O selo «360°» usa a cor da etapa (--fc-c), como os outros. O
+   pendente com a última imagem boa gira como o pronto, com o sinal no canto (a 3ª rodada do cético, o mesmo do PC). */
+
+/* o quadro: a largura toda (a 390 px, 358 × 201 px), para ver girar */
+#p-foco .fc-grade>.f360-li{grid-column:1/-1;min-width:0}
+#p-foco .fc-q.f360{cursor:default}
+#p-foco .f360-foto{aspect-ratio:16/9;background:#0B1324;animation:none}
+#p-foco .f360-foto>img{object-fit:cover}
+#p-foco .f360-palco{position:absolute;inset:0;z-index:1;display:block}
+#p-foco .f360-palco .f360-pano{position:absolute;inset:0}
+/* o Pannellum: sem o fundo dele, sem a caixa de «carregando» (a imagem parada fica por baixo) e sem o «About» do botão
+   direito */
+.f360-pano.pnlm-container,.f360-cheio-pano.pnlm-container{background:transparent}
+#p-foco .f360-pano .pnlm-load-box{display:none!important}
+.f360-pano .pnlm-about-msg,.f360-cheio-pano .pnlm-about-msg{display:none!important}
+/* o toque no quadro (o dedo): um botão por cima do visualizador (o Pannellum prende o dedo que desce). (12/12, o cético) O
+   pan-y deixa com o navegador só o dedo de pé (a página rola) e manda o de lado ao foco_360.js, que gira o aéreo ali
+   mesmo; o toque curto abre a tela cheia. Com o mouse, ele sai do caminho: arrastar mexe no quadro (o Pannellum) */
+#p-foco .f360-foto{touch-action:pan-y}
+#p-foco .f360-toque{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;border:0;background:none;
+  cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@media (hover:hover) and (pointer:fine){#p-foco .f360-toque{pointer-events:none}#p-foco .f360-palco{cursor:grab}}
+#p-foco .f360-toque:focus-visible{outline:2px solid var(--gold-2);outline-offset:-2px;border-radius:12px}
+#p-foco .f360 .fc-vista,#p-foco .f360 .fc-selo{z-index:3;pointer-events:none}
+/* (12/12, 3ª rodada) o nome em palavras no canto nunca corta nem passa por baixo do «360°»: o que não cabe desce para a
+   linha de baixo do rótulo */
+#p-foco .f360 .fc-vista{max-width:calc(100% - 4.6rem);overflow-wrap:anywhere}
+/* o ⛶ no canto de baixo, 44 px de toque */
+#p-foco .f360-cheia{position:absolute;z-index:4;right:4px;bottom:4px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;
+  border:0;border-radius:12px;background:transparent;color:#fff;font-size:20px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#p-foco .f360-cheia::before{content:"";position:absolute;inset:7px;border-radius:9px;background:rgba(10,14,26,.66);box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:-1}
+#p-foco .f360-cheia:focus-visible{outline:2px solid var(--gold-2);outline-offset:-4px}
+/* a linha embaixo (a .fc-linha do Foco): «360 · 15h58», «renderizando · sai ~16h00». (12/12, o cético da 3ª rodada) Sempre
+   inteira: o que não cabe desce para a linha de baixo, nunca o «…» (o «renderizando de novo · conferindo o arquivo novo»
+   não cabia a 390 px). O nome da vista fica no rótulo do canto, inteiro (o .fc-vista, sem corte) */
+#p-foco .f360-linha{display:block;margin-top:2px;padding-left:7px;border-left:2px solid var(--fc-c,var(--stroke-2));font-size:12.5px;
+  font-weight:600;line-height:1.32;color:#DCE3F0;white-space:normal;overflow-wrap:anywhere}
+#p-foco .f360[data-f360-estado=renderizando] .f360-linha{color:#F2C46B}
+
+/* o renderizando sem imagem: o cartão neutro tracejado e a rodinha leve no meio, com a linha */
+#p-foco .f360-rend{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  padding:34px 10px 10px;text-align:center;color:#E7ECF6;font-size:13px;line-height:1.3;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 60%,rgba(201,134,28,.10),transparent 70%);border:1.5px dashed var(--stroke-2);border-radius:inherit}
+#p-foco .f360-rend b{font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#p-foco .f360-roda{display:block;width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.16);
+  border-top-color:#F2C46B;animation:f360-roda 1.6s linear infinite}
+@keyframes f360-roda{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#p-foco .f360-roda{animation-duration:6s}}
+/* (12/12, o cético da 3ª rodada; o .f360-est[data-e="rend"] do Foco do PC) com a fonte v1.3 o pendente COM a última imagem
+   boa («renderizando de novo · sai ~18h30») é o estado comum dos aéreos, por horas: a imagem gira inteira, sem esmaecer e
+   sem dessaturar (o pedido: «ver certinho rodando»); no quadro, o estado é só o pontinho ocre pulsando num círculo escuro
+   no canto de baixo à esquerda (sem texto por cima da imagem; o dedo passa por ele), e a linha de baixo diz o texto */
+#p-foco .f360-sinal{position:absolute;z-index:3;left:10px;bottom:10px;display:grid;place-items:center;padding:7px;border-radius:50%;
+  background:rgba(14,11,8,.6);pointer-events:none}
+#p-foco .f360-pulso{display:block;width:9px;height:9px;border-radius:50%;background:#F2C46B;box-shadow:0 0 0 0 rgba(242,196,107,.6);
+  animation:f360-pulso 1.6s ease-out infinite}
+@keyframes f360-pulso{0%{box-shadow:0 0 0 0 rgba(242,196,107,.6)}100%{box-shadow:0 0 0 10px rgba(242,196,107,0)}}
+@media (prefers-reduced-motion:reduce){#p-foco .f360-pulso{animation:none}}
+/* o conferindo (o mesmo nome regravado: o pano null): a prévia fica parada, quase sem esmaecer (o pôster do PC), até o PC
+   conferir de novo; sem o ⛶ e sem o toque (o PC também não abre) */
+#p-foco .f360-foto.f360-conferindo>img{opacity:.9;filter:saturate(.92)}
+
+/* ---- a tela cheia ---------------------------------------------------------------------------------------------------- */
+body.f360-aberto{overflow:hidden}
+body.f360-aberto #appAviso{z-index:8}
+.f360-tela{position:fixed;inset:0;z-index:6;background:#050A18;color:#EEF2FA;overscroll-behavior:contain;-webkit-user-select:none;
+  user-select:none;-webkit-touch-callout:none}
+.f360-cheio{position:absolute;inset:0}
+.f360-cheio-previa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(6px);opacity:.75}
+.f360-cheio-pano{position:absolute;inset:0}
+.f360-topo{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;
+  padding:calc(var(--top,0px) + 8px) 10px 10px;background:linear-gradient(rgba(5,10,24,.82),rgba(5,10,24,0));pointer-events:none}
+.f360-topo>*{pointer-events:auto}
+.f360-fechar{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;
+  background:rgba(10,14,26,.66);color:#fff;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.f360-tit{min-width:0;display:flex;flex-direction:column;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.f360-tit b{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f360-tit small{font-size:12.5px;color:#C9D3E6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f360-controles{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+  padding:10px 10px calc(var(--bottom,0px) + 14px);background:linear-gradient(rgba(5,10,24,0),rgba(5,10,24,.78));pointer-events:none}
+.f360-controles>*{pointer-events:auto}
+.f360-ctrl{display:inline-grid;place-items:center;min-width:44px;height:44px;margin:0;padding:0 12px;border:1px solid rgba(255,255,255,.16);
+  border-radius:22px;background:rgba(10,14,26,.72);color:#fff;font:600 19px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.f360-ctrl[data-f360-giro][aria-pressed=false]{color:#8FA0BF}
+.f360-ctrl.f360-giroscopio{font-size:14px;padding:0 14px}
+.f360-ctrl.f360-giroscopio[aria-pressed=true]{background:#1F5E43;border-color:#48D680}
+.f360-ctrl[hidden]{display:none}
+.f360-ctrl:focus-visible,.f360-fechar:focus-visible{outline:2px solid var(--gold-2,#E8C26A);outline-offset:2px}
+.f360-aviso{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(var(--bottom,0px) + 72px);margin:0;padding:8px 12px;border-radius:10px;
+  background:rgba(10,14,26,.86);color:#F2C46B;font-size:13px;line-height:1.35;text-align:center}
+.f360-aviso[hidden]{display:none}
+.f360-dica{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:8px 14px;border-radius:999px;
+  background:rgba(10,14,26,.66);color:#fff;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s}
+.f360-dica.some{opacity:0}
+.f360-tela .pnlm-load-box{background:rgba(10,14,26,.8);border-radius:12px}
+/* ‹ 1 de 4 › no topo da tela cheia (o .fc-cmp-navs do Foco): passa o aéreo sem voltar ao Início */
+.f360-navs{flex:none;margin-left:auto;display:flex;align-items:center;gap:4px}
+.f360-pos{min-width:3.2em;text-align:center;font-size:12.5px;color:#C9D3E6;white-space:nowrap}
+.f360-navs .f360-ctrl{padding:0;width:44px;font-size:22px}

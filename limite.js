@@ -10,6 +10,13 @@
 //     "alerta"), então o cartão traduz o texto; as linhas de ferramenta depois do aviso não tiram o cartão; e o "já mandou
 //     depois" olha também a fila local (o 🕓 que ainda não chegou ao banco).
 // Sem tela e sem rede nas contas (rodam no Node). O DOM só no ligar/pintar. Todo texto de fora entra por esc().
+// 11/12 (o chat reserva, chat_reserva.js; contrato docs/CHAT-RESERVA.md do konoha-local): (1) as duas conversas do chat
+// reserva (o lado do IA Hub e o do Nemotron) nunca ganham este cartão nem o «no limite»: o erro delas é do porteiro da
+// reserva, e o «Continuar» só gerava outro erro; a causa vai na faixa delas (ChatReserva.causaCurta). (2) No cartão da
+// central (no chat dela e no Início), o lugar reservado do «Entrar de novo» recebe o «🛟 Usar o chat reserva» (o mesmo
+// botão do limite.js do Konoha), que só ABRE a conversa do chat reserva (nunca manda nada); no login ele vem primeiro,
+// porque o «Continuar» não resolve o token revogado. (3) Sem o cartão, o central_fora do retrato do Konoha (a central sem
+// responder, ctx.centralFora) vira o cartão «fora», com o texto do Konoha, o «há N min» e o mesmo botão.
 (function (raiz) {
 "use strict";
 
@@ -23,6 +30,9 @@ const CHAVE = "seaninho.limite";
 
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]));
 const dois = n => String(n).padStart(2, "0");
+// 11/12: a conversa é do chat reserva? (o ChatReserva da página; sem ele, nenhuma é)
+const daReserva = s => { try { const C = raiz.ChatReserva; return !!(C && typeof C.lado === "function" && C.lado(s)); } catch (e) { return false; } };
+const RESERVA = "Usar o chat reserva";
 
 // ---- o horário de volta (avisos.py 66-125) -------------------------------------------------------------------------
 const RESETS = /(?:(?<mes>[A-Za-z]{3,9})\.?\s+(?<dia>\d{1,2})(?:,|\s+at|\s+às)?\s+)?(?:at\s+)?(?<h>\d{1,2})(?::(?<m>\d{2}))?\s*(?<ap>[ap]\.?m\.?)?(?:\s*\((?<tz>[^)]+)\))?/i;
@@ -214,7 +224,7 @@ function tituloDe(c, nome) {
 // "limited" do scripto) e sem aviso legível, {} ("no limite" sem hora); sem nada, null. ctx (opcional, o da página): o
 // jaMandouDepois(pc, id, t) do cartão, para os quatro lugares dizerem o mesmo que ele (o "continuar" já mandado tira o limite)
 function daSessao(s, agora, ctx) {
-  if (!s) return null;
+  if (!s || daReserva(s)) return null;   // 11/12: o chat reserva não fica «no limite» (o erro é do porteiro, com a causa)
   agora = agora || Date.now();
   const ja = ctx && typeof ctx.jaMandouDepois === "function" ? t => ctx.jaMandouDepois(s.pc, s.id, t) : null;
   const c = cartaoDe(s.conversa, ja ? {jaMandouDepois: ja} : undefined);
@@ -231,10 +241,12 @@ function daSessao(s, agora, ctx) {
 const AMPULHETA = `<svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><path d="M9 4h14M9 28h14M10 4c0 7 6 8 6 12s-6 5-6 12M22 4c0 7-6 8-6 12s6 5 6 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.4 24.5c1.2-1.6 2.4-2 3.6-2s2.4.4 3.6 2z" fill="currentColor" opacity=".85"/></svg>`;
 const ERRO_ENVIO = "Não deu para confirmar o envio. Confira a conversa antes de tentar de novo.";
 
-// O cartão em HTML. o: {agora, estado ("enviando"|"ok"|"erro"|""), pc, sessao, noInicio, nomeSessao, entra}
+// O cartão em HTML. o: {agora, estado ("enviando"|"ok"|"erro"|""), pc, sessao, noInicio, nomeSessao, entra, reserva (11/12:
+// o «🛟 Usar o chat reserva», só no cartão da central)}
 function htmlCartao(c, o) {
   if (!c) return "";
   o = o || {};
+  if (c.tipo === "fora") return htmlFora(c, o);
   const agora = o.agora || Date.now(), estado = o.estado || "";
   const volta = linhaVolta(c, agora);
   const rot = estado === "enviando" ? "Enviando…" : estado === "ok" ? "Enviado ✓" : rotuloBotao(c, agora);
@@ -242,13 +254,27 @@ function htmlCartao(c, o) {
   const base = o.noInicio ? "" : `<p class="lim-pergunta">${esc(PERGUNTAS[c.tipo] || "Já trocou de conta?")}</p>`;
   // o espaço do "Entrar de novo" (login), como no Konoha: o Arthur ainda vai decidir; nada abre navegador nem mexe em conta
   const ver = o.noInicio ? "" : `<button type="button" class="lim-ver" data-lim-ver="">Ver sessões paradas</button>`;
+  // 11/12: o «Usar o chat reserva» no lugar reservado; no login ele vem primeiro (o Continuar não resolve o token revogado)
+  const login = c.tipo === "login", res = o.reserva ? `<button type="button" class="lim-reserva${login ? " principal" : ""}" data-lim-reserva="${esc(c.tipo)}">🛟 ${RESERVA}</button>` : "";
   return `<section class="lim-cartao${o.noInicio ? " lim-inicio" : ""}${o.entra ? " entra" : ""}" data-tipo="${esc(c.tipo)}" data-lim-id="${esc(c.id)}" data-rotulo="${esc(rotuloBotao(c, agora))}" aria-label="Aviso de limite da conta">`
     + `<div class="lim-topo"><div class="lim-ic">${AMPULHETA}</div><div class="lim-tx"><h3 class="lim-titulo">${esc(tit)}</h3>`
     + `<p class="lim-volta"${volta ? "" : " hidden"}>${esc(volta)}</p></div></div>`
-    + `<div class="lim-base">${base}<div class="lim-bts">`
-    + `<button type="button" class="lim-continuar" data-lim-continuar="${esc(c.id)}" data-pc="${esc(o.pc || "")}" data-sessao="${esc(o.sessao || "")}"${estado === "enviando" || estado === "ok" ? " disabled" : ""}>${esc(rot)}</button>`
-    + `<!-- aqui entra o "Entrar de novo" (login), quando o Arthur decidir -->${ver}</div>`
+    + `<div class="lim-base">${base}<div class="lim-bts">${login ? res : ""}`
+    + `<button type="button" class="lim-continuar${login && res ? " sec" : ""}" data-lim-continuar="${esc(c.id)}" data-pc="${esc(o.pc || "")}" data-sessao="${esc(o.sessao || "")}"${estado === "enviando" || estado === "ok" ? " disabled" : ""}>${esc(rot)}</button>`
+    + `${login ? "" : res}<!-- aqui entra o "Entrar de novo" (login), quando o Arthur decidir -->${ver}</div>`
     + `<p class="lim-erro" role="alert">${estado === "erro" ? esc(ERRO_ENVIO) : ""}</p></div></section>`;
+}
+// 11/12: o cartão «fora» (a central sem responder, o central_fora do Konoha já passado pelo ChatReserva.centralFora:
+// {motivo, texto, quando, id}): o texto do Konoha, o «há N min» e o «Usar o chat reserva»; sem como usar, a frase de onde
+// ele roda. «Agora não» esconde este (o id; um id novo traz o cartão de volta).
+function htmlFora(c, o) {
+  const f = c.fora || {};
+  const bt = o.reserva ? `<button type="button" class="lim-reserva principal" data-lim-reserva="${esc(f.motivo || "fora")}">🛟 ${RESERVA}</button>`
+    : `<p class="lim-pergunta">O chat reserva roda em Konoha, com o Konoha aberto no WIN.</p>`;
+  return `<section class="lim-cartao lim-fora${o.noInicio ? " lim-inicio" : ""}${o.entra ? " entra" : ""}" data-tipo="fora" data-motivo="${esc(f.motivo)}" data-lim-id="${esc(c.id)}" aria-label="A central não está respondendo">`
+    + `<div class="lim-topo"><div class="lim-ic">${AMPULHETA}</div><div class="lim-tx"><h3 class="lim-titulo">${esc(f.texto)}</h3>`
+    + `<p class="lim-volta"${f.quando ? "" : " hidden"}>${esc(f.quando)}</p></div></div>`
+    + `<div class="lim-base"><div class="lim-bts">${bt}<button type="button" class="lim-ver" data-lim-fora-x="${esc(c.id)}">Agora não</button></div></div></section>`;
 }
 
 const CSS = `
@@ -273,6 +299,13 @@ const CSS = `
 .lim-continuar:disabled{opacity:.85;cursor:default}
 .lim-continuar:focus-visible,.lim-ver:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px}
 .lim-ver{min-height:44px;padding:0 4px;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+/* 11/12: o «🛟 Usar o chat reserva» (o principal no login e no cartão «fora»; o Continuar passa a secundário) */
+.lim-reserva{flex:1 1 100%;min-height:48px;padding:0 18px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid var(--stroke-2);color:var(--ink);font-size:16px;font-weight:700}
+.lim-reserva.principal{background:var(--coral);color:var(--navy);border-color:transparent;box-shadow:0 4px 14px -4px rgba(255,90,79,.7)}
+.lim-continuar.sec{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--stroke-2);box-shadow:none}
+.lim-reserva:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px}
+.lim-reserva:active{transform:scale(.98)}
+.lim-fora .lim-topo,.lim-inicio.lim-fora>.esp-cab{background:linear-gradient(135deg,#34497F 0%,#54478A 55%,#6E4483 100%)}
 .lim-erro{margin:6px 0 0;font-size:13.5px;color:#FFB1AA}
 .lim-erro:empty{display:none}
 /* no Início: só o topo e o botão (o "Já trocou de conta?" fica no chat); o ▾ do Início organizável entra no degradê */
@@ -316,12 +349,24 @@ const enviado = id => !!guardados.env[id] || estados[id] === "enviando" || estad
 
 // O cartão da hora para uma sessão: o do cartaoDe; o que acabou de ser mandado continua até sair ("Enviado ✓")
 function cartaoDaHora(s, ctx) {
-  if (!s) return null;
+  if (!s || daReserva(s)) return null;   // 11/12: o chat reserva tem a faixa dele (a causa do porteiro), nunca este cartão
   const ja = ctx && typeof ctx.jaMandouDepois === "function" ? t => ctx.jaMandouDepois(s.pc, s.id, t) : null;
   const c = cartaoDe(s.conversa, {jaMandouDepois: ja});
   if (c) return escondido(c.id) ? null : c;
   const c0 = ja ? cartaoDe(s.conversa) : null;
   return c0 && !escondido(c0.id) && (estados[c0.id] === "enviando" || estados[c0.id] === "ok") ? c0 : null;
+}
+// 11/12: ctx.reserva (bool ou função) diz se o chat reserva está à mão; ctx.ehCentral(s), se a conversa é a da central;
+// ctx.centralFora (o objeto ou a função), a tira «central fora» já pronta ({motivo, texto, quando, id}: o
+// ChatReserva.centralFora do retrato). O botão e o cartão «fora» só na central (e no Início, que é dela).
+const valor = v => { try { return typeof v === "function" ? v() : v; } catch (e) { return null; } };
+const daCentral = (s, ctx) => !!(s && ctx && typeof ctx.ehCentral === "function" && ctx.ehCentral(s));
+function foraDaHora(s, ctx, noInicio) {
+  if (!ctx || !(noInicio || daCentral(s, ctx))) return null;
+  const f = valor(ctx.centralFora);
+  if (!f || typeof f !== "object" || !String(f.texto || "").trim()) return null;
+  const id = "fora:" + String(f.id || f.motivo || "central");
+  return escondido(id) ? null : {id, tipo: "fora", fora: f};
 }
 const todos = (doc, id) => [...doc.querySelectorAll(".lim-cartao")].filter(x => x.dataset.limId === id);
 function sair(el) {
@@ -393,13 +438,15 @@ const linhaEscondida = doc => { const s = doc && doc.getElementById && doc.getEl
 function pintar(el, s, ctx) {
   if (!el) return;
   ctx = ctx || {};
-  const agora = ctx.agora || Date.now(), c = cartaoDaHora(s, ctx), doc = el.ownerDocument || (op && op.doc);
+  const agora = ctx.agora || Date.now(), c = cartaoDaHora(s, ctx) || foraDaHora(s, ctx), doc = el.ownerDocument || (op && op.doc);
   const atual = el.querySelector(".lim-cartao:not(.saindo)");
-  esconderLinha(doc, c ? c.id : "");
+  esconderLinha(doc, c && c.tipo !== "fora" ? c.id : "");
   if (!c) { if (atual) sair(atual); return; }
-  if (atual && atual.dataset.limId === c.id) {
-    const v = atual.querySelector(".lim-volta"), lv = linhaVolta(c, agora);
+  const reserva = !!(valor(ctx.reserva) && daCentral(s, ctx));   // 11/12: o «Usar o chat reserva» só na conversa da central
+  if (atual && atual.dataset.limId === c.id && !!atual.querySelector("[data-lim-reserva]") === reserva) {
+    const v = atual.querySelector(".lim-volta"), lv = c.tipo === "fora" ? String(c.fora.quando || "") : linhaVolta(c, agora);
     if (v) { if (v.textContent !== lv) v.textContent = lv; v.hidden = !lv; }
+    if (c.tipo === "fora") return;
     atual.dataset.rotulo = rotuloBotao(c, agora);
     rotular(c.id, c, agora);
     return;
@@ -407,19 +454,22 @@ function pintar(el, s, ctx) {
   if (atual) atual.remove();
   const entra = !animados.has(c.id);
   animados.add(c.id);
-  el.innerHTML = htmlCartao(c, {agora, estado: estados[c.id], pc: s.pc, sessao: s.id, entra});
+  el.innerHTML = htmlCartao(c, {agora, estado: estados[c.id], pc: s.pc, sessao: s.id, entra, reserva});
 }
 // O bloco "limite" do Início: só o da central do Chat (o Hokage); "" sem aviso
+// 11/12: sem o cartão de limite, o «fora» (o central_fora do retrato, mesmo com a central fora da lista); o «Usar o chat
+// reserva» em ambos, quando o ctx.reserva diz que dá
 function blocoInicio(central, ctx) {
   ctx = ctx || {};
-  const c = cartaoDaHora(central, ctx);
+  const c = cartaoDaHora(central, ctx) || foraDaHora(central, ctx, true);
   if (!c) return "";
   const agora = ctx.agora || Date.now();
   const nomeSessao = /^maestro/i.test(String((central && (central.titulo || central.nome)) || "")) && central.pc
     ? `O maestro do ${typeof ctx.nomePc === "function" ? ctx.nomePc(central.pc) : central.pc}` : "O Hokage";
   const entra = !animados.has("i:" + c.id);
   animados.add("i:" + c.id);
-  return htmlCartao(c, {agora, estado: estados[c.id], pc: central.pc, sessao: central.id, noInicio: true, nomeSessao, entra});
+  return htmlCartao(c, {agora, estado: estados[c.id], pc: central ? central.pc : "", sessao: central ? central.id : "", noInicio: true, nomeSessao,
+    entra, reserva: !!valor(ctx.reserva)});
 }
 // O pisca das sessões paradas (quando a galeria não está: o bloco inteiro)
 function piscar(el) {
@@ -429,7 +479,8 @@ function piscar(el) {
   el.classList.add("lim-pisca");
   setTimeout(() => el.classList.remove("lim-pisca"), 1600);
 }
-// ctx: {doc, store, enviar(pc, id, texto) -> bool | Promise<bool>, verParadas()}
+// ctx: {doc, store, enviar(pc, id, texto) -> bool | Promise<bool>, verParadas(), reserva(motivo) (11/12: abre o chat
+// reserva; nunca manda nada)}
 function ligar(ctx) {
   if (op && op.doc && op.ouvinte) op.doc.removeEventListener("click", op.ouvinte);
   op = Object.assign({}, ctx);
@@ -439,13 +490,17 @@ function ligar(ctx) {
     if (!alvo) return;
     const b = alvo.closest("[data-lim-continuar]");
     if (b) { e.preventDefault(); if (!b.disabled) continuar(b); return; }
+    const r = alvo.closest("[data-lim-reserva]");   // 11/12
+    if (r) { e.preventDefault(); if (typeof op.reserva === "function") op.reserva(r.dataset.limReserva || ""); return; }
+    const x = alvo.closest("[data-lim-fora-x]");     // 11/12: «Agora não» no cartão «fora»
+    if (x) { e.preventDefault(); sumir(x.dataset.limForaX); return; }
     if (alvo.closest("[data-lim-ver]")) { e.preventDefault(); if (typeof op.verParadas === "function") op.verParadas(); }
   };
   if (op.doc) op.doc.addEventListener("click", op.ouvinte);
 }
 
-const Limite = {CARTAO_TIPOS, TITULOS, ERRO_ENVIO, traduzir, parseVolta, reconhecido, cartaoDe, daSessao, faltam, linhaVolta,
-  rotuloBotao, titulo, tituloDe, htmlCartao, CSS, ligar, pintar, blocoInicio, piscar, linhaDoAviso,
+const Limite = {CARTAO_TIPOS, TITULOS, ERRO_ENVIO, RESERVA, traduzir, parseVolta, reconhecido, cartaoDe, daSessao, faltam, linhaVolta,
+  rotuloBotao, titulo, tituloDe, htmlCartao, htmlFora, CSS, ligar, pintar, blocoInicio, piscar, linhaDoAviso,
   _estado: () => ({estados: Object.assign({}, estados), guardados: JSON.parse(JSON.stringify(guardados))}), esc};
 if (typeof module !== "undefined" && module.exports) module.exports = Limite;
 else raiz.Limite = Limite;
