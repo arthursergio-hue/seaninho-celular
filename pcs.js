@@ -66,6 +66,9 @@ const daPonte = s => String(s.pasta || "").toLowerCase() === "ponte-claude"
 function sessaoDoMaestro(o, sessoes) {
   if (!o) return "";
   const nome = nomeDoCiclo(o), publicada = String(o.sessao || "");
+  // 14/12: o agente achou a central pelo sessao-central.json do PC (a do Konoha e do Monitor geral; no WIN, a do Herdr
+  // fora da ponte-claude): ela vale, mesmo com outra sessão chamada "hokage" no PC
+  if (o.fonte === "central" && publicada) return publicada;
   if (!nome || nome === "maestro") return publicada;
   const lista = (sessoes || []).filter(s => s && s.id);
   const achada = lista.find(s => comNome(s, nome) && daPonte(s)) || lista.find(s => comNome(s, nome));
@@ -81,6 +84,64 @@ function nomeDoMaestro(o) {
   const n = String((o && o.maestro) || "").trim();
   return /^[A-Za-zÀ-ÿ]{2,24}$/.test(n) ? n[0].toUpperCase() + n.slice(1).toLowerCase() : "Maestro";
 }
+// ---- 14/12 (pedido do Arthur às 17h09, pelo celular: «Quero o Hokage que win aqui.»): o Hokage do app é a central do
+// WIN, e a do notebook fica à parte, como «Hokage do Suna» ----------------------------------------------------------------
+// Cada PC publica a orquestra dele (hoje.painel.orquestra; o agente de 14/12 põe no WIN a central do sessao-central.json,
+// a do Herdr em C:\dev\_maquina). A página usava a orquestra do PRIMEIRO PC da lista (o SEAZONE192, pela ordem do banco)
+// para tudo. Agora a PRINCIPAL (o Chat, o "Reabrir", o nome nos botões) é a do WIN quando ela tem sessão; sem ela, a de
+// antes (a primeira que publica, como o orquestraDe da página). As outras ficam com a vila no nome ("Hokage do Suna").
+// O Para você e o quadro continuam com a orquestra do próprio PC (o orquestraDe), sem misturar com a sessão do WIN.
+const PC_DO_HOKAGE = "WIN-EAD6OD66GE7";
+// a regra do vilas.js (KonohaVilas, a frente das vilas, com os vilas-casos.json) enquanto ele não está na página
+const VILA_KONOHA = /^win(?:$|[-_ ])/i, VILA_SUNA = /seazone\s*192|notebook/i;
+function vilaDe(pc) {   // "Konoha", "Suna" ou "" (o PC sem vila)
+  const t = String(pc || "").trim(), V = raiz.KonohaVilas;
+  if (!t) return "";
+  if (V && typeof V.vila === "function" && V.VILAS) {
+    const v = V.vila(t);
+    return (v && V.VILAS[v] && String(V.VILAS[v].curto || "")) || "";
+  }
+  return VILA_KONOHA.test(t) ? "Konoha" : VILA_SUNA.test(t) ? "Suna" : "";
+}
+const pcCurto = pc => { const t = String(pc || ""); return t.length > 11 && t.includes("-") ? t.split("-")[0] : t; };
+// O nome de uma central na tela: a principal, o nome dela ("Hokage"); as outras, com a vila ("Hokage do Suna") ou, num PC
+// sem vila, com o PC ("Hokage · SALA", como era)
+function nomeDaCentral(nome, pc, principal = false) {
+  const n = String(nome || "").trim() || "Hokage";
+  if (principal) return n;
+  const v = vilaDe(pc);
+  return v ? `${n} do ${v}` : `${n} · ${pcCurto(pc)}`;
+}
+const orquestraDoPainel = p => {
+  const o = p && p.hoje && p.hoje.painel && p.hoje.painel.orquestra;
+  return o && typeof o === "object" && !Array.isArray(o) ? o : null;
+};
+// As centrais, uma por PC que publica a orquestra, na ordem da lista: [{pc, sessao, base, nome, principal, ligado,
+// orquestra}] (base: o nome do ciclo, "Hokage" ou "Maestro"; nome: o da tela, com a vila nas que não são a principal).
+// opcoes.online(p): o PC está ligado (o online() da página); sem ele, todos contam como ligados.
+// A principal (o cético de 14/12: o WIN desligado, como em 08/12 às 22h29, prendia o Chat na central morta dele, e a do
+// Suna, a única viva, virava «Hokage do Suna»): 1) a do WIN com sessão e ligado; 2) a primeira com sessão num PC ligado;
+// 3) nenhuma ligada com sessão: a do WIN com sessão (a última conhecida); 4) a primeira com sessão; 5) a primeira que
+// publica (o orquestraDe).
+function centrais(lista, opcoes) {
+  const on = opcoes && typeof opcoes.online === "function"
+    ? p => { try { return !!opcoes.online(p); } catch (e) { return false; } } : () => true;
+  const out = [];
+  for (const p of Array.isArray(lista) ? lista : []) {
+    const o = orquestraDoPainel(p);
+    if (!o || !p.pc) continue;
+    out.push({pc: String(p.pc), sessao: sessaoDoMaestro(o, p.sessoes || []), base: nomeDoMaestro(o), ligado: on(p), orquestra: o});
+  }
+  const doWin = c => c.pc.trim().toUpperCase() === PC_DO_HOKAGE;
+  let i = out.findIndex(c => c.sessao && c.ligado && doWin(c));
+  if (i < 0) i = out.findIndex(c => c.sessao && c.ligado);
+  if (i < 0) i = out.findIndex(c => c.sessao && doWin(c));
+  if (i < 0) i = out.findIndex(c => c.sessao);
+  if (i < 0) i = out.length ? 0 : -1;
+  return out.map((c, k) => ({...c, principal: k === i, nome: nomeDaCentral(c.base, c.pc, k === i)}));
+}
+// A central principal (a do Chat): a do WIN com sessão e ligado; senão a de um PC ligado (ver centrais). null sem nenhuma.
+const principal = (lista, opcoes) => centrais(lista, opcoes).find(c => c.principal) || null;
 const ehMaestro = (s, orquestra) => {
   const nome = nomeDoCiclo(orquestra);
   if (nome && nome !== "maestro") return comNome(s, nome) || !!(orquestra.sessao && orquestra.sessao === s.id);
@@ -223,7 +284,7 @@ function historico(p, agora, n = 5) {
 
 const Pcs = {AGENTE_ENERGIA, ACAO, ONLINE_MS, energiaDe, pedidoDe, emCurso, estado, vizinhosDe, podeEnergia,
   avisosDaFolha, podeLigar, historico, mmss, hm, compararVersao, ehMaestro, sessaoDoMaestro, nomeDoMaestro, nomeNoMeio,
-  avisosDaRede};
+  avisosDaRede, PC_DO_HOKAGE, vilaDe, nomeDaCentral, centrais, principal};
 if (typeof module !== "undefined" && module.exports) module.exports = Pcs;
 raiz.Pcs = Pcs;
 })(typeof window !== "undefined" ? window : globalThis);

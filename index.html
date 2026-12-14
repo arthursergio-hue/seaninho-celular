@@ -2021,6 +2021,9 @@ let bancoV9 = false, aparelhos = [], prefs = {};
 let pcsAberto = false;
 const energiaDispensado = lerJson("seaninho.energiaDispensado", {});   // pc -> quando o "Deixar ligado" foi tocado
 let ultimoMaestro = lerJson("seaninho.maestro", null);                // {pc, sessao, cwd}: para o "Reabrir o maestro"
+// o cético de 14/12: a última central de CADA PC ({pc: {pc, sessao, cwd, nome}}), para o "Reabrir" do Suna não sumir com
+// o Hokage do app no WIN (o ultimoMaestro fica com a principal, para o Chat vazio e o nav_orq)
+let ultimosMaestros = (m => m && typeof m === "object" && !Array.isArray(m) ? m : {})(lerJson("seaninho.maestros", {}));
 const SEGURAR_MS = window.__segurarMs || 1500;
 
 // 0.8.9: com tempo-limite (15 s; 60 s com imagem ou áudio). Sem ele, uma rede que trava deixava o "Atualizando…" e o 🕓
@@ -2236,11 +2239,13 @@ function nomeDeCentral(s) {
   if (!cen || !cen.nome) return "";
   let doChat = true;
   if (pcsDeVerdade().length > 1 && window.NavOrq && NavOrq.centralParaChat) {
-    const c = NavOrq.centralParaChat({orquestra: orquestraDe(Object.values(pcs)), centrais: Mosaico.centrais(todasSessoes(), mzExtras()),
-      sessoes: todasSessoes(), ultimo: ultimoMaestro, online: pc => !!(pcs[pc] && online(pcs[pc]))});
+    const c = NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: Mosaico.centrais(todasSessoes(), mzExtras()),
+      sessoes: todasSessoes(), ultimo: ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc]))});
     doChat = !!c && c.pc === s.pc && String(c.id) === String(s.id);
   }
-  return cen.nome + (doChat ? "" : " · " + nomeCurtoPc(s.pc));
+  // 14/12: a que não é a do Chat leva a vila ("Hokage do Suna", Pcs.nomeDaCentral); sem o pcs.js novo, o PC
+  if (doChat) return cen.nome;
+  return Pcs.nomeDaCentral ? Pcs.nomeDaCentral(cen.nome, s.pc, false) : cen.nome + " · " + nomeCurtoPc(s.pc);
 }
 const nomeDaSessao = s => nomeDeCentral(s) || (s && (s.titulo || s.nome)) || "Sessão";
 // A caixa do ladrilho segue a da conversa (desenharDetalhe): PC desligado, esperando resposta, sem caminho de entrega.
@@ -2477,7 +2482,7 @@ function ramDe(p) {
   return m.ram_total_mb && m.ram_livre_mb != null ? Math.round(100 * (1 - m.ram_livre_mb / m.ram_total_mb)) : null;
 }
 function paradasParaFechar(pc) {
-  const o = orquestraDe(Object.values(pcs)), agora = Date.now();
+  const o = orquestraDoPc(pc), agora = Date.now();   // 14/12: a central deste PC (no WIN, a do Herdr) nunca entra
   // 0.9.0.15: a de segundo plano não tem aba para fechar
   return todasSessoes().filter(s => s.pc === pc && !s.desligado && !s.fundo && s.estado === "ociosa" && !s.permissao && !s.enquete
     && agora - (s.desde || 0) * 1000 > 120000 && String(s.titulo || "").trim().toUpperCase() !== "MAESTRO" && !(o && o.sessao === s.id));
@@ -2957,7 +2962,7 @@ function galeriaCtx(agora, lista, c) {
 // 07/12: a sessão do Hokage agora (a central do Chat, nav_orq.js; sem ele, a da orquestra do painel), para o bloco de limite
 const hokageAgora = () => {
   let c = window.NavOrq ? NavOrq.centralAgora() : null;
-  if (!c && !window.NavOrq) { const o = orquestraDe(Object.values(pcs)); c = o && o.sessao ? {pc: o.pc, id: o.sessao} : null; }
+  if (!c && !window.NavOrq) { const o = hokageDe(Object.values(pcs)); c = o && o.sessao ? {pc: o.pc, id: o.sessao} : null; }
   if (!c) return null;
   const id = String(c.id || "");
   return todasSessoes().find(s => s.pc === c.pc && (s.id === id || (id.length >= 8 && String(s.id).startsWith(id)))) || null;
@@ -3083,11 +3088,45 @@ function orquestraDe(lista) {
   }
   return null;
 }
-// meio: no meio da frase ("ao Hokage"; sem nome próprio, "ao maestro")
+// 14/12 (pedido do Arthur às 17h09, pelo celular: «Quero o Hokage que win aqui.»): o Hokage do app (o Chat, o "Reabrir",
+// o limite, o "Visto por último") é a central do WIN quando ela tem sessão (Pcs.principal); sem ela, a de antes (a primeira
+// que publica, o orquestraDe). O orquestraDe continua para o Para você, as Revisões, as frentes e o quadro: cada um com a
+// orquestra do próprio PC, sem misturar o Para você do Suna com a sessão do WIN. Sem o pcs.js novo (a casca troca um
+// arquivo por vez), como era.
+// O cético de 14/12: a principal olha se o PC está ligado (o online() daqui): com o WIN desligado, a do Suna ligado.
+function hokageDe(lista) {
+  const c = Pcs.principal ? Pcs.principal(lista, {online}) : null;
+  if (!c) return orquestraDe(lista);
+  return {...c.orquestra, pc: c.pc, sessao: c.sessao, nomeMaestro: c.base};
+}
+// A orquestra de um PC só (a folha de energia dele, as paradas para fechar dele, a central de um PC na lista)
+const orquestraDoPc = pc => orquestraDe(Object.values(pcs).filter(p => p.pc === pc));
+// meio: no meio da frase ("ao Hokage"; sem nome próprio, "ao maestro"). 14/12: o nome da central do orquestraDe (o Para
+// você, as frentes, o "Mandar pelo …"); quando ela não é a do Hokage do app, com a vila: "Hokage do Suna"
 const nomeMaestro = (meio = false) => {
-  const o = orquestraDe(Object.values(pcs)), n = (o && o.nomeMaestro) || "Maestro";
+  const lista = Object.values(pcs), o = orquestraDe(lista), n = (o && o.nomeMaestro) || "Maestro";
+  const base = meio && n === "Maestro" ? "maestro" : n, h = o && Pcs.nomeDaCentral ? hokageDe(lista) : null;
+  return h && h.pc !== o.pc ? Pcs.nomeDaCentral(base, o.pc, false) : base;
+};
+// 14/12: o nome do Hokage do app (o do Chat): o da central principal, sem a vila
+const nomeHokage = (meio = false) => {
+  const o = hokageDe(Object.values(pcs)), n = (o && o.nomeMaestro) || "Maestro";
   return meio && n === "Maestro" ? "maestro" : n;
 };
+// 14/12: as centrais da seção Hokage do Menu (NavOrq.secoes, secaoHokage): só as com a sessão na lista, com o nome da tela
+// ("Hokage", "Hokage do Suna") e a nota (a vila, "o do Chat" na principal, o estado). Com uma só, o Menu não mostra.
+function centraisDoMenu() {
+  if (!Pcs.centrais || !window.NavOrq || !NavOrq.acharSessao) return [];
+  const ss = todasSessoes();
+  return Pcs.centrais(Object.values(pcs), {online}).map(c => {
+    const s = c.sessao ? NavOrq.acharSessao(ss, c.pc, c.sessao) : null;
+    if (!s) return null;
+    const p = pcs[c.pc], est = !p || !online(p) ? "PC desligado" : s.estado === "perguntando" ? "espera você"
+      : s.estado === "trabalhando" ? "trabalhando" : "";
+    return {pc: c.pc, id: String(s.id), nome: c.nome, principal: c.principal,
+            nota: [Pcs.vilaDe(c.pc) || nomeCurtoPc(c.pc), c.principal ? "o do Chat" : "", est].filter(Boolean).join(" · ")};
+  }).filter(Boolean);
+}
 const linkSeguro = u => /^https:\/\//.test(String(u || "")) ? String(u) : "";
 // pro-105: o Para você premium (paravoce.js + pvlista.js); a casca velha, sem eles, desenha como era
 function blocoParaVoce(lista) { return pvPremium() ? blocoParaVocePremium(lista) : blocoParaVoceAntigo(lista); }
@@ -4036,7 +4075,7 @@ function cartaoPc(p, {o, viz, falhas, ss, agora}) {
   const pc = p.pc, ped = Pcs.pedidoDe(pedidos, pc), st = estadoPc(p, viz, ped), e = Pcs.energiaDe(p), pa = painelDe(p) || {};
   const m = pa.maquina || {}, on = online(p), pode = podeEnergiaDe(p), ram = ramDe(p), atras = Lista.compararVersao(p.versao, AGENTE_ATUAL) < 0;
   const topo = `<div class="pc-topo"><span class="ico" aria-hidden="true">${e.notebook === false ? "🖥️" : "💻"}</span>
-      <div class="nome"><b>${esc(pc)}${o && o.pc === pc ? ` <span title="o ${esc((Pcs.nomeNoMeio ? Pcs.nomeNoMeio(o) : "maestro"))} roda aqui">🎼</span>` : ""}</b>
+      <div class="nome"><b>${esc(pc)}${temCentral(pc, o) ? ` <span title="o ${esc(nomeDaCentralDoPc(pc, true))} roda aqui">🎼</span>` : ""}</b>
         <small class="${st.cor}"><i class="dot ${st.cor}"></i><span${dataAte(st)}>${esc(st.texto)}</span></small></div>
       <button class="pc-bt" data-en-folha="${esc(pc)}" aria-label="Hibernar, reiniciar ou desligar o ${esc(pc)}" ${on && pode.ok ? "" : "disabled"}>⏻</button>
       <button class="pc-bt" data-pc-menu="${esc(pc)}" aria-label="Mais ações do ${esc(pc)}" aria-haspopup="menu">⋯</button></div>
@@ -4077,9 +4116,10 @@ function cartaoPc(p, {o, viz, falhas, ss, agora}) {
       <p>${esc(lig.agora)}. Hoje, neste PC: ${esc(lig.motivo)}${placa && placa.mac ? ` (placa de cabo ${esc(placa.mac)})` : ""}.</p>
       <p>Para dar certo:</p><ul>${falta.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
   const hist = Pcs.historico(p, Date.now(), 5);
-  const reabre = pa.orquestra && !pa.orquestra.sessao && on && ultimoMaestro && ultimoMaestro.pc === pc && ultimoMaestro.sessao;
+  // o cético de 14/12: a última central DESTE PC (o mapa por PC), e não só a do Hokage do app
+  const reabre = pa.orquestra && !pa.orquestra.sessao && on && !!ultimoDoPc(pc);
   return `<section class="pcc ${st.cor === "off" ? "off" : ""}" data-pc-card="${esc(pc)}" aria-label="${esc(pc)}">${topo}${agoraEn}
-    ${reabre ? `<button class="btn" data-reabrir-maestro="${esc(pc)}">🎼 Reabrir o ${esc(nomeMaestro(true))}</button>` : ""}
+    ${reabre ? `<button class="btn" data-reabrir-maestro="${esc(pc)}">🎼 Reabrir o ${esc(nomeDaCentralDoPc(pc, true))}</button>` : ""}
     <div class="pc-sec"><h4>🩺 Saúde</h4><div class="pc-linhas">${saude}</div>${botaoRamCheia(p)}${notasDoMaestro(p)}</div>
     ${miaSecao(p)}
     ${conta}
@@ -4092,7 +4132,9 @@ function cartaoPc(p, {o, viz, falhas, ss, agora}) {
 function blocoMaestro(o, agora) {
   if (!o) return "";
   const parado = o.atualizado && agora / 1000 - o.atualizado > 45 * 60;
-  return `<section class="pcc"><div class="pc-topo"><span class="ico" aria-hidden="true">🎼</span><div class="nome"><b>${esc(o.nomeMaestro || "Maestro")}</b><small>no ${esc(nomeCurtoPc(o.pc))}</small></div></div>
+  // o cético de 14/12: o loop da orquestra do Suna, com a vila no nome quando o Hokage do app é o do WIN
+  const nome = o.pc ? nomeDaCentralDoPc(o.pc) : (o.nomeMaestro || "Maestro");
+  return `<section class="pcc"><div class="pc-topo"><span class="ico" aria-hidden="true">🎼</span><div class="nome"><b>${esc(nome)}</b><small>no ${esc(nomeCurtoPc(o.pc))}</small></div></div>
     <div class="pc-linhas" style="margin-top:8px">vigia ${o.vigia === true ? "ligada" : o.vigia === false ? `<span class="alerta critico">desligada</span>` : "sem leitura"} · última volta ${
       o.atualizado ? ha(o.atualizado * 1000) : "?"}${parado ? ` <span class="alerta">(o loop pode ter parado)</span>` : ""}</div></section>`;
 }
@@ -4491,7 +4533,20 @@ async function alternarAvisoPc(pc, ligar) {
 
 // "Reabrir o maestro" (decisão do Arthur): depois de reiniciar o PC dele, a conversa do maestro abre de novo no VS Code.
 function lembrarMaestro() {
-  const o = orquestraDe(Object.values(pcs));
+  const lista = Object.values(pcs);
+  // o cético de 14/12: a central de cada PC com sessão (a do WIN e a do Suna), cada uma no seu lugar
+  if (Pcs.centrais) {
+    let mudou = false;
+    const mapa = {...ultimosMaestros};
+    for (const c of Pcs.centrais(lista, {online})) {
+      if (!c.sessao) continue;
+      const s = ((pcs[c.pc] && pcs[c.pc].sessoes) || []).find(x => x.id === c.sessao), ant = mapa[c.pc];
+      const novo = {pc: c.pc, sessao: c.sessao, cwd: (s && s.cwd) || (ant && ant.cwd) || "", nome: c.base};
+      if (!ant || ["pc", "sessao", "cwd", "nome"].some(k => ant[k] !== novo[k])) { mapa[c.pc] = novo; mudou = true; }
+    }
+    if (mudou) { ultimosMaestros = mapa; store.set("seaninho.maestros", JSON.stringify(mapa)); }
+  }
+  const o = hokageDe(lista);   // 14/12: o Hokage do app (o do WIN com sessão e ligado)
   if (!o || !o.sessao) return;
   const s = ((pcs[o.pc] && pcs[o.pc].sessoes) || []).find(x => x.id === o.sessao);
   const novo = {pc: o.pc, sessao: o.sessao, cwd: (s && s.cwd) || (ultimoMaestro && ultimoMaestro.cwd) || ""};
@@ -4500,10 +4555,41 @@ function lembrarMaestro() {
     store.set("seaninho.maestro", JSON.stringify(novo));
   }
 }
+// A última central conhecida de um PC (o "Reabrir" do cartão dele e do Chat vazio): a do mapa por PC; sem ela (a página
+// de antes só guardava uma), o ultimoMaestro quando é daquele PC
+function ultimoDoPc(pc) {
+  const m = ultimosMaestros[pc];
+  if (m && m.pc === pc && m.sessao) return m;
+  return ultimoMaestro && ultimoMaestro.pc === pc && ultimoMaestro.sessao ? ultimoMaestro : null;
+}
+// O Chat vazio (o nav_orq) reabre a última central de um PC LIGADO: a principal, se o PC dela está ligado; senão a de
+// outro PC ligado (o WIN desligado e o hokage do Suna fechado: o "Reabrir" aponta para o Suna); senão a principal
+function ultimoParaChat() {
+  const ligado = pc => !!(pcs[pc] && online(pcs[pc]));
+  if (ultimoMaestro && ultimoMaestro.pc && ligado(ultimoMaestro.pc)) return ultimoMaestro;
+  return Object.values(ultimosMaestros).find(m => m && m.pc && m.sessao && ligado(m.pc)) || ultimoMaestro;
+}
+// O nome da central de um PC no "Reabrir": o da principal (o Hokage do app) sem a vila; o de outro PC, com a vila
+// ("Reabrir o Hokage do Suna"), quando a principal agora é a de outro PC com sessão
+function nomeDaCentralDoPc(pc, meio = false) {
+  const um = ultimoDoPc(pc), o = orquestraDoPc(pc);
+  const n = (um && um.nome) || (o && o.nomeMaestro !== "Maestro" && o.nomeMaestro) || nomeHokage();
+  const base = meio && n === "Maestro" ? "maestro" : n, h = hokageDe(Object.values(pcs));
+  return h && h.pc !== pc && h.sessao && Pcs.nomeDaCentral ? Pcs.nomeDaCentral(base, pc, false) : base;
+}
+// O 🎼 no cartão do PC (o cético de 14/12): o de antes (o PC da orquestra da aba, `o`) e cada PC que publica a orquestra
+// com a central aberta agora ou já conhecida (o WIN também, não só o primeiro da lista)
+function temCentral(pc, o) {
+  if (o && o.pc === pc) return true;
+  const x = orquestraDoPc(pc);
+  return !!(x && (x.sessao || ultimoDoPc(pc)));
+}
 function reabrirMaestro(pc) {
-  if (!ultimoMaestro) return;
-  pedirNoPc(pc, {acao: "abrir_sessao", sessao: ultimoMaestro.sessao, cwd: ultimoMaestro.cwd},
-            {indo: `Reabrindo o ${nomeMaestro(true)} no PC…`, ok: `${nomeMaestro()} reaberto no VS Code. Mande “continuar” para o ciclo voltar.`, erro: "Não reabriu"});
+  const um = ultimoDoPc(pc);   // o cético de 14/12: a central DESTE PC (antes, a única guardada, mesmo de outro PC)
+  if (!um) return;
+  // no WIN ela reabre no Herdr, no Suna no VS Code: o texto não diz onde
+  pedirNoPc(pc, {acao: "abrir_sessao", sessao: um.sessao, cwd: um.cwd},
+            {indo: `Reabrindo o ${nomeDaCentralDoPc(pc, true)} no PC…`, ok: `${nomeDaCentralDoPc(pc)} reaberto no PC. Mande “continuar” para o ciclo voltar.`, erro: "Não reabriu"});
 }
 function verSessoesDoPc(pc) {
   fecharComputadores();
@@ -4533,7 +4619,8 @@ function abrirFolhaEnergia(pc) {
   if (!p) return;
   const pode = podeEnergiaDe(p);
   if (!pode.ok) return avisar("appAviso", pode.motivo, {erro: true});
-  const e = Pcs.energiaDe(p), o = orquestraDe(Object.values(pcs)), ss = todasSessoes();
+  // 14/12: a orquestra DESTE PC (no WIN, a central do Herdr): o "O Hokage roda aqui" e o "Trabalhando" sem a central
+  const e = Pcs.energiaDe(p), o = orquestraDoPc(pc), ss = todasSessoes();
   const aceita = e.aceita || ["bloquear", "reiniciar", "desligar"];
   const trab = ss.some(s => s.pc === pc && !s.desligado && s.estado === "trabalhando" && !Pcs.ehMaestro(s, o));
   const avisos = Pcs.avisosDaFolha(p, {sessoes: ss, orquestra: o, acao: "hibernar"}).filter(a => a.ico !== "⏻");
@@ -9873,7 +9960,7 @@ if (window.FixadasMsg) FixadasMsg.ligar({doc: document, msgs: $("dMsgs"), menu: 
 if (window.EmDia) EmDia.ligar({doc: document, ancora: $("dBatelada"), rpc, store,
   avisar: (msg, o) => avisar("dAviso", msg, {...o, ...chatAviso()}), pedidos: () => pedidos, online: () => rede.ok !== false,
   citar: citarFx, abrirCentral: pc => { const s = aberta ? sessaoAberta() : null; if (s && ehCentral(s) && (!pc || s.pc === pc)) return;   // a já aberta fica (o anexo e o rascunho)
-    const o = orquestraDe(Object.values(pcs).filter(p => !pc || p.pc === pc)); if (o && o.sessao) abrir(o.pc, o.sessao); }});
+    const o = pc ? orquestraDoPc(pc) : hokageDe(Object.values(pcs)); if (o && o.sessao) abrir(o.pc, o.sessao); }});   // 14/12: sem o PC, o Hokage do app
 // /fixar
 // manda 14/12: «Manda / Não manda» no balão do Hokage (manda.js; o docs/MANDA.md do konoha-local). A página diz onde está o
 // manda: chat, como mandar (mandarManda) e o aviso; o módulo desenha o par e guarda o estado.
@@ -10044,9 +10131,10 @@ if (window.Sobras) Sobras.ligar({aberta: () => aberta, linha: id => linhasNaTela
 // conversa da central (a orquestra, a central de um PC ligado com o nome hokage/maestro antes, a última conhecida); sem
 // nenhuma, o #tabChat com o "Reabrir". O Menu é a folha com a busca e as seções onde moram as abas que saíram do rodapé.
 if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"), chatVazio: $("tabChat"), store, aba: () => aba, mostrarAba,
-  central: () => NavOrq.centralParaChat({orquestra: orquestraDe(Object.values(pcs)), centrais: window.Mosaico ? Mosaico.centrais(todasSessoes(), mzExtras()) : [],
-    sessoes: todasSessoes(), ultimo: ultimoMaestro, online: pc => !!(pcs[pc] && online(pcs[pc]))}),
-  ultimo: () => ultimoMaestro, online: pc => !!(pcs[pc] && online(pcs[pc])), nome: () => nomeMaestro(),
+  // 14/12 (o Hokage do WIN): o Chat abre a central principal (hokageDe); a do Suna fica na seção Hokage do Menu (centraisDoMenu)
+  central: () => NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: window.Mosaico ? Mosaico.centrais(todasSessoes(), mzExtras()) : [],
+    sessoes: todasSessoes(), ultimo: ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc]))}),
+  ultimo: () => ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc])), nome: () => nomeHokage(),
   abrir: (pc, id) => abrir(pc, id), reabrirHokage: pc => reabrirMaestro(pc), sessoes: () => todasSessoes(), nomeDe: nomeDaSessao,   // 07/12 (F1): a busca acha "hokage"
   alertaContas: () => window.ContasPc && typeof contasIaCtx === "function" ? ContasPc.alerta(pcsDeVerdade(), contasIaCtx(pcsDeVerdade(), agoraRede())) : null,
   dados: () => ({nWf: Number($("nWf").textContent) || 0, nSessoes: todasSessoes().length, nBatelada: temV24() ? btPendentes().length : 0,
@@ -10054,7 +10142,7 @@ if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"
     temPreferencias: !!prefTela,   // 07/12 (o cético do pedido, F6): as Preferências do Hokage também no Menu (e na busca)
     temChatReserva: !!window.ChatReserva, chatReservaNota: window.ChatReserva ? crNota() : "",   // chat_reserva 11/12: a entrada «🛟 Chat reserva» nas Telas
     pcs: pcsDeVerdade().map(p => ({pc: p.pc, nome: nomeCurtoPc(p.pc), modo: window.ContasIa ? ContasIa.modoDe(p, {online, bloco: miaBloco}).rotulo : ""})),
-    vps: maquinas().map(p => p.pc)}),
+    vps: maquinas().map(p => p.pc), centrais: centraisDoMenu()}),
   acao: (id, arg) => ({workflows: () => mostrarAba("Workflows"), hoje: () => mostrarAba("Hoje"), pedir: () => mostrarAba("Pedir"), copias: () => mostrarAba("Copias"),
     novidades: () => mostrarAba("Feed"), sessoes: () => mostrarAba("Claude"), batelada: () => abrirBatelada(), decisoes: () => abrirDecisoes(),
     entregas: () => abrirTela24("entregas"), revisoes: () => abrirTela24("revisoes"), pedidos: () => abrirTela24("pedidos"), computadores: () => abrirComputadores(""),

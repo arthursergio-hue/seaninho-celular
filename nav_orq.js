@@ -138,7 +138,7 @@ function naoLidas(conversa, vistoId, vistoT) {
 }
 
 // As seções do Menu (telas.js 680-701, no vocabulário daqui). dados: {nWf, nSessoes, nBatelada, nDecisoes, nEntregasNovas,
-// temV24, temPreferencias, prefResumo, temChatReserva, chatReservaNota, pcs: [{pc, nome, modo}], vps: [pc]}. Item: {id, icone, texto, nota, arg?, apagado?, notaApagado?}.
+// temV24, temPreferencias, prefResumo, temChatReserva, chatReservaNota, pcs: [{pc, nome, modo}], vps: [pc], centrais (14/12: ver secaoHokage)}. Item: {id, icone, texto, nota, arg?, apagado?, notaApagado?}.
 // 07/12 (o cético do pedido, F6): como no Menu do Konoha (telas.js:687 e :693), a busca acha "Preferências" (só com o
 // módulo na página), "Contas" (os itens de cada PC dizem "Contas e IA") e "pergaminho"/"fundo" (a Aparência)
 function secoes(dados) {
@@ -177,7 +177,18 @@ function secoes(dados) {
     {id: "mostrar", icone: "👁", texto: "Blocos do Início", nota: ""},
     {id: "atualizar", icone: "↻", texto: "Atualizar agora", nota: ""},
   ];
-  return [["Telas", telas], ["A vila", vila], ["Ajustes", ajustes]];
+  const hokage = secaoHokage(d.centrais);
+  return [...(hokage ? [hokage] : []), ["Telas", telas], ["A vila", vila], ["Ajustes", ajustes]];
+}
+// 14/12 (pedido do Arthur às 17h09, pelo celular: «Quero o Hokage que win aqui.»): o Chat abre a central do WIN; a do
+// notebook fica à parte, como «Hokage do Suna», nesta seção no alto do Menu (e na busca). centrais: [{pc, id, nome, nota,
+// principal}] (a página dá o nome e a nota, pelo Pcs.centrais, só com a sessão aberta). Só com duas ou mais: com uma, o
+// Chat já abre ela. A principal primeiro; o toque abre a conversa pelo mesmo "sessao" da busca.
+function secaoHokage(lista) {
+  const cs = arr(lista).filter(c => obj(c) && txt(c.pc) && txt(c.id) && txt(c.nome).trim());
+  if (cs.length < 2) return null;
+  const ordem = [...cs.filter(c => c.principal), ...cs.filter(c => !c.principal)];
+  return ["Hokage", ordem.map(c => ({id: "sessao", icone: "🎼", texto: txt(c.nome).trim(), nota: txt(c.nota), arg: {pc: txt(c.pc), id: txt(c.id)}}))];
 }
 
 const ESTADO_NOTA = {perguntando: "espera você", trabalhando: "trabalhando"};
