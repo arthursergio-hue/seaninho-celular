@@ -3079,20 +3079,28 @@ function blocoSessoes(c, lista) {
 }
 // 0.9.0.3: a sessão do maestro pelo nome do ciclo, entre as do PC dele (Pcs.sessaoDoMaestro): o "Responder", o "Mandar
 // pelo …" e o resto vão para a HOKAGE, nunca para a conversa antiga com o título MAESTRO. nomeMaestro: o nome nos botões.
+// 18/12 (o Arthur às 06h34, pelo celular: «Não apareceu o ⚡️»): com mais de uma central na lista, a principal, a mesma do
+// Chat (Pcs.principal: a do WIN ligado com sessão; sem ela, a de um PC ligado com sessão…). Antes, a primeira que publica:
+// o Suna vem antes do WIN na lista, e o Para você do Início era o quadro do Suna, parado desde 17/12 ~15h30, enquanto a
+// «🔧 Ação sua» que o Hokage do Chat acabava de pôr no quadro do WIN não aparecia em lugar nenhum. A orquestra continua
+// inteira de um PC só (o Para você, a sessão do maestro e o nome saem do mesmo PC: nada misturado). Com uma central só, ou
+// com o pcs.js de antes no cache do iPhone (a casca troca um arquivo por vez), como era: a primeira que publica.
 function orquestraDe(lista) {
-  for (const p of lista) {
-    const o = (painelDe(p) || {}).orquestra;
-    // com o pcs.js de antes no cache do iPhone (a casca troca um arquivo por vez), fica como era, sem quebrar
-    if (o) return {...o, pc: p.pc, sessao: Pcs.sessaoDoMaestro ? Pcs.sessaoDoMaestro(o, p.sessoes || []) : o.sessao,
-                   nomeMaestro: Pcs.nomeDoMaestro ? Pcs.nomeDoMaestro(o) : "Maestro"};
+  const com = (Array.isArray(lista) ? lista : []).filter(p => p && (painelDe(p) || {}).orquestra);
+  let p = com[0];
+  if (com.length > 1 && Pcs.principal) {
+    const c = Pcs.principal(com, {online});
+    p = (c && com.find(x => x.pc === c.pc)) || p;
   }
-  return null;
+  if (!p) return null;
+  const o = painelDe(p).orquestra;
+  return {...o, pc: p.pc, sessao: Pcs.sessaoDoMaestro ? Pcs.sessaoDoMaestro(o, p.sessoes || []) : o.sessao,
+          nomeMaestro: Pcs.nomeDoMaestro ? Pcs.nomeDoMaestro(o) : "Maestro"};
 }
 // 14/12 (pedido do Arthur às 17h09, pelo celular: «Quero o Hokage que win aqui.»): o Hokage do app (o Chat, o "Reabrir",
 // o limite, o "Visto por último") é a central do WIN quando ela tem sessão (Pcs.principal); sem ela, a de antes (a primeira
-// que publica, o orquestraDe). O orquestraDe continua para o Para você, as Revisões, as frentes e o quadro: cada um com a
-// orquestra do próprio PC, sem misturar o Para você do Suna com a sessão do WIN. Sem o pcs.js novo (a casca troca um
-// arquivo por vez), como era.
+// que publica, o orquestraDe). Sem o pcs.js novo (a casca troca um arquivo por vez), como era. Desde 18/12 o orquestraDe
+// (o Para você, as Revisões, as frentes e o quadro) também escolhe a principal: o Para você é o do Hokage do Chat.
 // O cético de 14/12: a principal olha se o PC está ligado (o online() daqui): com o WIN desligado, a do Suna ligado.
 function hokageDe(lista) {
   const c = Pcs.principal ? Pcs.principal(lista, {online}) : null;
