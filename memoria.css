@@ -1,0 +1,77 @@
+/* O painel «🧠 Memória» do Início do celular (memoria.js; 16/12/2026). É o web/memoria.css do konoha-local adaptado aos tokens e
+   ao vidro do app (o .bloco do Início, o céu escuro em todos os fundos). Referências copiadas: o Monitor de Atividade do macOS (a
+   barra de pressão verde/amarelo/vermelho, a lista por memória, o ✕ «Encerrar» com «Forçar encerramento») e o iStat Menus (o
+   resumo compacto). As cores de estado são as do app: o verde que roda (--green), o âmbar de atenção e o coral de perigo (o
+   do selo «espera você» e do limite). Toque de 44 px no ✕ e nos botões (o desenho do ✕ é de 30 px; a área a mais é invisível). */
+
+#p-memoria .mem{--mem-verde:var(--green,#48D680);--mem-amarelo:#F2A93B;--mem-vermelho:var(--coral,#FF5A4F);
+  --mem-trilho:rgba(255,255,255,.11);padding-bottom:12px}
+#p-memoria .mem h3{flex-wrap:nowrap;min-width:0}
+#p-memoria .mem-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-memoria .mem-hora{flex:none;margin-left:auto;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--faint,#6B7A99);
+  font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+
+/* a barra de uso, com a marca do piso de 6 GB (onde sobram os 6 GB livres) */
+#p-memoria .mem-barra{position:relative;height:10px;border-radius:999px;background:var(--mem-trilho);overflow:hidden;margin:2px 0 8px}
+#p-memoria .mem-uso{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--mem-verde);transition:width .4s ease,background-color .3s}
+#p-memoria .mem-barra[data-cor="amarelo"] .mem-uso{background:var(--mem-amarelo)}
+#p-memoria .mem-barra[data-cor="vermelho"] .mem-uso{background:var(--mem-vermelho)}
+#p-memoria .mem-piso{position:absolute;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:rgba(255,255,255,.7);border-radius:1px}
+#p-memoria .mem-linha{margin:0 0 6px;font-size:13.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums lining-nums}
+#p-memoria .mem-aviso{margin:0 0 8px;padding:6px 10px;border-radius:10px;font-size:12.5px;line-height:1.35;color:#FFD9A0;
+  background:rgba(242,169,59,.14);border:1px solid rgba(242,169,59,.35)}
+#p-memoria .mem-aviso[data-cor="vermelho"]{color:#FFC1BB;background:rgba(255,90,79,.14);border-color:rgba(255,90,79,.4)}
+#p-memoria .mem-aviso[hidden],#p-memoria .mem-nota[hidden],#p-memoria .mem-pode[hidden],#p-memoria .mem-todos[hidden],#p-memoria .mem-resto[hidden]{display:none}
+#p-memoria .mem-nota{margin:0 0 8px;font-size:12px;color:var(--faint,#6B7A99)}
+
+/* «Pode fechar»: em destaque, no fundo suave da cor de alerta */
+#p-memoria .mem-pode{margin:4px 0 10px;padding:8px 10px 4px;border-radius:14px;background:rgba(242,169,59,.09);border:1px solid rgba(242,169,59,.28)}
+#p-memoria .mem-pode-h{display:flex;align-items:baseline;gap:8px;margin:0 0 2px;font-size:12.5px;font-weight:650;color:#FFD9A0}
+#p-memoria .mem-pode-n{margin-left:auto;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums lining-nums}
+
+/* as linhas (o Monitor de Atividade: ícone, nome e a 2ª linha, a barrinha, o tamanho e o ✕) */
+#p-memoria .mem-ul{list-style:none;margin:0;padding:0}
+#p-memoria .mem-l{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:10px;align-items:center;min-height:48px;padding:6px 0;
+  border-top:1px solid var(--stroke,rgba(255,255,255,.1))}
+#p-memoria .mem-ul>.mem-l:first-child{border-top:0}
+#p-memoria .mem-ic{font-size:18px;line-height:1;text-align:center}
+/* 17/12 e 18/12: o rosto do personagem no lugar do 🥷 (redondo, 28 px), o nome grande e o «assunto» menor ao lado */
+#p-memoria .mem-ic.mem-pn{display:grid;place-items:center;width:28px;height:28px}
+#p-memoria .mem-ic.mem-pn img{display:block;width:28px;height:28px;border-radius:50%;object-fit:cover;background:#1E2C4D;box-shadow:0 0 0 1.5px rgba(255,255,255,.28)}
+#p-memoria .mem-meio{min-width:0;display:flex;flex-direction:column;gap:2px}
+#p-memoria .mem-cab{display:flex;align-items:baseline;gap:6px;min-width:0}
+#p-memoria .mem-nome{flex:0 1 auto;min-width:0;font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-memoria .mem-ass{flex:0 3 auto;min-width:0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-memoria .mem-sub{font-size:12px;line-height:1.3;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#p-memoria .mem-sub:empty{display:none}
+#p-memoria .mem-bar{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.22);margin-top:3px;max-width:100%}
+#p-memoria .mem-lado{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+#p-memoria .mem-mb{font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+#p-memoria .mem-cad{width:30px;text-align:center;font-size:14px;opacity:.8}
+#p-memoria .mem-x{position:relative;flex:none;width:30px;height:30px;padding:0;border:1px solid var(--stroke-2,rgba(255,255,255,.18));border-radius:50%;
+  background:var(--glass-2,rgba(255,255,255,.09));color:var(--muted);font:inherit;font-size:14px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#p-memoria .mem-x::before{content:"";position:absolute;inset:-7px}   /* os 44 px de toque */
+#p-memoria .mem-x:active{background:rgba(255,90,79,.28);color:#fff}
+#p-memoria .mem-x:focus-visible,#p-memoria .mem-bt:focus-visible,#p-memoria .mem-todos:focus-visible{outline:2px solid var(--gold-2,#F6D77E);outline-offset:2px}
+
+/* a confirmação dentro da própria linha («Está trabalhando: fechar mesmo?» + Fechar / Cancelar) */
+#p-memoria .mem-l.conf{background:rgba(255,90,79,.09);border-radius:12px;padding-left:6px;padding-right:6px;margin:2px -6px}
+#p-memoria .mem-l.conf .mem-sub{color:#FFC1BB;-webkit-line-clamp:4;font-weight:600}
+#p-memoria .mem-l.nao .mem-sub{color:#FFD9A0;-webkit-line-clamp:4}
+#p-memoria .mem-bts{display:flex;gap:8px;margin-top:6px}
+#p-memoria .mem-bt{position:relative;min-height:32px;padding:0 14px;border:1px solid var(--stroke-2,rgba(255,255,255,.18));border-radius:999px;
+  background:var(--glass-2,rgba(255,255,255,.09));color:var(--ink);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+#p-memoria .mem-bt::before{content:"";position:absolute;inset:-6px -2px}
+#p-memoria .mem-bt.perigo{background:var(--mem-vermelho);border-color:transparent;color:#2A0805}
+#p-memoria .mem-bt:active{filter:brightness(.9)}
+
+/* fechando: a linha apagada com o giro (só enquanto fecha: nada de animação sem fim) */
+#p-memoria .mem-l.fechando .mem-ic,#p-memoria .mem-l.fechando .mem-nome,#p-memoria .mem-l.fechando .mem-mb{opacity:.5}
+#p-memoria .mem-gira{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--gold-2,#F6D77E);
+  animation:mem-gira .9s linear infinite}
+@keyframes mem-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){#p-memoria .mem-gira{animation:none}#p-memoria .mem-uso{transition:none}}
+
+#p-memoria .mem-todos{display:block;width:100%;min-height:44px;margin-top:2px;padding:0;background:none;border:0;color:var(--gold-2,#F6D77E);font:inherit;
+  font-size:13.5px;font-weight:600;text-align:center;cursor:pointer}
+#p-memoria .mem-resto{margin:4px 0 0;font-size:12px;color:var(--faint,#6B7A99)}

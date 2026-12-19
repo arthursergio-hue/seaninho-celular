@@ -75,15 +75,15 @@ function previa(texto) {
   return {itens: itens.slice(0, LOTE_MAX).map((t, i) => ({n: i + 1, texto: t})), total: itens.length, acima: Math.max(0, itens.length - LOTE_MAX)};
 }
 function htmlPrevia(p) {
-  if (!p || !p.itens.length) return `<div class="bt-pv-vazio">Um pedido por linha: cada linha vira uma sessão nova.</div>`;
+  if (!p || !p.itens.length) return `<div class="bt-pv-vazio">Um pedido por linha: cada linha vira um ninja novo.</div>`;
   return `<ol class="bt-pv" aria-label="Pedidos do lote">${p.itens.map(i => `<li><b>${i.n}</b><span>${esc(i.texto.split("\n")[0].slice(0, 110))}</span></li>`).join("")}</ol>`
     + (p.acima ? `<div class="bt-pv-aviso" role="alert">São ${p.total} pedidos e o limite é ${LOTE_MAX}: tire ${p.acima}.</div>` : "");
 }
 
 // ---- 1. a Batelada: os cartões dos lotes ----------------------------------------------------------------------
-const pcCurto = pc => (txt(pc).length > 11 && txt(pc).includes("-") ? txt(pc).split("-")[0] : txt(pc));
+const pcCurto = pc => (typeof window !== "undefined" && window.KonohaVilas) ? window.KonohaVilas.curto(txt(pc)) : (txt(pc).length > 11 && txt(pc).includes("-") ? txt(pc).split("-")[0] : txt(pc));   // 09/12: Konoha / Suna
 const FOLHA = `<svg class="bt-folha" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C3 11 10 4 21 3c0 11-7 18-17 17L3 21Zm2.500-2.500C9 13 12 10.500 16 8c-5 2-8.500 5-10.500 10.500Z"/></svg>`;
-const ANDAMENTO = {enviando: "Enviando…", enviado: "Enviado", entregue: "Entregue à sessão", visto: "A sessão leu", erro: "Não entregue"};
+const ANDAMENTO = {enviando: "Enviando…", enviado: "Enviado", entregue: "Entregue ao ninja", visto: "O ninja leu", erro: "Não entregue"};
 
 // A quantas perguntas o lote tem: n do índice ou os cartões do conteúdo.
 const nPerguntas = l => Math.max(Number(l.n) || 0, objeto(l.lote) && Array.isArray(l.lote.cartoes) ? l.lote.cartoes.length : 0);

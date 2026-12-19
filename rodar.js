@@ -68,10 +68,260 @@ const BIDI = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 // mesma classe do rodar_pc._ESPACO_RARO; a caixa os mostra à vista, como o bidi)
 const ESPACOS_RAROS = /[\u000b\u000c\u0085\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/;
 const verBidi = s => String(s).replace(new RegExp(`${BIDI.source}|${ESPACOS_RAROS.source}`, "g"), c => `⟨U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}⟩`);
-const rodavel = it => !(it && it.segredo === true) && RODAVEIS.includes(linguagemDoItem(it)) && !BIDI.test(it ? comandoDoItem(it) : "")
+// 18/12 (o cético 2 do raio-no-chat, lente segurança): o item que a Konoha publica de um ```acao do chat da central
+// (origem "chat-acao") vale 24 h desde a fala ("criado", em segundos). A Konoha tira o vencido só com o laço dela de pé e a
+// central do PC configurada: o item de dias atrás podia ficar no Para você, rodável. Aqui, como no agente
+// (rodar_pc.vencido), o "chat-acao" de mais de 24 h (ou sem um "criado" que dê para ler) não roda pelo celular.
+const ORIGEM_CHAT = "chat-acao", VALIDADE_CHAT_MS = 24 * 3600e3;
+const VENCIDO = "Comando de uma conversa de mais de 24 h: copie e rode no PC, se ainda servir";
+function vencido(it, agoraMs) {
+  if (!it || typeof it !== "object" || it.origem !== ORIGEM_CHAT) return false;
+  const c = typeof it.criado === "number" && Number.isFinite(it.criado) && it.criado > 0 ? ms(it.criado) : 0;
+  return !c || (agoraMs ?? Date.now()) - c > VALIDADE_CHAT_MS;
+}
+// rodável sem olhar a idade (o vencido mostra o porquê no lugar do ⚡)
+const rodavelSemIdade = it => !(it && it.segredo === true) && RODAVEIS.includes(linguagemDoItem(it)) && !BIDI.test(it ? comandoDoItem(it) : "")
   && !ESPACOS_RAROS.test(it ? comandoDoItem(it) : "");
+const rodavel = it => rodavelSemIdade(it) && !vencido(it);
 // A frase do item com senha ou chave (a mesma do agente, rodar_pc.COM_SEGREDO).
 const COM_SEGREDO = "Esse comando tem uma senha ou chave: ele não vai ao celular. Copie e rode no PC";
+// 18/12 (o cético 2, lente igualdade): a régua de senha ou chave do ```acao, a mesma do acoes_chat.tem_segredo da Konoha
+// (o central.mascarar: sk-, ghp_, github_pat_, xox?-, AIza, sbp_, JWT, Bearer; e o tarefas.mascarar_tela: chave=,
+// *_API_KEY=, token=, senha=, "password": e o ?t= da URL), mais o "[oculto]" que o chat do PC põe no lugar do segredo e
+// o "••••" das máscaras do agente. O item com segredo que a Konoha publica leva um id da fala (o comando não entra nem no
+// id), que o balão não tem como achar: com a régua, o balão mostra o cadeado direto, sem depender do item.
+const SEGREDO_CHAT = /sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[A-Za-z0-9_-]{30,}|sbp_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}|Bearer [A-Za-z0-9._-]{20,}/;
+const SEGREDO_PARAM = /(?:^|[^A-Za-z0-9])[\p{L}\p{N}_-]*(?:api[_-]?key|apikey|key|token|secret|password|passwd|pwd|senha|chave)[\p{L}\p{N}_-]*["']?\s*[=:]\s*["']?[^\s"',;&]{4,}/iu;
+const SEGREDO_URL = /[?&](?:t|token|key|apikey|api_key|access_token)=[^\s&#"']{12,}/i;
+// 18/12 (passo A da conferência do passo 2): somada à régua do agente do celular (segredoDoAgente, abaixo), como o
+// acoes_chat.tem_segredo da Konoha soma a regua_segredo: o "-Password valor", o "--token valor", o "Authorization: Basic",
+// a senha na URL e o "curl -u" que a régua antiga não via davam no balão «⚡ aparece quando…» para um comando que a Konoha
+// publica com o 🔒. Falha fechada (um erro aqui é segredo), como lá.
+function temSegredo(texto) {
+  const t = String(texto ?? "");
+  if (t.includes("[oculto]") || t.includes("••••") || SEGREDO_CHAT.test(t) || SEGREDO_PARAM.test(t) || SEGREDO_URL.test(t)) return true;
+  try { return !!segredoDoAgente(t); } catch (e) { return true; }
+}
+
+// ==== 18/12: a régua de segredo do agente do celular, em JS ===========================================================
+// Porte do agente.py (seaninho-pessoal, celular/agente.py, de "def _mascara(" até antes de "def _miniatura("), a mesma que
+// a Konoha copiou byte a byte (regua_segredo.py): os mesmos passos na mesma ordem, porque a máscara de um trecho muda o
+// que os seguintes veem (o valor que já tem "•" não conta de novo). O segredoDoAgente dá o tipo que o
+// agente.segredo_da_copia daria sem o scripto ("chave privada", "chave", "token", "senha" ou ""); o test_segredo.cjs
+// confere cada caso do segredo-casos.json (o mesmo md5 da Konoha). O Python lê com Unicode o que o JS lê em ASCII: aqui o
+// \w é \p{L}\p{N}_, o \s é o isspace do Python (PY_SP), o \b é a volta sem letra, o ^ e o $ de linha são só o \n, e o i do
+// ignorecase acha também o ı e o İ (o ſ e o K o "iu" do JS já acha). Mudou lá, mude aqui e rode o teste.
+const TIPOS_SEGREDO = ["chave privada", "chave", "token", "senha"];   // do mais grave (o _TIPOS_SEGREDO do agente)
+const PONTOS = "••••", MASCARA_CURTA = "••••••";
+const PY_W = String.raw`\p{L}\p{N}_`;
+const PY_SP = String.raw`\t\n\v\f\r\x1c-\x20\x85\xa0  -     　`;
+const PY_I = String.raw`[iİı]`, PY_AZ = String.raw`a-zİı`, CRASE = String.raw`\x60`;
+const reg = (fonte, flags = "") => new RegExp(fonte, "gdu" + flags);
+// a palavra em qualquer caixa, letra por letra, para o (?i:…) do Python dentro de uma expressão sem o i
+const ci = w => [...w].map(c => !/[a-z]/.test(c) ? c
+  : `[${c}${c.toUpperCase()}${c === "i" ? String.raw`İı` : c === "s" ? String.raw`ſ` : c === "k" ? String.raw`K` : ""}]`).join("");
+const letras = s => Array.from(s);   // o len e o [i:] do Python contam letras, não unidades UTF-16
+const PONTAS_SP = new RegExp(`^[${PY_SP}]+|[${PY_SP}]+$`, "gu");
+const pyStrip = s => s.replace(PONTAS_SP, "");
+// o str.isdigit do Python: o Nd e as 128 letras de Numeric_Type=Digit fora dele (Unicode 15, a lista do cético 3 de 18/12:
+// ¹²³, ⁰⁴-⁹, ₀-₉, ①-⑨, ⑴-⑼, ⒈-⒐, ⓪, ⓵-⓽, ⓿, ❶-❾, ➀-➈, ➊-➒, ፩-፱, ᧚, 🄀-🄊 e os de escritas antigas)
+const DIGITO_PY = /[\p{Nd}\u{B2}-\u{B3}\u{B9}\u{1369}-\u{1371}\u{19DA}\u{2070}\u{2074}-\u{2079}\u{2080}-\u{2089}\u{2460}-\u{2468}\u{2474}-\u{247C}\u{2488}-\u{2490}\u{24EA}\u{24F5}-\u{24FD}\u{24FF}\u{2776}-\u{277E}\u{2780}-\u{2788}\u{278A}-\u{2792}\u{10A40}-\u{10A43}\u{10E60}-\u{10E68}\u{11052}-\u{1105A}\u{1F100}-\u{1F10A}]/u;
+const ehDigito = ch => DIGITO_PY.test(ch);
+const ehAlnum = ch => /[\p{L}\p{N}]/u.test(ch), ehMaiuscula = ch => /\p{Uppercase}/u.test(ch);
+function mascaraAg(segredo, prefixo = "") {
+  return letras(prefixo).length + letras(segredo).length >= 16 ? prefixo + PONTOS + letras(segredo).slice(-3).join("") : MASCARA_CURTA;
+}
+const B_SEG = String.raw`(?<![A-Za-z0-9_\-])`;
+const RG = (() => {
+  const W = PY_W, SP = PY_SP, I = PY_I, AZ = PY_AZ, Q = CRASE;
+  const pre = (fonte, tipo) => [reg(fonte), tipo];
+  return {
+    PEM: reg(String.raw`(?<head>-----BEGIN (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(?<tail>-----END (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----|$)`),
+    URL_SENHA: reg(String.raw`(?<p>(?<![${W}])[${AZ}][${AZ}0-9+.\-]{0,30}://[^${SP}:/@]{0,100}:)(?<b>[^${SP}@/]{3,300})(?=@)`, "i"),
+    FRASE: reg(String.raw`(?<![^\n])[ \t*•\-]{0,8}(?<nome>senha|password|passwd|passphrase|pass|pwd|p${I}n|token|secret|ap${I}[ _\-]?key)s?(?![${W}])[^:=?\r\n]{0,30}[:=][ \t]*(?:\r?\n[ \t]*)?(?<v>[^${SP}])`, "i"),
+    PREFIXOS: [
+      pre(String.raw`${B_SEG}(?<p>sk-(?:ant-|proj-|svcacct-|admin-)?|(?:sk|rk)_(?:live|test)_)(?<b>[A-Za-z0-9_\-]{16,})`, "chave"),
+      pre(String.raw`${B_SEG}(?<p>gsk_)(?<b>[A-Za-z0-9]{20,})`, "chave"),
+      pre(String.raw`${B_SEG}(?<p>github_pat_|gh[pousr]_)(?<b>[A-Za-z0-9_]{20,})`, "token"),
+      pre(String.raw`${B_SEG}(?<p>xox[abprs]-)(?<b>[A-Za-z0-9\-]{10,})`, "token"),
+      pre(String.raw`(?<![A-Za-z0-9])(?<p>AKIA|ASIA)(?<b>[0-9A-Z]{16})(?![A-Za-z0-9])`, "chave"),
+      pre(String.raw`${B_SEG}(?<p>AIza)(?<b>[0-9A-Za-z_\-]{30,})`, "chave"),
+      pre(String.raw`${B_SEG}(?<p>eyJ)(?<b>[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,})`, "token"),
+      pre(String.raw`(?<![A-Za-z0-9])(?<p>${ci("bearer")}[ \t]+)(?<b>[A-Za-z0-9._~+/\-]{16,}=*)`, "token"),
+      pre(String.raw`${B_SEG}(?<p>xapp-)(?<b>[A-Za-z0-9\-]{10,})`, "token"),
+      pre(String.raw`${B_SEG}(?<p>glpat-)(?<b>[A-Za-z0-9_\-]{20,})`, "token"),
+      pre(String.raw`${B_SEG}(?<p>npm_)(?<b>[A-Za-z0-9]{30,})`, "token"),
+      pre(String.raw`${B_SEG}(?<p>hf_)(?<b>[A-Za-z0-9]{30,})`, "token"),
+      pre(String.raw`${B_SEG}(?<p>SG\.)(?<b>[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,})`, "chave"),
+      pre(String.raw`${B_SEG}(?<p>ya29\.)(?<b>[A-Za-z0-9_\-]{20,})`, "token"),
+      pre(String.raw`${B_SEG}(?<p>sbp_)(?<b>[A-Za-z0-9]{30,})`, "token"),
+      pre(String.raw`${B_SEG}(?<p>sb_secret_)(?<b>[A-Za-z0-9_\-]{16,})`, "chave"),
+      pre(String.raw`${B_SEG}(?<p>GOCSPX-)(?<b>[A-Za-z0-9_\-]{16,})`, "chave"),
+      pre(String.raw`(?<![${W}/])(?<p>https://hooks\.slack\.com/(?:services|workflows|triggers)/)(?<b>[A-Za-z0-9_/\-]{20,})`, "token"),
+      pre(String.raw`${ci("authorization")}[ \t]{0,3}[:=][ \t]{0,3}["']?(?<p>${ci("basic")}[ \t]{1,3})(?<b>[A-Za-z0-9._~+/\-]{8,}=*)`, "senha"),
+      pre(String.raw`${ci("authorization")}[ \t]{0,3}[:=][ \t]{0,3}["']?(?<p>${ci("token")}[ \t]{1,3})(?<b>[A-Za-z0-9._~+/\-]{8,}=*)`, "token"),
+    ],
+    FLAG: reg(String.raw`(?<![${W}\-])--?(?<nome>(?:[${AZ}0-9]+-){0,3}(?:password|passwd|pwd|token|ap${I}-?key|secret|cl${I}ent-secret))(?:[ \t]{1,4}|=)(?:(?<q>["'])(?<qv>[^"'\r\n]{1,300})\k<q>|(?<v>[^${SP}"'${Q}]{1,300}))`, "i"),
+    USER_PW: reg(String.raw`(?<![${W}\-])(?:-u|--user)[ \t]{1,4}["']?[^${SP}:"']{1,256}:(?<v>[^${SP}"']{1,256})`),
+    FRASE_EH: reg(String.raw`(?<![${W}\-])(?<nome>senha|password|passwd|token)s?(?:[ \t]+(?:d[oa]s?|de|of|for|para|the)[ \t]+[${W}\-]{1,30}){0,2}[ \t]+(?:(?:é|eh|${I}s|was|era)[ \t]+)?(?<v>[^${SP}"'${Q}]{6,200})`, "i"),
+    ROTULO_SO: reg(String.raw`(?<![^\n])[ \t*•\-]{0,8}(?<nome>senha|password|passwd|token|secret|ap${I}[ _\-]?key|chave)s?(?![${W}])[^\r\n:=?]{0,30}\r?\n[ \t]*(?<v>[^${SP}"'${Q}]{8,200})[ \t]*(?![^\n])`, "i"),
+    ATRIB: reg(String.raw`(?<![${W}.\-])["']?(?<nome>[A-Za-z_][${W}.\-]{0,60})["']?[ \t]{0,3}(?::=|=>|[:=])[ \t]{0,3}(?:(?<q>["'${Q}])(?<qv>[^"'${Q}\r\n]{1,300})\k<q>|["'${Q}]?(?<v>[^${SP}"'${Q},;]{1,300}))`),
+    NOME: new RegExp(String.raw`(?<nucleo>${ci("senha")}|${ci("passw")}(?:${ci("or")})?${ci("d")}|${ci("passwort")}|${ci("passphrase")}|${ci("pwd")}|${ci("secret")}|${ci("segredo")}|${ci("token")}|${ci("chave")}|${ci("key")}|${ci("credencia")}(?:${ci("l")}|${ci("is")})|${ci("credential")}${ci("s")}?)(?![a-z])(?<resto>[${W}.\-]*)`, "u"),
+    MARCADOR: new RegExp(String.raw`^(?:true|false|null|none|n${I}l|undef${I}ned|requ${I}red|opt${I}onal|str${I}ng|str|${I}nt|bool|boolean|number|x{3,}|\*{3,}|<[^\n]*|\{\{[^\n]*|\$\{[^\n]*|\$[A-Z_İı][A-Z0-9_İı]*|%[${W}]+%|[${W}]*_(?:aqu${I}|here)|(?:[A-Zİı]:[\\/]|\\\\|/|~/|\./|\.\./)[^${SP}]*)$`, "iu"),
+    EMAIL: new RegExp(String.raw`^[${W}.+\-]+@[${W}\-]+(?:\.[${W}\-]+)+$`, "u"),
+    DOMINIO: new RegExp(String.raw`^(?:www\.)?[${W}\-]+(?:\.[${W}\-]+)+(?:[/:?#]|$)`, "u"),
+    EXT: /\.[A-Za-z][A-Za-z0-9]{0,4}$/,
+    TEM_SP: new RegExp(`[${SP},;]`, "u"),
+  };
+})();
+const PREFIXO_COM_PALAVRAS = ["sk-", "xox", "xapp-", "bearer", "glpat-", "npm_", "hf_", "sg.", "ya29.", "sb_secret_", "gocspx-", "basic", "token"];
+const NAO_SEGREDO = new Set(["type", "tipo", "url", "uri", "endpoint", "name", "nome", "path", "file", "arquivo", "length", "len", "size",
+  "min", "max", "minima", "minimo", "ttl", "expires", "expiry", "expiration", "id", "count", "limit", "header",
+  "prefix", "format", "mode", "version", "hint", "dica", "label", "field", "campo"]);
+const ehMarcador = v => RG.MARCADOR.test(v);
+// o re.sub do Python (nenhuma das expressões acha o vazio)
+function subPy(rx, s, troca) {
+  rx.lastIndex = 0;
+  let out = "", pos = 0, m;
+  while ((m = rx.exec(s))) {
+    out += s.slice(pos, m.index) + troca(m);
+    pos = m.index + m[0].length;
+    if (!m[0].length) rx.lastIndex++;
+  }
+  return out + s.slice(pos);
+}
+const inicio = (m, g) => m.indices.groups[g][0];
+function valorForte(v0) {
+  const v = v0.replace(/[.,;:!?)]+$/u, ""), l = letras(v);
+  return l.length >= 6 && !ehMarcador(v) && !v.includes("•")
+    && (l.some(ch => ehDigito(ch) || !ehAlnum(ch)) || l.slice(1).some(ehMaiuscula));
+}
+function tokenSolto(t) {
+  if (!(t.length >= 24 && t.length <= 1024 && /^[\x21-\x7e]+$/.test(t) && /[A-Z]/.test(t) && /[a-z]/.test(t) && /[0-9]/.test(t)
+        && !t.includes("://") && !t.includes("\\") && !t.startsWith("/") && !t.startsWith("~/") && !t.startsWith("www.")
+        && !RG.EMAIL.test(t) && !RG.DOMINIO.test(t) && !RG.EXT.test(t))) return false;
+  const classe = [...t].map(ch => /[A-Z]/.test(ch) ? 0 : /[a-z]/.test(ch) ? 1 : /[0-9]/.test(ch) ? 2 : 3);
+  let trocas = 0;
+  for (let i = 1; i < classe.length; i++) if (classe[i] !== classe[i - 1]) trocas++;
+  return trocas / (t.length - 1) >= 0.4;
+}
+function fimDoValor(s, a) {
+  let fim = s.indexOf("\n", a);
+  if (fim < 0) fim = s.length;
+  const c = /[ \t]+#/.exec(s.slice(a, fim));
+  if (c) fim = a + c.index;
+  while (fim > a && " \t\r".includes(s[fim - 1])) fim--;
+  return fim;
+}
+// O _segredos_local do agente: {texto (com cada trecho que parece segredo trocado pela máscara), tipos (Set)}.
+function segredosLocal(texto) {
+  const tipos = new Set();
+  let out = texto.includes("PRIVATE KEY") ? subPy(RG.PEM, texto, m => {
+    tipos.add("chave privada");
+    return m.groups.head + "\n" + MASCARA_CURTA + (m.groups.tail ? "\n" + m.groups.tail : "");
+  }) : texto;
+  for (const [rx, tipo] of RG.PREFIXOS) {
+    out = subPy(rx, out, m => {
+      const b = m.groups.b, p = m.groups.p;
+      if (PREFIXO_COM_PALAVRAS.some(x => p.toLowerCase().startsWith(x)) && !(/[0-9]/.test(b) || (/[A-Z]/.test(b) && /[a-z]/.test(b)))) return m[0];
+      tipos.add(tipo);
+      return m[0].slice(0, inicio(m, "p") - m.index) + mascaraAg(b, p);
+    });
+  }
+  if (out.includes("://")) out = subPy(RG.URL_SENHA, out, m => {
+    if (m.groups.b.includes("•")) return m[0];
+    tipos.add("senha");
+    return m.groups.p + mascaraAg(m.groups.b);
+  });
+  // o valor de cada achado até o fim da linha (entre aspas, o que está nelas), como o ate_o_fim de lá
+  const ateOFim = (rx, s, tipoDe, temQv) => {
+    const partes = [];
+    let pos = 0, i = 0;
+    for (;;) {
+      rx.lastIndex = i;
+      const m = rx.exec(s);
+      if (!m) break;
+      const aspas = temQv && m.groups.qv !== undefined, a = inicio(m, aspas ? "qv" : "v"), tipo = tipoDe(m);
+      if (!tipo) { i = Math.max(a, m.index + 1); continue; }
+      const lim = aspas ? m.indices.groups.qv[1] : s.length;
+      if (letras(s.slice(a, Math.min(lim, a + 16))).slice(0, 8).join("").includes("•")) { i = m.index + m[0].length; continue; }
+      const b = aspas ? m.indices.groups.qv[1] : fimDoValor(s, a), valor = s.slice(a, b), limpo = pyStrip(valor);
+      if (letras(limpo).length < 4 || ehMarcador(limpo) || limpo.endsWith("...") || limpo.endsWith("…")) { i = m.index + m[0].length; continue; }
+      tipos.add(tipo);
+      partes.push(s.slice(pos, a), RG.TEM_SP.test(valor) ? MASCARA_CURTA : mascaraAg(valor));
+      pos = i = b;
+    }
+    return partes.length ? partes.join("") + s.slice(pos) : s;
+  };
+  // só o valor (uma palavra ou o que está entre aspas); com forte, só o que tem cara de senha
+  const soOValor = (rx, s, tipoDe, forte) => subPy(rx, s, m => {
+    const g = m.groups.qv !== undefined ? "qv" : "v", v = m.groups[g], tipo = tipoDe(m), vs = pyStrip(v);
+    if (!tipo || v.includes("•") || letras(vs).length < 4 || ehMarcador(vs) || (forte && !valorForte(v))) return m[0];
+    tipos.add(tipo);
+    const k = inicio(m, g) - m.index;
+    return m[0].slice(0, k) + mascaraAg(v) + m[0].slice(k + v.length);
+  });
+  const daFrase = m => {
+    const nome = m.groups.nome.toLowerCase();
+    return nome.startsWith("token") ? "token" : nome.startsWith("secret") || nome.startsWith("api") ? "chave" : "senha";
+  };
+  const doNome = m => {
+    const n = RG.NOME.exec(m.groups.nome);
+    const sufixo = n ? (n.groups.resto.split(/[_.\-]|(?=[A-Z])/).find(p => p) || "") : "";
+    if (!n || NAO_SEGREDO.has(sufixo.toLowerCase())) return "";
+    const nucleo = n.groups.nucleo.toLowerCase();
+    if ((nucleo === "chave" || nucleo === "segredo") && m.groups.qv === undefined) {
+      // palavras comuns em português ("Chave: Portaria"): só valor com cara de segredo ou no jeito do .env (CHAVE=valor)
+      const v = m.groups.v, l = letras(v), entre = m.input.slice(m.indices.groups.nome[1], inicio(m, "v"));
+      const forte = l.some(ch => ehDigito(ch) || !ehAlnum(ch)) || l.slice(1).some(ehMaiuscula) || l.length >= 12 || entre === "=" || entre === ":=";
+      if (!forte) return "";
+    }
+    return nucleo.startsWith("senha") || nucleo.startsWith("pass") || nucleo.startsWith("pwd") ? "senha" : nucleo === "token" ? "token" : "chave";
+  };
+  if (out.includes(":") || out.includes("=")) {
+    out = ateOFim(RG.FRASE, out, daFrase, false);
+    out = ateOFim(RG.ATRIB, out, doNome, true);
+  }
+  const daFlag = m => {
+    const nome = m.groups.nome.toLowerCase();
+    return nome.includes("pass") || nome.endsWith("pwd") ? "senha" : nome.endsWith("token") ? "token" : "chave";
+  };
+  out = soOValor(RG.FLAG, out, daFlag, false);
+  out = soOValor(RG.USER_PW, out, () => "senha", false);
+  out = soOValor(RG.FRASE_EH, out, daFrase, true);
+  out = soOValor(RG.ROTULO_SO, out, daFrase, true);
+  const solto = pyStrip(out);
+  if (!tipos.size && tokenSolto(solto)) {
+    tipos.add("token");
+    const i = out.indexOf(solto);
+    out = out.slice(0, i) + mascaraAg(solto) + out.slice(i + solto.length);
+  }
+  return {texto: out, tipos};
+}
+// O tipo do segredo que o agente acharia no texto ("" se nenhum): o primeiro do segredo_da_copia, sem o scripto.
+function segredoDoAgente(texto) {
+  if (typeof texto !== "string" || !pyStrip(texto)) return "";
+  const {tipos} = segredosLocal(texto);
+  return TIPOS_SEGREDO.find(t => tipos.has(t)) || "";
+}
+// 18/12 (o cético 2, lente igualdade): o comando do ```acao que nunca vira item (o acoes_chat.sem_item da Konoha e o
+// porqueSemRaio do chat do PC): "grande" (mais de 2.000 unidades UTF-16), "invisivel" (letra bidi ou de controle),
+// "espaco" (espaço raro), "cerca" (``` dentro) ou "". O balão diz o porquê, como o chat do PC, em vez de prometer o ⚡.
+const CONTROLE = /[\u0000-\u0008\u000e-\u001f\u007f]/;
+function porqueSemRaio(comando) {
+  const c = String(comando ?? "");
+  if (c.length > COMANDO_MAX) return "grande";
+  if (BIDI.test(c) || CONTROLE.test(c)) return "invisivel";
+  if (ESPACOS_RAROS.test(c)) return "espaco";
+  if (c.includes("```")) return "cerca";
+  return "";
+}
+const FRASE_SEM_RAIO = {   // as do ACAO_FRASES do chat do PC (web/app.js da Konoha)
+  grande: "Comando grande demais para o ⚡: copie e cole no PowerShell do PC",
+  invisivel: "O comando tem letras invisíveis: sem ⚡ (confira e rode no PC)",
+  espaco: "O comando tem espaços fora do comum: sem ⚡ (confira e rode no PC)",
+  cerca: "O comando tem ``` dentro: sem ⚡ (copie e rode no PC)",
+};
 // O nome do terminal para o título e o aviso do Copiar ("PowerShell", "Git Bash", "JSON" …).
 function ondeColar(it) {
   const l = linguagemDoItem(it);
@@ -180,6 +430,17 @@ async function sha256(comando) {
   const c = cripto();
   if (c && c.subtle) return hex(new Uint8Array(await c.subtle.digest("SHA-256", dados)));
   return hex(sha256Puro(dados));
+}
+// 18/12 (o ⚡ no balão): o mesmo sha256 (hex, UTF-8, sem espaços nas pontas), na hora, pelo JS puro: o balão se desenha
+// sem esperar. Os ~200 últimos ficam guardados (o chat se refaz a cada volta).
+const memoSha = new Map();
+function shaHex(comando) {
+  const k = String(comando ?? "").trim();
+  if (memoSha.has(k)) return memoSha.get(k);
+  const h = hex(sha256Puro(new TextEncoder().encode(k)));
+  memoSha.set(k, h);
+  if (memoSha.size > 200) memoSha.delete(memoSha.keys().next().value);
+  return h;
 }
 
 // ==== Os PCs ==========================================================================================================
@@ -299,6 +560,122 @@ function htmlResultado(p, op) {
 
 // ==== O HTML ==========================================================================================================
 const jaRodou = it => ((it && it.respostas) || []).some(f => /^\s*(?:j[áa]\s+)?rodei\b/i.test(String(f)));
+// O estado do ⚡ de um item com comando (o mesmo na caixa do Para você e no balão da central, 18/12): o PC alvo e o nome
+// curto, o último pedido, o comando de administrador, o Rodar desligado, o motivo do botão apagado e o rótulo.
+function estadoRodar(it, o, cmd) {
+  const chave = String(it.chave || "");
+  // o PC do item: o que a página já resolveu (op.pcItem, "" = sem PC), ou daqui, pelos nomes que ela mandou
+  const ligados = pcsLigados(o.pcs, o.agora), nomes = [...nomesDe(o.pcs), ...nomesDe(o.conhecidos)];
+  const pcItem = typeof o.pcItem === "string" ? o.pcItem.trim() : pcDoItem(it, nomes);
+  const alvo = pcItem || pcPadrao(o.pcCentral, ligados), curto = nomeSemIgual(alvo, [...nomes, ...ligados]);
+  const p0 = o.pedido && typeof o.pedido === "object" ? o.pedido : null;
+  // revisão do PR #37: o Windows já recusou por falta de administrador (a frase na 1ª linha da saída; 16/11: com o fim da
+  // saída embaixo): fica como o comando da lista, só no PC (o "Rodar de novo" daria o mesmo erro), e o ✓ Rodei volta para
+  // quem rodou lá como administrador
+  // (os céticos de 16/11: só com o código diferente de zero, como o agente: um comando que escreveu a frase e saiu com 0 não é
+  // a recusa)
+  const pediuAdmin = !!p0 && p0.estado === "entregue" && lerResultado(p0.resposta).codigo !== 0 && recusaDeAdmin(lerResultado(p0.resposta).saida);
+  const admin = rodavel(it) && (precisaAdmin(cmd) || pediuAdmin);
+  const desligado = rodavel(it) && !admin && o.desligado ? String(o.desligado) : "";
+  const andando = !!(p0 && EM_CURSO.includes(p0.estado));
+  // o PC do item fora do Rodar, com outro PC que roda: o botão abre a folha, que diz por quê e deixa escolher outro
+  const itemFora = !!pcItem && !ligados.includes(pcItem) && ligados.length > 0;
+  const motivo = o.bloqueio ? String(o.bloqueio)
+    : !chave ? "Sem a chave do item"
+    : cortadoDoItem(it) ? "Comando grande demais: copie e cole"
+    : !alvo ? "Nenhum PC ligado"
+    : !ligados.includes(alvo) && !itemFora ? `${curto} desligado` : "";
+  const feito = !!p0 && p0.estado === "entregue";
+  const ligadoAgora = Array.isArray(o.online) && o.online.map(String).includes(pcItem);
+  // o PC do item desligado: "(desligado)" no lugar do "de novo", e o botão numa linha só dele (o ✓ Rodei desce: os dois
+  // não cabem lado a lado a 390 px)
+  // (revisão do PR #37: sem o online, o index.html de antes não disse se ele está ligado: sem o "(desligado)")
+  const desl = itemFora && Array.isArray(o.online) && !ligadoAgora;
+  const rotulo = `⚡ Rodar ${feito && !desl ? "de novo " : ""}no ${esc(curto)}${desl ? " (desligado)" : ""}`;
+  return {alvo, curto, p0, pediuAdmin, admin, desligado, andando, motivo, feito, desl, rotulo};
+}
+
+// ==== 18/12 (CONTRATO-raio-no-chat, seção D): o ⚡ no balão da central ===============================================
+// O Arthur, 18/12 06h35: «Nas próximas coloca na própria mensagem do chat.». A caixa de código do balão do Claude da
+// central (o ```acao, ou o de PowerShell sem etiqueta: o Markdown.comAcoes) ganha o ⚡ só quando um item rodável do Para
+// você DAQUELA central tem o MESMO sha256 do comando. O toque abre a folha de sempre (htmlConfirmar) com a chave do item, e
+// o pedido é o rodar_comando {chave, sha} do item: nada do texto do balão vai ao PC.
+// O item do bloco: bloco = {comando, acao: {id, comando} | null}; itens = os do Para você da central (com a chave). O
+// ```acao acha primeiro pelo id que o acoes_chat.py publica (o "id" do bloco, ou "chat-" + sha256(comando)[:10]): o item
+// sem o comando (a senha ou a chave ficam no PC) volta como {segredo: true}, para o cadeado. Senão, o item rodável (o
+// PowerShell, sem as letras invisíveis, sem segredo) com o mesmo sha256. {it, segredo} ou null.
+// 18/12 (passo A da conferência do passo 2): o item com senha que a Konoha publica de um ```acao (o acoes_chat.montar_item:
+// origem "chat-acao", sem o "comando", o texto «🔧 Ação sua, no <PC>: <título>» e «🔒 Comando com senha ou chave…») leva o
+// id da fala e da posição ("chat-" + sha256("<uuid da linha>:<n>")[:10], o acoes_chat.id_do_bloco), e o balão não tem esse
+// uuid (a linha do celular é a do message.id, e o painel não publica o "fala" nem o "pc" do item sem comando). O balão acha
+// o item pelo que os dois têm: o PC e o título do bloco no texto do item (o título padrão quando o bloco não tem um ou tem
+// segredo nele, como lá) e a hora da fala (o "criado", em segundos, de 1 s antes a 60 s depois da hora do balão: as linhas
+// do mesmo message.id). Disso só sai o cadeado, nunca o ⚡; e nada do texto do balão vai ao PC.
+const TITULO_ACAO_PADRAO = "Comando pedido pela central";   // o acoes_chat.TITULO_PADRAO (o ACAO_TITULO_PADRAO do markdown.js)
+const SEGREDO_ACAO = "🔒 Comando com senha ou chave: copie e rode no PC";   // o acoes_chat.SEGREDO_TEXTO
+// 18/12 (cético 3): a janela vai de 1 s antes da hora do balão (o "t", a do 1º bloco do message.id) a 60 s depois da do
+// último bloco que o conversa.py juntou nele (o "tf", no agente com o conversa.py de 18/12; sem ele, o "t"): o bloco do ```acao
+// que chega minutos depois do 1º texto da mesma mensagem (pensamento no meio) também casa. E o caminho é só para o bloco
+// sem par: dois ```acao da mesma fala ao mesmo PC com o mesmo texto de item (o mesmo título, ou os dois no título padrão)
+// não sabem qual item é de qual, e o «Get-Date» ganhava o 🔒 do «-Password» ao lado; aí fica o «⚡ aparece quando…».
+const FALA_ANTES_S = 1, FALA_DEPOIS_S = 60;
+const umaLinha = s => String(s ?? "").split(/\s+/).filter(Boolean).join(" ");   // o painel.curto (sem o corte)
+const segFala = x => typeof x === "number" && Number.isFinite(x) && x > 0 ? x : 0;
+function textoDoItemComSegredo(acao) {
+  if (!acao || typeof acao !== "object" || !acao.pc) return "";
+  const tit = umaLinha(acao.titulo);
+  return umaLinha(`🔧 Ação sua, no ${acao.pc}: ${tit && !temSegredo(tit) ? tit : TITULO_ACAO_PADRAO}\n${SEGREDO_ACAO}`);
+}
+function itemComSegredoDaFala(acao, lista, fala) {
+  const t = segFala(fala && fala.t), fim = Math.max(t, segFala(fala && fala.tf));
+  const esperado = textoDoItemComSegredo(acao);
+  if (!t || !esperado) return null;
+  const blocos = fala && Array.isArray(fala.blocos) ? fala.blocos : [];
+  if (blocos.filter(b => b && typeof b === "object" && textoDoItemComSegredo(b.acao) === esperado).length > 1) return null;
+  return lista.find(it => it.origem === ORIGEM_CHAT && !comandoDoItem(it) && typeof it.criado === "number"
+    && it.criado >= t - FALA_ANTES_S && it.criado <= fim + FALA_DEPOIS_S
+    && [it.inteiro, it.texto].some(x => umaLinha(x) === esperado)) || null;
+}
+// fala: {t, tf, blocos} (a hora da linha do balão e a do último bloco dela, em segundos, e os blocos da fala), para achar
+// o item com senha da Konoha (itemComSegredoDaFala).
+function itemDoBloco(bloco, itens, fala) {
+  const b = bloco && typeof bloco === "object" ? bloco : {}, cmd = String(b.comando ?? "").trim();
+  if (!cmd || cmd.length > COMANDO_MAX) return null;
+  const sha = shaHex(cmd), lista = (Array.isArray(itens) ? itens : []).filter(it => it && typeof it === "object" && !it.slack && !it.pessoal);
+  if (b.acao && typeof b.acao === "object") {
+    const id = String(b.acao.id || "") || "chat-" + sha.slice(0, 10);
+    const porId = lista.find(it => String(it.id ?? "") === id);
+    if (porId && (porId.segredo === true || !comandoDoItem(porId))) return {it: porId, segredo: true};
+  }
+  const it = lista.find(x => x.segredo !== true && rodavel(x) && !cortadoDoItem(x) && shaHex(comandoDoItem(x)) === sha);
+  if (it) return {it, segredo: false};
+  // 18/12: o item do mesmo comando que passou das 24 h da fala (vencido): o balão diz por que não tem ⚡
+  const velho = lista.find(x => x.segredo !== true && vencido(x) && rodavelSemIdade(x) && !cortadoDoItem(x) && shaHex(comandoDoItem(x)) === sha);
+  if (velho) return {it: velho, segredo: false, vencido: true};
+  // 18/12: o item com senha da Konoha, pela fala (o cadeado, nunca «⚡ aparece quando…»)
+  const daFala = b.acao && typeof b.acao === "object" ? itemComSegredoDaFala(b.acao, lista, fala) : null;
+  return daFala ? {it: daFala, segredo: true} : null;
+}
+// O que o balão mostra com o item achado: {bt: o botão ao lado do Copiar, pe: a linha e o resultado embaixo do código}.
+// op: o mesmo da htmlCaixa (pcCentral = o PC do quadro do item, pcs, online, conhecidos, pcItem, pedido, bloqueio,
+// desligado). O comando de administrador: a frase, sem ⚡; o Rodar desligado nos PCs: o porquê; o item com senha: o
+// cadeado. O resultado (✓ Rodou · saída N) e o "Rodar de novo" como no Para você.
+const SEM_ITEM = "⚡ aparece quando a Ação sua chegar ao Para você";
+function htmlBalao(it, op) {
+  const o = op || {};
+  if (!it || it.slack || it.pessoal) return {bt: "", pe: ""};
+  const cmd = comandoDoItem(it);
+  if (it.segredo === true || !cmd) return {bt: "", pe: `<p class="rd-bal-pq rd-bal-seg">🔒 Comando com senha ou chave: copie e rode no PC</p>`};
+  if (vencido(it, o.agora)) return {bt: "", pe: `<p class="rd-bal-pq">⏱ ${esc(VENCIDO)}</p>`};   // 18/12
+  if (!rodavel(it)) return {bt: "", pe: ""};
+  const chave = String(it.chave || ""), e = estadoRodar(it, o, cmd), p = e.p0;
+  const res = p ? htmlResultado(p, {pc: p.pc || e.alvo}) : "";
+  if (e.admin) return {bt: "", pe: `<p class="rd-bal-pq rd-bal-adm">📋 ${esc(PRECISA_ADMIN)}</p>${res}`};
+  if (e.desligado) return {bt: "", pe: `<p class="rd-bal-pq" data-rd-porque><span aria-hidden="true">⚡</span> ${esc(e.desligado.replace(/[.\s]+$/, ""))}.</p>${res}`};
+  const bt = `<button type="button" class="rd-bal" data-rd-rodar="${esc(chave)}" data-rd-alvo="${esc(e.alvo)}"${e.motivo || e.andando ? " disabled" : ""}`
+    + ` aria-label="${e.motivo ? esc(e.motivo) : `${e.rotulo}: abre a confirmação`}">${e.motivo ? esc(e.motivo) : e.rotulo}</button>`;
+  return {bt, pe: res};
+}
 // A caixa do comando no item do Para você ("" sem comando, no item do Slack e no de sessão pessoal).
 // op: {pcCentral, pcs (os PCs que podem rodar: os da página ou a lista), agora, pedido (a linha do cel_pedir do último
 // Rodar deste item), bloqueio (o motivo de o botão ficar apagado agora, ex.: sem internet), desligado (o "motivo" do
@@ -326,19 +703,8 @@ function htmlCaixa(it, op) {
   }
   const cmd = comandoDoItem(it);
   if (!cmd) return "";
-  // o PC do item: o que a página já resolveu (op.pcItem, "" = sem PC), ou daqui, pelos nomes que ela mandou
-  const ligados = pcsLigados(o.pcs, o.agora), nomes = [...nomesDe(o.pcs), ...nomesDe(o.conhecidos)];
-  const pcItem = typeof o.pcItem === "string" ? o.pcItem.trim() : pcDoItem(it, nomes);
-  const alvo = pcItem || pcPadrao(o.pcCentral, ligados), curto = nomeSemIgual(alvo, [...nomes, ...ligados]);
-  const p0 = o.pedido && typeof o.pedido === "object" ? o.pedido : null;
-  // revisão do PR #37: o Windows já recusou por falta de administrador (a frase na 1ª linha da saída; 16/11: com o fim da
-  // saída embaixo): fica como o comando da lista, só no PC (o "Rodar de novo" daria o mesmo erro), e o ✓ Rodei volta para
-  // quem rodou lá como administrador
-  // (os céticos de 16/11: só com o código diferente de zero, como o agente: um comando que escreveu a frase e saiu com 0 não é
-  // a recusa)
-  const pediuAdmin = !!p0 && p0.estado === "entregue" && lerResultado(p0.resposta).codigo !== 0 && recusaDeAdmin(lerResultado(p0.resposta).saida);
-  const onde = ondeColar(it), admin = rodavel(it) && (precisaAdmin(cmd) || pediuAdmin);
-  const desligado = rodavel(it) && !admin && o.desligado ? String(o.desligado) : "";
+  const {alvo, p0, pediuAdmin, admin, desligado, andando, motivo, feito, desl, rotulo} = estadoRodar(it, o, cmd);
+  const onde = ondeColar(it);
   if (admin) {   // 14/11: só como administrador: o Copiar, a frase no lugar do ⚡ e o ✓ Rodei de quem rodou no PC
     const rodei1 = p0 && p0.estado === "entregue" && !pediuAdmin ? "" : rodeiB();
     return `<div class="rd-caixa admin" data-rd-item="${esc(chave)}">
@@ -352,25 +718,10 @@ function htmlCaixa(it, op) {
     return `<div class="rd-caixa" data-rd-item="${esc(chave)}">
   <div class="rd-tit">📋 ${esc(onde)}: copie e cole</div>
   <div class="rd-cod"><div class="rd-cod-bar"><span>${esc(onde)}</span><button type="button" class="rd-copiar" data-rd-copiar="${esc(chave)}" aria-label="Copiar o comando">Copiar</button></div><pre class="rd-pre"><code>${verBidi(esc(cmd))}</code></pre></div>
-  ${rodei1 ? `<div class="rd-acoes">${rodei1}</div>` : ""}${desligado ? `<p class="rd-pq" data-rd-porque><span aria-hidden="true">⚡</span> ${esc(desligado.replace(/[.\s]+$/, ""))}.</p>` : ""}${desligado && p0 ? htmlResultado(p0, {pc: p0.pc || alvo}) : ""}
+  ${rodei1 ? `<div class="rd-acoes">${rodei1}</div>` : ""}${desligado ? `<p class="rd-pq" data-rd-porque><span aria-hidden="true">⚡</span> ${esc(desligado.replace(/[.\s]+$/, ""))}.</p>` : ""}${vencido(it, o.agora) ? `<p class="rd-pq" data-rd-porque>⏱ ${esc(VENCIDO)}.</p>` : ""}${(desligado || vencido(it, o.agora)) && p0 ? htmlResultado(p0, {pc: p0.pc || alvo}) : ""}
 </div>`;
   }
   const p = p0;
-  const andando = !!(p && EM_CURSO.includes(p.estado));
-  // o PC do item fora do Rodar, com outro PC que roda: o botão abre a folha, que diz por quê e deixa escolher outro
-  const itemFora = !!pcItem && !ligados.includes(pcItem) && ligados.length > 0;
-  const motivo = o.bloqueio ? String(o.bloqueio)
-    : !chave ? "Sem a chave do item"
-    : cortadoDoItem(it) ? "Comando grande demais: copie e cole"
-    : !alvo ? "Nenhum PC ligado"
-    : !ligados.includes(alvo) && !itemFora ? `${curto} desligado` : "";
-  const feito = p && p.estado === "entregue";
-  const ligadoAgora = Array.isArray(o.online) && o.online.map(String).includes(pcItem);
-  // o PC do item desligado: "(desligado)" no lugar do "de novo", e o botão numa linha só dele (o ✓ Rodei desce: os dois
-  // não cabem lado a lado a 390 px)
-  // (revisão do PR #37: sem o online, o index.html de antes não disse se ele está ligado: sem o "(desligado)")
-  const desl = itemFora && Array.isArray(o.online) && !ligadoAgora;
-  const rotulo = `⚡ Rodar ${feito && !desl ? "de novo " : ""}no ${esc(curto)}${desl ? " (desligado)" : ""}`;
   const rodar = `<button type="button" class="rd-b ouro${desl ? " rd-cheio" : ""}" data-rd-rodar="${esc(chave)}" data-rd-alvo="${esc(alvo)}"${motivo || andando ? " disabled" : ""}>${motivo ? esc(motivo) : rotulo}</button>`;
   const rodei = o.rodei === false || jaRodou(it) || feito ? "" : `<button type="button" class="rd-b" data-rd-rodei="${esc(chave)}">✓ Rodei</button>`;
   return `<div class="rd-caixa" data-rd-item="${esc(chave)}">
@@ -485,12 +836,21 @@ const CSS = `
 .rd-aviso{margin-top:10px;padding:8px 11px;border-radius:10px;background:rgba(255,90,79,.1);border:1px solid rgba(255,90,79,.3);color:#FFA49C;font-size:13.5px}
 .rd-f-acoes{display:flex;gap:8px;margin-top:14px}
 @media (prefers-reduced-motion:reduce){.rd-roda{animation:none}}
+.rd-bal{flex:0 1 auto;min-width:0;min-height:32px;padding:0 11px;border-radius:999px;background:var(--gold);border:1px solid var(--gold);color:var(--navy);font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-bal[disabled]{background:var(--glass-2);border-color:var(--stroke);color:var(--muted)}
+.rd-bal-pq{margin:0;padding:7px 10px 8px;border-top:1px solid var(--md-linha,var(--stroke));font-size:12px;line-height:1.35;color:var(--md-suave,var(--muted))}
+.rd-bal-pq.rd-bal-adm{color:var(--gold-2,#F6D77E);font-weight:650}
+.md-codigo .rd-res{margin:0 8px 8px}
 `;
 
 const Rodar = {COMANDO_MAX, RODAVEIS, COM_SEGREDO, comandoDe, comandoDoItem, linguagemDe, linguagemDoItem, rodavel, ondeColar, cortado, sha256, sha256Puro, pcsLigados, pcPadrao, pedidoRodar,
   notaRodei, lerResultado, htmlCaixa, htmlConfirmar, htmlResultado, alternar, acaoDe, CSS,
   PRECISA_ADMIN, ADMIN, regraDeAdmin, precisaAdmin, nomesDe, pcDoItem, BIDI, nomeSemIgual,   // 14/11
-  recusaDeAdmin, semAFrase, ESPACOS_RAROS};   // 16/11
+  recusaDeAdmin, semAFrase, ESPACOS_RAROS,   // 16/11
+  shaHex, itemDoBloco, htmlBalao, SEM_ITEM,   // 18/12: o ⚡ no balão da central
+  vencido, VENCIDO, ORIGEM_CHAT, VALIDADE_CHAT_MS, temSegredo, porqueSemRaio, FRASE_SEM_RAIO,   // 18/12: o cético 2
+  segredoDoAgente, segredosLocal, TIPOS_SEGREDO,   // 18/12: a régua do agente (o 🔒 no balão)
+  itemComSegredoDaFala, TITULO_ACAO_PADRAO, SEGREDO_ACAO};   // 18/12: o item com senha da Konoha, pela fala
 if (typeof module !== "undefined" && module.exports) module.exports = Rodar;
 else raiz.Rodar = Rodar;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -18,7 +18,7 @@ const TX = {
   semSinal: pc => `o ${pc} está sem sinal (desligado?)`,
   semLeitura: "sem leitura do modo",
   agenteAntigo: "o Seaninho de lá ainda não publica o modo (precisa do agente 0.9.0.22)",
-  pessoal: "Proxy pessoal: quem liga e desliga é a sessão dela",
+  pessoal: "Proxy pessoal: quem liga e desliga é o ninja dela",
   semContaNoProxy: "sem conta do pool em uso: o limite é o do proxy",
   semContaLida: "conta ainda não lida",
   // a nota do Pool: a conta já troca sozinha (o trocador do PC), o botão só adianta
@@ -74,6 +74,14 @@ const vistoTxt = (p, agora) => {
 const mostraTrocarConta = m => !!(m && m.vivo && m.chave === "pool");
 // A conta mudou de um desenho para outro? Só com os dois nomes lidos (a 1ª leitura não anima)
 const mudouConta = (antes, depois) => !!(antes && depois && antes !== depois);
+// 09/12 (o pedido do Arthur às 11h26, lido de novo pelo Hokage-win): a vila do PC, para o fundo ilustrado do bloco. O mapa é
+// o vilas.js da página (o WIN é Konoha, o notebook é Suna); fora do navegador, sem ele, nenhuma vila (o cartão de antes).
+// 18/12 (a junção dos Kages): o vilas.js agora também dá a Kumo à VPS (15/12), mas o cartão de contas é só dos dois PCs
+// (a VPS tem o bloco dos Kages): aqui, só Konoha e Suna, como antes.
+function vilaDe(pc) {
+  const V = raiz.KonohaVilas, v = V && typeof V.vila === "function" ? V.vila(pc) || "" : "";
+  return v === "konoha" || v === "suna" ? v : "";
+}
 
 function medidor(rotulo, pct) {
   if (pct == null) return "";
@@ -115,8 +123,9 @@ function cartao(p, ctx = {}) {
     const preso = !!ctx.ocupadoConta || indo;
     bts.push(`<button class="ci-bt" data-trocar="${esc(p.pc)}"${preso ? ` disabled title="${esc(indo ? TX.trocando : TX.contaOcupada)}"` : ""}>↻ ${esc(TX.botaoConta)}</button>`);
   }
-  const pe = `<div class="ci-pe"><span class="ci-visto">${esc(vistoTxt(p, agora))}${typeof ctx.sessoes === "number" ? ` · ${ctx.sessoes === 1 ? "1 sessão" : ctx.sessoes + " sessões"}` : ""}</span></div>`;
-  return `<div class="ci ci-${estado}${sug ? " ci-sug" : ""}${ctx.animando ? " ci-troca" : ""}" data-pc="${esc(p.pc)}" data-modo="${esc(m.chave)}">
+  const pe = `<div class="ci-pe"><span class="ci-visto">${esc(vistoTxt(p, agora))}${typeof ctx.sessoes === "number" ? ` · ${ctx.sessoes === 1 ? "1 ninja" : ctx.sessoes + " ninjas"}` : ""}</span></div>`;
+  const vila = vilaDe(p.pc);
+  return `<div class="ci ci-${estado}${sug ? " ci-sug" : ""}${ctx.animando ? " ci-troca" : ""}" data-pc="${esc(p.pc)}" data-modo="${esc(m.chave)}"${vila ? ` data-vila="${esc(vila)}"` : ""}>
     <div class="ci-cab"><b class="ci-nome" title="${esc(p.pc)}">${esc(nome)}</b><span class="ci-modo m-${CLS_MODO[m.chave]}">${esc(indo ? TX.trocando : m.rotulo)}</span></div>
     <div class="ci-l2">${l2}</div>${conta}${sugH}${stC}${res}${pe}
     ${bts.length ? `<div class="ci-bts">${bts.join("")}</div>` : ""}<i class="ci-fx" aria-hidden="true"></i></div>`;
@@ -136,7 +145,79 @@ function bloco(lista, ctx = {}) {
     <div class="ci-grade">${cartoes.join("")}</div>${nota ? `<p class="ci-nota">${esc(nota)}</p>` : ""}</section>`;
 }
 
-const ContasIa = {TX, ROTULO, contaDe, modoDe, saudeCurta, corSaude, vistoTxt, mostraTrocarConta, mudouConta, nivelPct, cartao, bloco, esc};
+// ---- 09/12: o fundo ilustrado de cada bloco (só no navegador) --------------------------------------------------------------
+// Como o fundos() do cartão do PC (konoha-local web/modo.js): para cada .ci[data-vila] (e o .cg-card do cartão de vidro), o
+// retrato da vila no tamanho do bloco (o Aldeia.retrato do aldeia.js, a mesma pintura do cena.js) vai em --ci-fundo; o véu
+// escuro do index.html fica por cima. O tema é o do fundo da página (o html[data-fundo] do fundo.js: "dia" ou "noite"); no pergaminho e sem o
+// fundo.js, o da hora (a regra do Automático: dia das 6h às 17h59). Guardado por tamanho, vila e tema: a volta de 4 s não
+// repinta, e o bloco refeito pelo innerHTML só recebe de volta o endereço já pronto. O PNG vira um blob: (um endereço curto
+// no style, e não o data: inteiro a cada volta). Sem o aldeia.js, o bloco fica o de vidro de antes.
+const DIA_DE = 6, NOITE_DE = 18;
+const fundosProntos = new Map();   // "WxH:vila:n|d" -> o endereço da imagem
+function noiteDoFundo(doc, data) {
+  const t = doc && doc.documentElement && doc.documentElement.dataset ? doc.documentElement.dataset.fundo : "";
+  if (t === "noite") return true;
+  if (t === "dia") return false;
+  const h = (data || new Date()).getHours();
+  return !(h >= DIA_DE && h < NOITE_DE);
+}
+function paraBlob(url) {
+  try {
+    const U = raiz.URL;
+    if (!/^data:image\/png;base64,/.test(url) || typeof raiz.atob !== "function" || typeof raiz.Blob !== "function" || !U || typeof U.createObjectURL !== "function") return url;
+    const b = raiz.atob(url.slice(url.indexOf(",") + 1)), u8 = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
+    return U.createObjectURL(new raiz.Blob([u8], {type: "image/png"}));
+  } catch (e) { return url; }
+}
+function guardarFundo(marca, url) {
+  fundosProntos.set(marca, url);
+  while (fundosProntos.size > 12) {   // o mais antigo sai (os blocos na tela usam os mais novos)
+    const [k, u] = fundosProntos.entries().next().value;
+    fundosProntos.delete(k);
+    try { if (String(u).startsWith("blob:")) raiz.URL.revokeObjectURL(u); } catch (e) { /* sem URL: nada a soltar */ }
+  }
+}
+// Os blocos que ganham a vila: o .ci (este arquivo) e, na aba Contas, o cartão de vidro (o cartaoVidro do index.html põe o
+// data-vila no .cg-celular; a pintura vai no .cg-card de dentro, o vidro em si). Nas linhas do resumo do Início, nada.
+const SEL_FUNDO = ".ci[data-vila], .cg.cg-celular[data-vila] .cg-card";
+// a vila do bloco: a dele (o .ci) ou a do .cg-celular em volta (o .cg-card)
+function vilaDoBloco(el) {
+  if (el.dataset && el.dataset.vila) return el.dataset.vila;
+  const de = typeof el.closest === "function" ? el.closest("[data-vila]") : null;
+  return de && de.dataset ? de.dataset.vila || "" : "";
+}
+// caixa: onde o cartão foi desenhado (a aba Contas ou o Início). op: {aldeia, noite, doc, agora} (os testes passam os seus).
+// Devolve quantos blocos ganharam o fundo agora.
+function fundos(caixa, op = {}) {
+  const A = op.aldeia || raiz.Aldeia;
+  if (!caixa || typeof caixa.querySelectorAll !== "function" || !A || typeof A.retrato !== "function") return 0;
+  const doc = op.doc || (typeof document !== "undefined" ? document : null);
+  const noite = typeof op.noite === "boolean" ? op.noite : noiteDoFundo(doc, op.agora);
+  let n = 0;
+  for (const el of caixa.querySelectorAll(SEL_FUNDO)) {
+    const w = Math.round(el.clientWidth), h = Math.round(el.clientHeight), vila = vilaDoBloco(el);
+    if (!w || !h || !vila) continue;
+    const marca = `${w}x${h}:${vila}:${noite ? "n" : "d"}`;
+    if (el.dataset.ciFundo === marca) continue;
+    let url = fundosProntos.get(marca);
+    if (url === undefined) {
+      let cru = "";
+      try { cru = A.retrato(w, h, vila, noite) || ""; } catch (e) { cru = ""; }
+      if (!cru) continue;   // sem pintura (o canvas falhou): o bloco fica o de vidro, e tenta na próxima volta
+      url = paraBlob(cru);
+      guardarFundo(marca, url);
+    }
+    el.style.setProperty("--ci-fundo", `url("${url}")`);
+    el.dataset.ciTema = noite ? "n" : "d";
+    el.dataset.ciFundo = marca;
+    n++;
+  }
+  return n;
+}
+
+const ContasIa = {TX, ROTULO, contaDe, modoDe, saudeCurta, corSaude, vistoTxt, mostraTrocarConta, mudouConta, nivelPct, cartao, bloco, esc,
+  vilaDe, noiteDoFundo, fundos, SEL_FUNDO};
 if (typeof module !== "undefined" && module.exports) module.exports = ContasIa;
 else raiz.ContasIa = ContasIa;
 })(typeof window !== "undefined" ? window : globalThis);

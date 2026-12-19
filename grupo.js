@@ -16,7 +16,11 @@
 //   - o agrupar: web/app.js:391-406 (montarConversa: a mesma origem que a linha anterior = "junto") e
 //     design/DIRECAO.md:161-170 (falas seguidas se agrupam; 2 px entre elas aqui, como o .seguida da página).
 // O que é do celular (D2 da especificação A): remetente hokage, maestro*, orquestra ou ponte-claude ganha o rosto do
-// Hokage (orq/hokage-rosto-96.png, o personagem da Orquestradora no celular) e o nome dourado, fora do mapa dos ninjas.
+// Hokage e o nome dourado, fora do mapa dos ninjas. Personagens 08/12 (docs/PERSONAGENS.md do konoha-local, §4 e §6): o
+// rosto do Hokage passa a ser o Naruto Hokage (orq/naruto-hokage-96.png; o de antes, orq/hokage-rosto-96.png, é a
+// reserva quando o novo não abre) e o nome «Naruto - Hokage»; a fala de outra sessão aberta mostra o rosto do
+// personagem dela (rostos/naruto/<slug>.webp, o ninja de antes como reserva) e o rótulo «Personagem - … (Projeto)». Só
+// para ler: o data-gr-abrir, o registrar (o responder e a citação) e o achar continuam com o nome de verdade.
 //
 // Contas puras (testadas no Node: test_grupo.cjs) e o HTML de cada linha, no mesmo molde do desenharLinha do index.html
 // (linha-msg > resp-icone + bolha … <span class="hora">): o gesto de responder, o menu do toque longo e as reações
@@ -26,7 +30,23 @@
 "use strict";
 
 const N = 37, CHAVE = "orq.grupo.v1", NOME_MAX = 28;
-const ROSTO_HOKAGE = "orq/hokage-rosto-96.png";
+const ROSTO_HOKAGE = "orq/naruto-hokage-96.png", ROSTO_HOKAGE_RESERVA = "orq/hokage-rosto-96.png";   // personagens 08/12
+const ROTULO_HOKAGE = "Naruto - Hokage";
+// 09/12 (pedido do Arthur às 13h06: «Lá não chama Hokage, lá vai chamar Kazekage»): a central de Suna (o notebook) é o
+// Kazekage, com o rosto dele (o rosto de antes do Hokage segue como a reserva) e o rótulo do PC (personagens.rotulo_central)
+const ROSTO_KAZEKAGE = "orq/kazekage-96.png";
+const ROTULO_KAZEKAGE = "Gaara - Kazekage (Suna)";
+// 18/12 (o contrato dos nomes, «grande Kankuro, menor 360 altos»): a cabeça da fala da central, grande o personagem e menor
+// o assunto (o personagens.js: ASSUNTO_CENTRAL)
+const NOME_HOKAGE = {nome: "Naruto", assunto: "Hokage"}, NOME_KAZEKAGE = {nome: "Gaara", assunto: "Kazekage"};
+// personagens 08/12 (o cético): o rótulo do Hokage vai pelo PC de quem fala, como no PC (PERSONAGENS.md §3; a regra do
+// galeria.py:408): o do notebook ("notebook" no nome ou no PC, "192" ou SEAZONE no PC) é o Kazekage de Suna (09/12)
+const doNotebook = o => {
+  const pc = txt(o && o.pc), nome = txt(o && o.nome).toLowerCase();
+  return /^SEAZONE/i.test(pc) || pc.includes("192") || /notebook/i.test(pc) || nome.includes("notebook");
+};
+const rotuloHokage = o => doNotebook(o) ? ROTULO_KAZEKAGE : ROTULO_HOKAGE;
+const rostoHokage = o => doNotebook(o) ? ROSTO_KAZEKAGE : ROSTO_HOKAGE;
 const H_HOKAGE = 43, H_ROTINA = 215, H_DESCONHECIDA = 30;   // o Konoha: rotina 215, desconhecida 30; o Hokage no ouro do app
 const LONGO_LETRAS = 700, LONGO_LINHAS = 14;                // a régua do "Ler mais" do desenharLinha
 const SALVAR_MS = 60 * 1000;                                // o mapa vai ao aparelho no máximo uma vez por minuto (ou quando muda)
@@ -163,6 +183,59 @@ function vista(l, o = {}) {
   return objeto(l) && l.de === "eu" && origemDe(l, o) ? {...l, de: "sessao"} : l;
 }
 
+// ---- 3b. O personagem de quem fala (personagens 08/12) ---------------------------------------------------------------
+// null (sem o personagens.js, ou a sessão não está aberta/é pessoal) ou {slug, nome, rotulo, assunto, avatar, central}.
+// ctx.quem(o, l) (os testes e a página, se quiser) manda; senão, na ordem (18/12, o contrato dos nomes, §8; pedido do
+// Arthur pelo celular às 06h46: «Ajusta para aqui aparecer os ninjas certinho (Kankuro)», e «Não só esse mas todos! Foto
+// e nome certinho»):
+//   1. a sessão aberta pelo achar (o sid da linha do @, ou o nome e o PC), com o personagem que o PC deu a ela (o
+//      personagemDe(s) da página, ctx ou ligar; sem ele, o Personagens.daSessao puro);
+//   2. o "nomes" do konoha (ctx.porNome(nome, pc), a página com o Personagens.daNome): o recado na central traz só o
+//      from-name, que é o nome do Claude Code da ninja e difere do Herdr («trancoso-360-altos»);
+//   3. a sessão achada com o personagem da reserva pelo sid (sem o PC dizer qual é: pode ser outro que o do PC).
+// A central (achada pela sessão ou pelo "nomes") volta com central: true: a linha a desenha como a do Hokage.
+// 18/12 (o cético dos nomes: «WIN-EAD6OD66GE7» no balão, contra a regra das duas vilas): o PC miúdo do balão sai pela
+// vila (vilas.js: «Konoha» no WIN, «Suna» no notebook); outro PC, ou sem o vilas.js, fica o nome como veio. Só a tela:
+// o data-gr-pc (que acha a ninja) segue com o hostname de verdade
+let VilasMod = null;
+function vilas() {
+  if (VilasMod) return VilasMod;
+  if (raiz.KonohaVilas && typeof raiz.KonohaVilas.curto === "function") return (VilasMod = raiz.KonohaVilas);
+  if (typeof module !== "undefined" && module.exports && typeof require === "function") {
+    try { return (VilasMod = require("./vilas.js")); } catch (e) { /* sem o vilas.js: o nome do PC como veio */ }
+  }
+  return null;
+}
+const pcCurto = pc => { const V = vilas(), t = txt(pc); return V && t ? txt(V.curto(t)) || t : t; };
+let PersMod = null;
+function personagens() {
+  if (PersMod) return PersMod;
+  if (raiz.Personagens && typeof raiz.Personagens.daSessao === "function") return (PersMod = raiz.Personagens);
+  if (typeof module !== "undefined" && module.exports && typeof require === "function") {
+    try { return (PersMod = require("./personagens.js")); } catch (e) { /* sem o personagens.js: o de antes */ }
+  }
+  return null;
+}
+function quemFala(o, l, ctx) {
+  try {
+    if (typeof ctx.quem === "function") return ctx.quem(o, l) || null;
+    const P = personagens();
+    if (!P) return null;
+    const c = ctxTela || {};
+    const fonte = ctx.sessoes !== undefined ? ctx.sessoes : c.sessoes;
+    const lista = typeof fonte === "function" ? fonte() : fonte;
+    const s = achar(lista, {nome: o.nome, pc: o.pc, sessao: l && l.sid ? `${txt(l.pcSessao)}|${txt(l.sid)}` : ""});
+    const f = typeof ctx.personagemDe === "function" ? ctx.personagemDe : typeof c.personagemDe === "function" ? c.personagemDe : null;
+    const q = s ? (f ? f(s) : P.daSessao(s, {})) : null;
+    const serve = x => objeto(x) && !!x.avatar && !!x.nome;
+    if (serve(q) && !q.reserva) return q;                                   // 1. a sessão, com o personagem do PC
+    const pn = typeof ctx.porNome === "function" ? ctx.porNome : typeof c.porNome === "function" ? c.porNome : null;
+    const n = pn ? pn(o.nome, o.pc) : null;
+    if (serve(n)) return n;                                                 // 2. o "nomes" do konoha
+    return serve(q) ? q : null;                                             // 3. a reserva pelo sid
+  } catch (e) { return null; }
+}
+
 // ---- 4. O HTML de uma linha ----------------------------------------------------------------------------------------
 const svg = nome => `<svg class="gr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONE[nome]}"/></svg>`;
 let ChatMod = null;
@@ -184,20 +257,34 @@ function linha(l, ant, ctx = {}) {
   if (!o) return "";
   const id = txt(l.id), oa = objeto(ant) ? origemDe(ant, ctx) : null;
   const junto = !!(oa && oa.chave === o.chave && !(ant.enquete || l.enquete));
-  const hokage = o.tipo === "sessao" && ehHokage(o.nome);
+  const peloNome = o.tipo === "sessao" && ehHokage(o.nome);
+  // personagens 08/12 e 18/12 (o contrato dos nomes): quem fala; a central achada pela sessão ou pelo "nomes" (o
+  // «central-nova-1451» do Claude Code, que o ehHokage não reconhece) também é desenhada como o Hokage
+  const q = o.tipo === "sessao" && !peloNome ? quemFala(o, l, ctx) : null;
+  const hokage = peloNome || !!(q && q.central);
   const p = o.tipo === "sessao" && !hokage ? par(o.nome, ctx.mapa ? {mapa: ctx.mapa, agora: ctx.agora} : {}) : null;
   const h = p ? p.h : hokage ? H_HOKAGE : o.tipo === "rotina" ? H_ROTINA : H_DESCONHECIDA;
   const nomeE = esc(o.nome);
+  // o que se vê (18/12, «grande Kankuro, menor 360 altos»): grande o personagem, menor o assunto; a central, «Naruto» e
+  // «Hokage» (no notebook, «Gaara» e «Kazekage»); sem personagem, o nome de verdade como antes. O nomeE fica para achar a
+  // sessão (o data-gr-abrir) e vai ao title
+  const kaze = hokage && (q && q.central ? q.slug === "kazekage" : doNotebook(o));
+  const ver = hokage ? (kaze ? NOME_KAZEKAGE : NOME_HOKAGE) : q ? {nome: txt(q.nome), assunto: txt(q.assunto)} : {nome: o.nome, assunto: ""};
+  const verE = esc(ver.nome), assE = esc(ver.assunto);
+  const rotE = esc(hokage ? (kaze ? ROTULO_KAZEKAGE : ROTULO_HOKAGE) : q ? q.rotulo || ver.nome : o.nome);
+  const img = hokage ? `src="${kaze ? ROSTO_KAZEKAGE : ROSTO_HOKAGE}" data-reserva="${ROSTO_HOKAGE_RESERVA}"`
+    : q ? `src="${esc(q.avatar)}" data-reserva="${esc(rostoUrl(p.rosto))}"` : p ? `src="${rostoUrl(p.rosto)}"` : "";
   const sid = l.sid ? `${txt(l.pcSessao)}|${txt(l.sid)}` : "";
   const abre = `data-gr-abrir="${nomeE}"${o.pc ? ` data-gr-pc="${esc(o.pc)}"` : ""}${sid ? ` data-gr-sessao="${esc(sid)}"` : ""}`;
   // o rostinho (ao lado do balão; nas falas seguidas, o CSS o esconde) e a cabeça com o nome na cor e o PC miúdo
   const face = o.tipo === "sessao"
-    ? `<button type="button" class="gr-rosto" ${abre} aria-label="Abrir a sessão ${nomeE}" title="${nomeE}: abrir a conversa">`
-      + `<img src="${hokage ? ROSTO_HOKAGE : rostoUrl(p.rosto)}" alt="" width="36" height="36" decoding="async" draggable="false"></button>`
+    ? `<button type="button" class="gr-rosto" ${abre} aria-label="Abrir o ninja ${rotE}" title="${rotE}: abrir a conversa">`
+      + `<img ${img} alt="" width="36" height="36" decoding="async" draggable="false"></button>`
     : `<span class="gr-rosto" title="${o.tipo === "rotina" ? `${nomeE}: rotina do PC` : "Não dá para saber quem digitou isto"}">`
       + `<i class="gr-cara">${svg(o.tipo)}</i></span>`;
-  const nome = o.tipo === "sessao" ? `<span class="gr-n" role="button" tabindex="0" ${abre}>${nomeE}</span>` : `<span class="gr-n">${nomeE}</span>`;
-  const cab = `<div class="gr-nome">${nome}${o.pc ? `<span class="gr-pc">${esc(o.pc)}</span>` : ""}${o.tipo === "rotina" ? `<span class="gr-pc">rotina</span>` : ""}</div>`;
+  const nome = o.tipo === "sessao" ? `<span class="gr-n" role="button" tabindex="0" ${abre}${verE !== nomeE ? ` title="${nomeE}"` : ""}>${verE}</span>`
+    + (assE ? `<span class="gr-ass">${assE}</span>` : "") : `<span class="gr-n">${nomeE}</span>`;
+  const cab = `<div class="gr-nome">${nome}${o.pc ? `<span class="gr-pc" title="${esc(o.pc)}">${esc(pcCurto(o.pc))}</span>` : ""}${o.tipo === "rotina" ? `<span class="gr-pc">rotina</span>` : ""}</div>`;
   // o selo e a falha do @ (arroba.js): HTML pronto, só nas linhas que ele mesmo injeta ("dir-…"), nunca do que vem do PC
   const extra = id.startsWith("dir-") && objeto(l.grExtra) ? l.grExtra : {};
   const topo = typeof extra.topo === "string" ? extra.topo : "", fim = typeof extra.fim === "string" ? extra.fim : "";
@@ -218,7 +305,9 @@ function linha(l, ant, ctx = {}) {
   // grupo; o objeto que veio não muda (as linhas locais entram por referência no Chat.montar)
   if (typeof ctx.registrar === "function") {
     const limpo = texto.replace(/^\*\*([^\n*]+)\*\*\n/, "$1: ");
-    ctx.registrar({...l, texto: limpo, textoCru: txt(l.texto), grupo: {tipo: o.tipo, nome: o.nome, pc: o.pc, texto: limpo}});
+    // 18/12: o ver (o nome do personagem) é só para a tela (o chip do responder); a citação que vai leva o nome de verdade
+    ctx.registrar({...l, texto: limpo, textoCru: txt(l.texto), grupo: {tipo: o.tipo, nome: o.nome, pc: o.pc, texto: limpo,
+      ...(o.tipo === "sessao" && ver.nome !== o.nome ? {ver: ver.nome} : {})}});
   }
   const classes = `linha-msg ele grupo gr-${o.tipo}${hokage ? " gr-hokage" : ""}${junto ? " junto" : ""}`;
   return `<div class="${classes}" data-id="${esc(id)}" style="--h:${h}"><span class="resp-icone" aria-hidden="true"></span>`
@@ -256,7 +345,7 @@ function abrirDe(el) {
   const lista = typeof c.sessoes === "function" ? c.sessoes() : c.sessoes;
   const s = achar(lista, {nome: d.grAbrir, pc: d.grPc, sessao: d.grSessao});
   if (s && typeof c.abrir === "function") { c.abrir(s.pc, s.id); return true; }
-  if (typeof c.avisar === "function") c.avisar(`A sessão "${d.grAbrir || "?"}" não está aberta agora.`, {erro: true});
+  if (typeof c.avisar === "function") c.avisar(`O ninja "${d.grAbrir || "?"}" não está aberto agora.`, {erro: true});
   return false;
 }
 function tocar(e) {
@@ -303,6 +392,9 @@ button.gr-rosto:active img{transform:scale(.94)}
 .gr-n[role="button"]{cursor:pointer}
 .gr-n[role="button"]:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
 .gr-pc{flex:none;font-size:11px;color:#B7C2D9;letter-spacing:.02em;text-transform:uppercase}
+/* 18/12 (o contrato dos nomes): o assunto, menor, ao lado do nome do personagem («Kankuro» · «360 altos»); some primeiro */
+.gr-ass{flex:0 3 auto;min-width:0;font-size:12px;line-height:1.3;color:#C9D3E6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr-n{flex:0 1 auto}
 .linha-msg.grupo .bolha code{background:rgba(255,255,255,.08)}
 #detalhe .linha-msg.grupo > .rx-chips,#detalhe .linha-msg.grupo > .rx-notas{margin-left:54px}
 @media (prefers-reduced-motion:reduce){.gr-rosto,.gr-rosto img{transition:none!important;animation:none!important;transform:none!important}}
@@ -331,8 +423,8 @@ function ligar(c = {}) {
   }
 }
 
-const Grupo = {N, CHAVE, NOME_MAX, ROSTO_HOKAGE, curto, classificar, fnv, par, matiz, ehHokage, rostoUrl, origemDe, vista, linha,
-  achar, abrirDe, CSS, instalarCss, ligar, esc, _eventos: {tocar, tecla}, _zerar() { mapaAparelho = null; ctxTela = null; ChatMod = null; }};
+const Grupo = {N, CHAVE, NOME_MAX, ROSTO_HOKAGE, ROSTO_HOKAGE_RESERVA, ROTULO_HOKAGE, ROSTO_KAZEKAGE, ROTULO_KAZEKAGE, NOME_HOKAGE, NOME_KAZEKAGE, rotuloHokage, rostoHokage, quemFala, curto, classificar, fnv, par, matiz, ehHokage, rostoUrl, pcCurto, origemDe, vista, linha,
+  achar, abrirDe, CSS, instalarCss, ligar, esc, _eventos: {tocar, tecla}, _zerar() { mapaAparelho = null; ctxTela = null; ChatMod = null; PersMod = null; }};
 if (typeof module !== "undefined" && module.exports) module.exports = Grupo;
 else raiz.Grupo = Grupo;
 })(typeof window !== "undefined" ? window : globalThis);

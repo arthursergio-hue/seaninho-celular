@@ -484,6 +484,14 @@ function pe(l, s, b) {
   const r = rotulo(l.modelo, b ? b.modelos : [], ld);
   return r ? `<span class="cr-pe"> · ${esc(r)}</span>` : "";
 }
+// O nome do modelo deste balão do Claude no chat reserva (o mesmo rotulo do «pé» acima), ou '' (16/12: a linha «● modelo»
+// do balão da central usa o mesmo nome quando a fala é do reserva)
+function rotuloDoBalao(l, s, b) {
+  if (!obj(l) || l.de !== "claude" || !modeloValido(l.modelo, "nemotron")) return "";
+  if (b === undefined) { if (!lado(s)) return ""; b = blocoAgora(); }
+  const ld = lado(s, b);
+  return ld ? rotulo(l.modelo, b ? b.modelos : [], ld) : "";
+}
 // O aviso da conversa com a causa em palavras (o erro do porteiro), ou null (o texto de sempre)
 function textoAviso(l, s, b) {
   if (!obj(l) || l.de !== "aviso" || Array.isArray(l.ferramentas)) return null;
@@ -716,7 +724,7 @@ function ligar(op) {
   });
 }
 
-const ChatReserva = {...PURO, ligar, pintar, info, abrirTela, irPara, ladoDe, oferta, foraDoRetrato, _E: E};
+const ChatReserva = {...PURO, ligar, pintar, info, abrirTela, irPara, ladoDe, oferta, foraDoRetrato, rotuloDoBalao, _E: E};
 if (typeof module !== "undefined" && module.exports) module.exports = ChatReserva;
 else raiz.ChatReserva = ChatReserva;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -29,10 +29,10 @@ const TX = {
   semModulo: "As contas aparecem quando a página terminar de atualizar.",
   conta: "Conta do Claude",
   semContaLida: "conta ainda não lida",
-  sessoes: "Sessões neste PC",
-  nenhumaSessao: "Nenhuma sessão aberta neste PC.",
+  sessoes: "Ninjas nesta vila",
+  nenhumaSessao: "Nenhum ninja aberto nesta vila.",
   modo: "Modo da IA",
-  reabrir: "As sessões do Claude Code abertas antes seguem no modo antigo até reabrir.",   // modo.js do Konoha 29
+  reabrir: "Os ninjas do Claude Code abertos antes seguem no modo antigo até reabrir.",   // modo.js do Konoha 29
   ultimo: "último resultado",
   saude: "Saúde do PC", saudeSub: "RAM, disco, energia",
   vps: "Atividade da VPS",
@@ -62,6 +62,9 @@ function modulo(nome, arquivo) {
 }
 const CI = () => modulo("ContasIa", "contas_ia.js");
 const MI = () => modulo("ModoIa", "modo_ia.js");
+// kages 15/12: os Kages das vilas e a Kumogakure (a VPS) como 3ª aba (kages.js); sem ele, as Contas de antes
+const KG = () => modulo("Kages", "kages.js");
+const kumoDe = ctx => KG() && ctx && ctx.kumo && ctx.kumo.pc ? ctx.kumo : null;
 
 // ---- as contas ---------------------------------------------------------------------------------------------------------
 // As partes de um instante no horário de Brasília (America/Sao_Paulo pelo Intl; sem ele, UTC-3 fixo, como o avisos.py)
@@ -157,8 +160,8 @@ function alerta(lista, ctx) {
       if (l && l.tipo === "login") login += 1; else if (l) noLimite += 1;
     }
   }
-  if (noLimite) motivos.push(noLimite === 1 ? "1 sessão parada no limite" : `${noLimite} sessões paradas no limite`);
-  if (login) motivos.push(login === 1 ? "1 sessão com login vencido" : `${login} sessões com login vencido`);
+  if (noLimite) motivos.push(noLimite === 1 ? "1 ninja parado no limite" : `${noLimite} ninjas parados no limite`);
+  if (login) motivos.push(login === 1 ? "1 ninja com login vencido" : `${login} ninjas com login vencido`);
   return {ponto: motivos.length > 0, motivo: motivos.join(" · "), motivos};
 }
 
@@ -195,6 +198,8 @@ function resumo(lista, ctx) {
         + `<span class="cp-lin-t"><b><span class="cp-lin-n">${esc(nomeDe(p, ctx))}</span><span class="cp-sug-t">${esc(ci.TX.sugestao((m.saude || {}).estado))}</span></b></span><i class="cp-seta" aria-hidden="true">›</i></button>`);
     }
   }
+  const kumo = kumoDe(ctx);   // kages 15/12: a linha da Kumo (a VPS), toque = a aba dela
+  if (kumo) linhas.push(KG().linhaResumoKumo(kumo, ctx));
   return `<section class="bloco cp-resumo"><button type="button" class="bloco-cab" data-contas-ir=""><h3>🔀 ${esc(TX.resumo)} <span class="ir">${esc(TX.abrir)}</span></h3></button>`
     + `<div class="cp-linhas">${linhas.join("")}</div></section>`;
 }
@@ -202,13 +207,13 @@ function resumo(lista, ctx) {
 // ---- a aba Contas (2.7) -------------------------------------------------------------------------------------------------
 function abas(lista, escolhida, ctx) {
   ctx = ctx || {};
-  const pcs = ordenar(lista);
-  if (pcs.length < 2) return "";   // um PC só: sem o controle segmentado (o HIG pede 2 ou mais)
-  return `<div class="cp-abas" role="tablist" aria-label="Computadores">${pcs.map((p, i) => {
+  const pcs = ordenar(lista), kumo = kumoDe(ctx);
+  if (pcs.length + (kumo ? 1 : 0) < 2) return "";   // um PC só: sem o controle segmentado (o HIG pede 2 ou mais)
+  return `<div class="cp-abas${kumo ? " kg-tres" : ""}" role="tablist" aria-label="Computadores">${pcs.map((p, i) => {
     const m = modoDe(p, ctx), on = p.pc === escolhida;
     return `<button type="button" role="tab" id="cp-aba-${i}" class="cp-aba cp-s-${corDe(m)}" aria-selected="${on}" aria-controls="cp-painel" tabindex="${on ? 0 : -1}" data-contas-aba="${esc(p.pc)}">`
-      + `<i class="cp-ponto" aria-hidden="true"></i><span class="cp-aba-n">${esc(nomeDe(p, ctx))}</span><span class="cp-aba-m">· ${esc(m.rotulo)}</span></button>`;
-  }).join("")}</div>`;
+      + `<i class="cp-ponto" aria-hidden="true"></i><span class="cp-aba-n">${esc(nomeDe(p, ctx))}</span><span class="cp-aba-m">${kumo ? "" : "· "}${esc(m.rotulo)}</span></button>`;   // kages 15/12: com 3 abas, o modo na 2ª linha
+  }).join("")}${kumo ? KG().abaKumo(kumo, escolhida, pcs.length, ctx) : ""}</div>`;   // kages 15/12: a aba da Kumo por último
 }
 // Os risquinhos: onde o ContasIa.nivelPct muda de cor (o 1º "alto" e o 1º "critico"), para a barra e a cor dizerem o mesmo
 function riscos() {
@@ -251,6 +256,8 @@ function painel(p, ctx) {
   const m = ci.modoDe(p, cx), b = m.bloco || null;
   const card = cartaoDoPc(p, cx, m);
   const out = [`<div class="cp-cartao">${card.html}</div>`];
+  const kg = KG() && typeof ctx.kage === "function" ? KG().secaoKage(p, ctx) : "";   // kages 15/12: a vila, o Kage e o 💬 Falar
+  if (kg) out.push(kg);
   if (m.vivo) {
     // (2) a conta em detalhe
     const c = ci.contaDe(p), conta = p.hoje && p.hoje.conta || {}, sec = [];
@@ -285,7 +292,7 @@ function painel(p, ctx) {
     const lim = ss.map(s => ({s, l: limiteDe(s, ctx)})).filter(x => x.l)
       .sort((x, y) => (x.l.volta_ts || Infinity) - (y.l.volta_ts || Infinity));
     const nLogin = lim.filter(x => x.l.tipo === "login").length, nLim = lim.length - nLogin;
-    const cont = ss.length ? [plural(ss.length, "aberta", "abertas"), esp ? plural(esp, "espera você", "esperam você") : "", trab ? `${trab} trabalhando` : "",
+    const cont = ss.length ? [plural(ss.length, "aberto", "abertos"), esp ? plural(esp, "espera você", "esperam você") : "", trab ? `${trab} trabalhando` : "",
       nLim ? `${nLim} no limite` : "", nLogin ? `${nLogin} com login vencido` : ""].filter(Boolean).join(" · ") : TX.nenhumaSessao;
     const linhas = lim.slice(0, LIMITE_LINHAS).map(({s, l}) => {
       const volta = l.rotulo ? String(l.rotulo).replace(/^no limite · /, "") : "no limite";
@@ -323,10 +330,12 @@ function tela(lista, ctx) {
   const pcs = ordenar(lista), cab = `<h2 class="cp-h">${esc(TX.titulo)}</h2>`;
   if (!CI()) return `<div class="cp-tela">${cab}<p class="cp-vazio">${esc(TX.semModulo)}</p></div>`;
   if (!pcs.length) return `<div class="cp-tela">${cab}<p class="cp-vazio">${esc(TX.nenhum)}</p></div>`;
-  const escolhida = abaEscolhida(pcs, ctx.escolhida), i = pcs.findIndex(p => p.pc === escolhida);
-  const rot = pcs.length > 1 ? ` aria-labelledby="cp-aba-${i}"` : ` aria-label="${esc(nomeDe(pcs[i], ctx))}"`;
+  const kumo = kumoDe(ctx), todas = kumo ? pcs.concat([kumo]) : pcs;   // kages 15/12: a Kumo é a última aba
+  const escolhida = abaEscolhida(todas, ctx.escolhida), i = todas.findIndex(p => p.pc === escolhida);
+  const naKumo = !!kumo && escolhida === kumo.pc;
+  const rot = todas.length > 1 ? ` aria-labelledby="cp-aba-${i}"` : ` aria-label="${esc(nomeDe(pcs[i], ctx))}"`;
   return `<div class="cp-tela">${cab}${abas(pcs, escolhida, ctx)}`
-    + `<div class="cp-painel" id="cp-painel" role="tabpanel"${rot} data-contas-painel="${esc(escolhida)}">${painel(pcs[i], ctx)}</div></div>`;
+    + `<div class="cp-painel" id="cp-painel" role="tabpanel"${rot} data-contas-painel="${esc(escolhida)}">${naKumo ? KG().painelKumo(kumo, ctx) : painel(todas[i], ctx)}</div></div>`;
 }
 
 const CSS = `

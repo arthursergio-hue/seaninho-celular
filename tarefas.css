@@ -57,11 +57,20 @@
 #p-tarefas .trf-toque:focus-visible,#p-tarefas .trf-det:focus-visible,#p-tarefas .trf-b:focus-visible,#p-tarefas .trf-mais:focus-visible{outline:2px solid var(--gold-2);outline-offset:1px}
 #p-tarefas .trf-ic{grid-row:1/span 2;width:20px;height:20px;margin-top:1px;color:var(--c)}
 #p-tarefas .trf-ic .gira{transform-origin:50% 50%;animation:trf-gira 1.1s linear infinite}
+/* 09/12 (pedido do Arthur às 08h30: «aparecer foto aqui dos ninjas»): a foto do ninja da sessão à esquerda (32 px), com o
+   anel na cor do estado; o ícone de estado vira o selo no canto da foto. Igual à Orquestradora (konoha-local tarefas.css) */
+#p-tarefas .trf-toque:has(>.trf-av){grid-template-columns:32px minmax(0,1fr)}
+#p-tarefas .trf-av{grid-column:1;grid-row:1/span 2;align-self:start;line-height:0}
+#p-tarefas .trf-av .pn-retrato{box-shadow:0 0 0 2px rgba(14,18,32,.9),0 0 0 3.5px var(--c)}
+#p-tarefas .trf-toque:has(>.trf-av)>.trf-ic{grid-column:1;grid-row:1/span 2;align-self:start;justify-self:end;position:relative;z-index:1;
+  width:16px;height:16px;margin:21px -5px 0 0;padding:1px;border-radius:50%;background:rgba(14,18,32,.92);box-shadow:0 0 0 1.5px rgba(14,18,32,.92)}
 @keyframes trf-gira{to{transform:rotate(360deg)}}
 /* o nome em até 2 linhas, com lugar para o tempo e o ⌄ à direita (eles ficam por cima, no canto) */
 #p-tarefas .trf-nome{padding-right:82px;font-size:15px;font-weight:650;line-height:1.3;min-width:0;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 #p-tarefas .trf-i.aberto .trf-nome{-webkit-line-clamp:4}
+/* 18/12 (o contrato dos nomes): o que a tarefa faz, menor, depois do nome do personagem («Kankuro» · «360 altos») */
+#p-tarefas .trf-nome .trf-ass{font-size:13px;font-weight:500;color:var(--muted)}
 #p-tarefas .trf-meta{font-size:12.5px;line-height:1.35;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #p-tarefas .trf-meta .dono{color:#C9D3E6}
 #p-tarefas .trf-pc{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em;

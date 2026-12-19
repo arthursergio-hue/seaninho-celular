@@ -97,6 +97,10 @@
 // /historico
 // agenda (08/12): copiloto_agenda.js e .css (o card «📅 Copiloto», as próximas reuniões) entram na CASCA antes do par das
 // tarefas; o número do CACHE sai na publicação, junto das outras frentes.
+// personagens (08/12, celular-naruto-0812): o personagens.js entra na CASCA antes do grupo.js (quem o usa); os avatares
+// novos ficam fora dela (o NARUTO, pelo doNinja). O CACHE sobe na publicação, junto das outras frentes.
+// 09/12 (a central de Suna é o Kazekage): orq/kazekage-96.png e -192.png entram na CASCA, ao lado do rosto de antes do
+// Hokage (o Kazekage não tem outra reserva no sw); o rostos/naruto/kazekage.webp vai pelo NARUTO, como os outros.
 // foco (08/12, o #71): foco.js e foco.css no fim. Os testes de cada frente acham o seu par pelo indexOf (o padrão do
 // test_tarefas.cjs), e não pelo fim da lista: a próxima frente entra sem quebrar as outras.
 // v46 (11/12, a página do Foco só com o telhado, branch celular-pagina-foco-v46-1112, sobre a v45 publicada em 08/12 e o
@@ -149,8 +153,35 @@
 // v53 (18/12, celular-pv-central-1812, sobre a trem-celular-1412 / v52; sem arquivo novo e sem agente novo): o Para você
 // do Início é o da central principal (a do Chat: o WIN ligado com sessão), não a primeira da lista (o Suna parado); o
 // «⚡ Rodar no PC» da «🔧 Ação sua» do Hokage volta a aparecer (o Arthur às 06h34: «Não apareceu o ⚡️»).
-const CACHE = "seaninho-v53";
-const CASCA = ["./", "./index.html", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css"];
+// personagens e vilas (17/12, a junção da celular-naruto-0812 na linha viva, branch celular-ninjas-nome-1712): o vilas.js
+// (logo depois do index.html), o personagens.js (antes do grupo.js) e o orq/kazekage-96|192.png entram na CASCA; o CACHE
+// fica o da viva (seaninho-v52) e sobe na publicação, com o trem (os rostos/naruto/*.webp e o orq/naruto-hokage ficam
+// fora dela, pelo NARUTO).
+// 18/12 (ninjas-com-nome, a parte 2: os 64 nomes e o contrato dos nomes): seaninho-v54. A v53 já é da celular-pv-central-1812
+// (o Para você do Início, frente raio-no-chat), então esta pega a seguinte livre (conferido com git grep em todas as
+// branches locais e remotas às 07h5x de 18/12); a konoha-conexoes, que rebaseia sobre esta, fica com a v55.
+// kages
+// 15/12 (os Kages das vilas e a VPS como Kumogakure no Contas e IA, com o «💬 Falar com o …» e o «🔌 Conectar VPS»; branch
+// celular-kages-1512, sobre a trem-celular-1412; sem agente novo): o kages.js e o rosto do Kazekage (orq/kazekage-rosto-96.png),
+// os 2 arquivos novos no fim da CASCA (o index.html carrega o kages.js no bloco <!-- kages -->). O CACHE fica o da base: o
+// número sobe na publicação (o trem); sem os 2 arquivos no site, o addAll falha e o iPhone fica na versão de antes.
+// /kages
+// kages_chat
+// 18/12 (o seletor Hokage · Kazekage · Raikage no Chat, branch celular-kages-chat-1812; sem agente novo): o kages_chat.js no
+// fim da CASCA (o index.html o carrega logo depois do kages.js, no bloco <!-- kages -->). O CACHE sobe na publicação (o
+// trem); sem o arquivo no site, o addAll falha e o iPhone fica na versão de antes.
+// /kages_chat
+// v55 (18/12, à noite, celular-release-1812): a release do celular, a build 0.9.0.41 (180d57b, os nomes e as fotos das
+// ninjas) com a rodada 3 do raio-no-chat (3e52059: o 🔒 no balão, o grupo «parado desde…», um Hokage só) e o seletor
+// Hokage · Kazekage · Raikage no Chat (c5cb78a, celular-kages-chat-1812, com a celular-kages-1512). A v54 já estava em três
+// branches e a v55 estava livre. A CASCA é a da c5cb78a, sem arquivo novo nesta junção: o vilas.js, o personagens.js, o
+// orq/kazekage-96|192.png, o kages.js, o orq/kazekage-rosto-96.png e o kages_chat.js já estão nela (os rostos/naruto/*.webp
+// e o orq/naruto-hokage ficam fora, pelo NARUTO). A konoha-conexoes (ainda na v52) passa à seguinte livre ao ser publicada.
+// vivo_chat (18/12, celular-vivo-tipo-1812, f176de0, o bloco vivo desenhado no chat; sem agente novo): o vivo_chat.js
+// entra na CASCA logo depois do vivo_mais.js (o index.html o carrega depois dele). Ele vai na v55 da release (a central,
+// 19h4x de 18/12); sem ele no site, o addAll falha e o iPhone fica na versão de antes.
+const CACHE = "seaninho-v55";
+const CASCA = ["./", "./index.html", "./vilas.js", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./vivo_chat.js", "./personagens.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./orq/kazekage-96.png", "./orq/kazekage-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css", "./modelo_central.js", "./memoria.js", "./memoria.css", "./kages.js", "./orq/kazekage-rosto-96.png", "./kages_chat.js"];
 
 self.addEventListener("install", e => {
   // "reload": sem o cache HTTP do GitHub Pages (10 min), que podia misturar arquivos de duas versões
@@ -169,6 +200,11 @@ self.addEventListener("activate", e => {
 const NINJA = /\/ninja\/[a-z0-9-]+\.(webp|json)$/;
 // 04/12: os rostinhos do chat como grupo (rostos/ninja-NN.webp, 37 de ~3,7 KB): fora da casca, só os que aparecem, pelo nome
 const ROSTO = /\/rostos\/ninja-\d{2}\.webp$/;
+// personagens 08/12: os rostos dos personagens (rostos/naruto/<slug>.webp) e o Naruto Hokage (orq/naruto-hokage-96|192.png)
+// também fora da casca e pelo nome: chegam depois da página (a reserva cobre) e o addAll da instalação não falha por eles.
+// 17/12 e 18/12: só os 64 da lista (o personagens-lista.json, na ordem do arquivo; os 32 novos com hífen, como o killer-b),
+// mais o naruto e o kazekage (as centrais), e nada mais (o test_personagens.cjs confere com o JSON)
+const NARUTO = /\/rostos\/naruto\/(?:sasuke|sakura|kakashi|shikamaru|hinata|rock-lee|neji|gaara|itachi|jiraiya|tsunade|minato|choji|ino|tenten|kiba|shino|temari|kankuro|sai|yamato|iruka|konohamaru|boruto|sarada|mitsuki|might-guy|asuma|kurenai|kushina|shisui|himawari|shizune|konan|hashirama|tobirama|hiruzen|anko|obito|haku|killer-b|darui|mei|onoki|kurotsuchi|chiyo|baki|suigetsu|karin|jugo|genma|ebisu|hayate|ibiki|yugito|utakata|roshi|kawaki|moegi|sumire|fu|yashamaru|madara|orochimaru|naruto|kazekage)\.webp$|\/orq\/naruto-hokage-(?:96|192)\.png$/;
 async function doNinja(req) {
   const cache = await caches.open(CACHE);
   const guardada = await cache.match(req, {ignoreSearch: true});
@@ -185,6 +221,7 @@ async function doNinja(req) {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   const caminho = new URL(e.request.url).pathname;
+  if (NARUTO.test(caminho)) { e.respondWith(doNinja(e.request)); return; }   // personagens 08/12
   if (NINJA.test(caminho) || ROSTO.test(caminho)) { e.respondWith(doNinja(e.request)); return; }   // 04/12: e os rostinhos do grupo
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

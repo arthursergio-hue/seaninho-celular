@@ -23,7 +23,7 @@ const FIXOS = ["esperando", "okchrome"];     // recolhe, mas nunca esconde (o OK
 const JUNTOS = {dcfim: "decisoes"};          // a última decisão respondida (embaixo, sem lote esperando) é das Decisões
 const ROTULOS = {
   decisoes: "🗳 Decisões", batelada: "🍃 Batelada", airats: "📣 AI Rats", esperando: "🔔 Esperando você", frentes: "🧭 Frentes de trabalho",
-  sessoes: "💬 Sessões", paravoce: "🎼 Para você", revisoes: "✓ Revisões", entregas: "📦 Entregas",
+  sessoes: "💬 Ninjas", paravoce: "🎼 Para você", revisoes: "✓ Revisões", entregas: "📦 Entregas",
   pedidos: "📝 Meus pedidos", contasia: "🔀 Contas e IA", computadores: "💻 Computadores", metricas: "📈 Hoje no Claude",
   resumos: "📋 As outras abas",
   chrome: "🌐 Seaninho no Chrome",   // o trem 0.9.0.18: o grupo da entrega 6 (chrome.js) também na folha "Mostrar na tela"
@@ -32,6 +32,7 @@ const ROTULOS = {
   tarefas: "⏱ Tarefas rodando",      // 07/12: o card do tarefas.js (o mesmo da Orquestradora do PC), no lugar do Andamento
   foco: "🎯 Foco",                   // 08/12: o painel do foco.js (o mesmo da Orquestradora do PC), no alto das sessões;
                                      // 11/12: sem o «· 4 imagens» (só o telhado são 8; o título do painel vem do manifesto)
+  memoria: "🧠 Memória",             // 16/12: o painel do memoria.js (a memória do PC e o ✕ de fechar), como o Memória da Orquestradora do PC
   copiloto: "📅 Copiloto",           // 08/12: o card do copiloto_agenda.js (as próximas reuniões, como o Copiloto do PC)
 };
 const NOME = /^[a-z0-9_-]{1,30}$/;

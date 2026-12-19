@@ -11,10 +11,10 @@
 "use strict";
 
 const ESTADOS = {
-  esperando: {ic: "⏳", rot: "esperando", dica: "Na caixa: a sessão central ainda não leu"},
-  andamento: {ic: "🔄", rot: "em andamento", dica: "A sessão central leu e está cuidando"},
-  respondido: {ic: "✅", rot: "respondido", dica: "A sessão central respondeu"},
-  erro: {ic: "⚠", rot: "não deu", dica: "A sessão central não conseguiu"},
+  esperando: {ic: "⏳", rot: "esperando", dica: "Na caixa: o ninja central ainda não leu"},
+  andamento: {ic: "🔄", rot: "em andamento", dica: "O ninja central leu e está cuidando"},
+  respondido: {ic: "✅", rot: "respondido", dica: "O ninja central respondeu"},
+  erro: {ic: "⚠", rot: "não deu", dica: "O ninja central não conseguiu"},
 };
 const ABERTOS = ["esperando", "andamento"];
 const TEXTO_CURTO = 140;   // o pedido no cartão fechado (até 240 letras chegam; o resto no "ver mais")
@@ -126,14 +126,14 @@ function contadorHtml(c, semana) {
 function htmlLista(dados, filtro, op) {
   const o = op || {}, agora = o.agora ?? Date.now(), f = filtro === "todos" ? "todos" : "abertos";
   if (!dados || !Array.isArray(dados.itens)) {
-    return `<div class="mp-vazio"><b>A lista ainda não chegou.</b><p>Ela vem do PC da sessão central; aparece aqui quando ele estiver ligado.</p></div>`;
+    return `<div class="mp-vazio"><b>A lista ainda não chegou.</b><p>Ela vem do PC do ninja central; aparece aqui quando ele estiver ligado.</p></div>`;
   }
-  const todos = lista(dados), c = contar(dados), central = (dados.central || "Sessão central");
+  const todos = lista(dados), c = contar(dados), central = (dados.central || "Ninja central");
   const visiveis = f === "abertos" ? todos.filter(p => ABERTOS.includes(p.estado)) : todos;
   const topo = `<div class="mp-filtros" role="group" aria-label="Quais pedidos">${chip("abertos", "Abertos", c.abertos, f)}${chip("todos", "Todos", c.total, f)}</div>`;
   const aviso = dados.aviso ? `<div class="mp-aviso" role="status">ℹ ${esc(dados.aviso)}</div>` : "";
   if (!todos.length) {
-    return `${topo}${aviso}<div class="mp-vazio"><b>Nenhum pedido nesta semana.</b><p>O que você manda à sessão central (${esc(central)}), pelo Monitor geral ou por aqui, aparece aqui com o estado e a resposta.</p></div>`;
+    return `${topo}${aviso}<div class="mp-vazio"><b>Nenhum pedido nesta semana.</b><p>O que você manda ao ninja central (${esc(central)}), pelo Monitor geral ou por aqui, aparece aqui com o estado e a resposta.</p></div>`;
   }
   if (!visiveis.length) {
     return `${topo}${aviso}<div class="mp-vazio"><b>Nenhum pedido esperando resposta 🎉</b><button type="button" class="mp-b" data-mp-filtro="todos">Ver todos</button></div>`;
@@ -292,12 +292,12 @@ function contadorPeriodo(dados, periodo, agora) {
 function htmlCorpo(dados, f, op) {
   const o = op || {}, agora = o.agora ?? Date.now(), est = f || filtro;
   if (!dados || !Array.isArray(dados.itens)) {
-    return `<div class="mp-vazio"><b>A lista ainda não chegou.</b><p>Ela vem do PC da sessão central; aparece aqui quando ele estiver ligado.</p></div>`;
+    return `<div class="mp-vazio"><b>A lista ainda não chegou.</b><p>Ela vem do PC do ninja central; aparece aqui quando ele estiver ligado.</p></div>`;
   }
-  const todos = lista(dados), central = (dados.central || "Sessão central");
+  const todos = lista(dados), central = (dados.central || "Ninja central");
   const aviso = dados.aviso ? `<div class="mp-aviso" role="status">ℹ ${esc(dados.aviso)}</div>` : "";
   if (!todos.length) {
-    return `${aviso}<div class="mp-vazio"><b>Nenhum pedido nesta semana.</b><p>O que você manda à sessão central (${esc(central)}), pelo Monitor geral ou por aqui, aparece aqui com o estado e a resposta.</p></div>`;
+    return `${aviso}<div class="mp-vazio"><b>Nenhum pedido nesta semana.</b><p>O que você manda ao ninja central (${esc(central)}), pelo Monitor geral ou por aqui, aparece aqui com o estado e a resposta.</p></div>`;
   }
   const visiveis = filtrar(todos, est, agora);
   const cont = contadorPeriodo(dados, est.periodo, agora);

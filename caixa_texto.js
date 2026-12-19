@@ -660,13 +660,13 @@ function pintarMais() {
     // (12/12, o cético, achado 13) o menuitemcheckbox só com o aria-checked (o aria-pressed é de botão): o desenharLote grava
     const liga = lote.getAttribute("aria-checked") === "true";
     const sub = lote.querySelector("small");
-    if (sub) sub.textContent = liga ? "Ligado: cada linha vira uma sessão nova" : "Cada linha vira uma sessão nova";
+    if (sub) sub.textContent = liga ? "Ligado: cada linha vira um ninja novo" : "Cada linha vira um ninja novo";   // 18/12: «ninja», como no PC (mais.js)
   }
   const ar = d.getElementById("dArroba");
   if (ar) {
     const n = raiz.Arroba && fn(raiz.Arroba.quantas) ? raiz.Arroba.quantas() : 0;
     const sub = ar.querySelector("small");
-    if (sub) sub.textContent = n ? `${n} ${n === 1 ? "sessão marcada" : "sessões marcadas"}: toque para marcar mais` : "Chamar uma sessão para a conversa";
+    if (sub) sub.textContent = n ? `${n} ${n === 1 ? "ninja marcado" : "ninjas marcados"}: toque para marcar mais` : "Chamar um ninja para a conversa";
   }
   for (const id of ["dMaisAnexoSec", "dEscolher", "dPdfEscolher"]) { const x = d.getElementById(id); if (x) x.classList.toggle("hidden", !anexo); }
   const colar = d.getElementById("dColar");

@@ -17,7 +17,7 @@
 "use strict";
 
 const ACAO = "ok_chrome_responder";
-const AGENTE = "0.9.0.40";          // o agente que publica o bloco e faz o pedido (a versão do agente, como o test_ok_chrome.cjs pede)
+const AGENTE = "0.9.0.42";          // o agente que publica o bloco e faz o pedido (a versão do agente, como o test_ok_chrome.cjs pede)
 const MAX_CARDS = 6, MAX_LINHAS = 10, LINHA_MAX = 120, TEXTO_MAX = 80;   // os mesmos tetos do ok_chrome.py
 const ONLINE_MS = 150000;           // o online() da página: o PC deu sinal há menos que isso
 const PRAZO_PEDIDO_MS = 3 * 60000;  // o pedido do celular vale por 3 min (o agente também recusa depois disso)
@@ -32,7 +32,7 @@ const TX = {
   ja_respondido: "Já respondido no PC, ou venceu", fechado: "Fechado no PC, ou venceu",
   erro: e => `⚠ Não deu: ${e || "a ponte não aceitou"}`,
   vence: "vence em", venceu: "venceu", semSinal: pc => `o ${pc} está sem sinal (desligado?)`,
-  sessao: "sessão", em: "em",
+  sessao: "ninja", em: "em",
   indo: r => r === "negar" ? "Negando no PC…" : "Permitindo no PC…",
   okAviso: "Resposta entregue ao PC: veja o card.", erroAviso: "O OK não chegou à ponte",
   pcOff: pc => `O ${pc} está desligado: tente quando ele ligar.`,
@@ -163,7 +163,7 @@ function htmlCard(pc, c, opts = {}) {
     const cls = e.estado === "permitido" ? "ok" : e.estado === "enviando" ? "indo" : e.estado === "negado" ? "nao" : "falha";
     fim = `<div class="okc-est ${cls}" role="status">${e.estado === "enviando" ? `<span class="spin"></span>` : ""}${esc(e.texto)}</div>`;
   }
-  const aria = [curto, c.acao + (c.site ? ` em ${c.site}` : ""), ...c.alvo, c.sessao ? `sessão ${c.sessao}` : "",
+  const aria = [curto, c.acao + (c.site ? ` em ${c.site}` : ""), ...c.alvo, c.sessao ? `ninja ${c.sessao}` : "",
     e.estado === "pendente" ? (!c.prazoMs ? "" : venceu ? "venceu" : `vence em ${mmss(resta)}`) : e.texto].filter(Boolean).join(", ");
   return `<div class="okc-card ${esc(e.estado)}${comSinal ? "" : " off"}" role="group" aria-label="${esc(aria)}" data-okc-card="${esc(chave(pc, c.id))}">${l1}${alvo}${l3}${fim}</div>`;
 }

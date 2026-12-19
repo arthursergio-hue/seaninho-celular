@@ -29,8 +29,8 @@ const TX = {
     "A Conta do Claude do Seaninho desliga (no proxy ela não troca conta)."],
   pool: pc => [`O Claude Code do ${pc} volta ao trocador de contas e pede uma conta do pool com folga.`,
     "A Conta do Claude do Seaninho religa."]},
-  reabrir: (n, pc, atual) => !n ? `Nenhuma sessão aberta no ${pc}: nada a reabrir.`
-    : n === 1 ? `A sessão aberta no ${pc} segue no ${atual} até reabrir:` : `As ${n} sessões abertas no ${pc} seguem no ${atual} até reabrir:`,
+  reabrir: (n, pc, atual) => !n ? `Nenhum ninja aberto no ${pc}: nada a reabrir.`
+    : n === 1 ? `O ninja aberto no ${pc} segue no ${atual} até reabrir:` : `Os ${n} ninjas abertos no ${pc} seguem no ${atual} até reabrir:`,
   conferindo: "Conferindo o que muda…",
   faria: "O trocador faria:",
   mesmoFaria: "Mesmo assim, o trocador faria:",
@@ -44,12 +44,12 @@ const TX = {
   // pro-110 (17/11, o Arthur no WIN: "Eu tô aqui no Windows, eu não sei onde é que eu troco do Windows"): o alto do
   // Monitor mostra os dois PCs, ESTE PC (com o botão de trocar) e OUTRO PC (sem botão, com a linha de onde trocar). Aqui
   // só para a tabela ficar igual à do Monitor: no celular não há "este PC", e o toque troca qualquer um
-  esteRotulo: "ESTE PC",
-  outroRotulo: "OUTRO PC",
+  esteRotulo: "VILA",   // 09/12 (pedido do Arthur às 11h26): o PC é a vila
+  outroRotulo: "VILA",
   outroTroca: pc => `troque pelo celular ou pelo Monitor do ${pc}`,
   // o ninho do Monitor geral (16/11): um clique troca o PC dele, sem folha, com o Desfazer (aqui só para a tabela ficar
   // igual à do Monitor; o celular segue com a folha)
-  ninhoDica: (x, s) => `Clique para trocar este PC para o ${x}${s ? ` (${s})` : ""}`,
+  ninhoDica: (x, s) => `Clique para trocar esta vila para o ${x}${s ? ` (${s})` : ""}`,
   ninhoIndo: x => `trocando para o ${x}…`,
   desfazer: "Desfazer",
 };
@@ -99,7 +99,8 @@ function ultimaTxt(u) {
 }
 // A linha do resultado: "✓ SEAZONE192 agora no Proxy · Conta do Claude desligada" ou "✗ <msg>"
 function linha(pc, r) {
-  const m = String(r.msg || "").replace(/^Este PC agora está no /, `${pc} agora no `).replace(/^Este PC já está no /, `${pc} já está no `);
+  const pcT = typeof window !== "undefined" && window.KonohaVilas ? window.KonohaVilas.curto(pc) : pc;   // 09/12: Konoha / Suna
+  const m = String(r.msg || "").replace(/^(?:Este PC|Esta vila) agora está no /, `${pcT} agora no `).replace(/^(?:Este PC|Esta vila) já está no /, `${pcT} já está no `);
   return (r.estado === "ok" ? "✓ " : "✗ ") + (r.estado === "ok" || m.includes(pc) ? m : `${pc}: ${m}`);
 }
 // Os nomes das sessões, até MAX_NOMES ("A, B, C e mais 3")
@@ -152,8 +153,8 @@ function resultado(pc, lp, {para, atual = "?", nomes = [], n = 0} = {}) {
   if (avisei) msg = msg.slice(0, -AVISEI.length);
   if (lp.codigo === "ja_esta") return {ok: true, linha: linha(pc, {estado: "ok", msg}), falta: ""};
   const total = Math.max(n, ls(nomes).length);
-  const falta = (total ? `${total === 1 ? "A sessão aberta antes segue" : `As ${total} sessões abertas antes seguem`} no ${atual} até reabrir: ${listaNomes(nomes, total)}`
-    : `Nenhuma sessão estava aberta: as próximas já abrem no ${TX.rotulo[para] || "?"}`) + (avisei ? AVISEI : "");
+  const falta = (total ? `${total === 1 ? "O ninja aberto antes segue" : `Os ${total} ninjas abertos antes seguem`} no ${atual} até reabrir: ${listaNomes(nomes, total)}`
+    : `Nenhum ninja estava aberto: os próximos já abrem no ${TX.rotulo[para] || "?"}`) + (avisei ? AVISEI : "");
   return {ok: true, linha: linha(pc, {estado: "ok", msg}), falta};
 }
 const vencido = (r, agora) => !r || agora - r.t >= FICA_MS;
@@ -177,7 +178,7 @@ function secao(pc, b, {online = true, pend = false, res = null, agora = Date.now
   const s = b.saude || {}, para = alvo(b), why = motivo(pc, b, {online, pend}), sug = sugere(b), indo = trocandoAgora(b, pend);
   const r = vencido(res, agora) ? null : res, u = ultimaTxt(b.ultima);
   return `<div class="pc-sec mia-sec" data-mia-pc="${esc(pc)}">${cab}
-    <div class="mia-linha"><b>${esc(pc)} · ${esc(TX.rotulo[b.modo] || "?")}</b><span class="mia-s mia-${corDaSaude(s)}"><i></i>${esc(saudeCurta(s))}</span></div>
+    <div class="mia-linha"><b>${esc(typeof window !== "undefined" && window.KonohaVilas ? window.KonohaVilas.curto(pc) : pc)} · ${esc(TX.rotulo[b.modo] || "?")}</b><span class="mia-s mia-${corDaSaude(s)}"><i></i>${esc(saudeCurta(s))}</span></div>
     ${s.frase ? `<div class="meta">Medida do proxy: ${esc(s.frase)}</div>` : ""}
     ${sug ? `<div class="mia-sug-l">⚠ ${esc(TX.sugestao(s.estado))}</div>` : ""}
     ${indo ? `<div class="status"><span class="spin"></span>${esc(TX.trocando)} (pode levar até 5 min)</div>` : ""}

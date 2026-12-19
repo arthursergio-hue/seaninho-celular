@@ -253,7 +253,7 @@ function htmlCartao(c, o) {
   const tit = o.noInicio ? tituloDe(c, o.nomeSessao || "O Hokage") : titulo(c);
   const base = o.noInicio ? "" : `<p class="lim-pergunta">${esc(PERGUNTAS[c.tipo] || "Já trocou de conta?")}</p>`;
   // o espaço do "Entrar de novo" (login), como no Konoha: o Arthur ainda vai decidir; nada abre navegador nem mexe em conta
-  const ver = o.noInicio ? "" : `<button type="button" class="lim-ver" data-lim-ver="">Ver sessões paradas</button>`;
+  const ver = o.noInicio ? "" : `<button type="button" class="lim-ver" data-lim-ver="">Ver ninjas parados</button>`;
   // 11/12: o «Usar o chat reserva» no lugar reservado; no login ele vem primeiro (o Continuar não resolve o token revogado)
   const login = c.tipo === "login", res = o.reserva ? `<button type="button" class="lim-reserva${login ? " principal" : ""}" data-lim-reserva="${esc(c.tipo)}">🛟 ${RESERVA}</button>` : "";
   return `<section class="lim-cartao${o.noInicio ? " lim-inicio" : ""}${o.entra ? " entra" : ""}" data-tipo="${esc(c.tipo)}" data-lim-id="${esc(c.id)}" data-rotulo="${esc(rotuloBotao(c, agora))}" aria-label="Aviso de limite da conta">`

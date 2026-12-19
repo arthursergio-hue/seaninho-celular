@@ -41,12 +41,12 @@ const TX = {
   longo: "Texto longo: edite no PC",
   vazia: "Nenhuma preferência ainda.",
   nada: "Nada com esse nome.",
-  copiado: "Copiado: cole na outra sessão",
+  copiado: "Copiado: cole no outro ninja",
   semCopia: "Não consegui copiar",
 };
 // Os nomes dos escopos (Konoha web/preferencias.js l.10-12)
 const NOMES = {geral: "Geral", chat: "Conversa com o Hokage", imagens: "Imagens", slack: "Slack e mensagens", conta: "Conta e permissões",
-  janela: "Janela e painel", monitor: "Monitor e celular", decisoes: "Decisões e Batelada", entregas: "Entregas", sessoes: "Sessões",
+  janela: "Janela e painel", monitor: "Monitor e celular", decisoes: "Decisões e Batelada", entregas: "Entregas", sessoes: "Ninjas",
   "uso-ia": "Uso de IA", projeto: "Projetos"};
 
 const txt = v => (v == null ? "" : String(v));
@@ -347,7 +347,7 @@ function ligar(op) {
   chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Mostrar");
   const FILTROS = [["todas", "Todas"], ["ligadas", "Ligadas"], ["desligadas", "Desligadas"]];
   const botoesFiltro = FILTROS.map(([v, r]) => { const b = btn("pf-chip", r, () => { filtro = v; desenhar(true); }); b.dataset.filtro = v; return b; });
-  const copiar = btn("pf-chip pf-copiar", "Copiar", () => fazerCopia(), "Copiar preferências (o bloco para colar em outra sessão)");
+  const copiar = btn("pf-chip pf-copiar", "Copiar", () => fazerCopia(), "Copiar preferências (o bloco para colar em outro ninja)");
   chips.append(...botoesFiltro, copiar);
   const status = el("p", "pf-status"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
   const nova = el("form", "pf-nova");

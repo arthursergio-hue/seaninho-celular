@@ -54,8 +54,8 @@ const ORDEM = {voce: ["abrir", "porque", "perguntar", "prova"], parada: ["contin
 const ACAO = new Set(["continuar", "abrir", "porque"]);
 const ROTULOS = {porque: "Por que parou?", perguntar: "Perguntar ao Hokage", abrir: "Abrir", continuar: "Continuar", prova: "Ver prova"};
 const DICAS = {porque: "Mandar ao Hokage a pergunta pronta, com a referência desta tarefa (dá para desfazer por 5 s)",
-  perguntar: "Abrir o chat do Hokage com a tarefa citada acima da caixa, sem mandar", abrir: "Abrir a conversa da sessão",
-  continuar: "Pedir ao Hokage para continuar só esta sessão, com a referência dela (pede confirmação)", prova: "Ver a entrega na tela Entregas"};
+  perguntar: "Abrir o chat do Hokage com a tarefa citada acima da caixa, sem mandar", abrir: "Abrir a conversa do ninja",
+  continuar: "Pedir ao Hokage para continuar só este ninja, com a referência dele (pede confirmação)", prova: "Ver a entrega na tela Entregas"};
 const CHAVE_FEITAS = "seaninho.tarefas.feitas";
 
 // os ícones em traço (viewBox 24), os do tarefas.js do Konoha (os do "agora" são os do aovivo.js, pelo campo agora.icone)
@@ -200,8 +200,8 @@ function juntar(pcs, ctx = {}) {
 // sessões agora» (o vazio do tarefas.js do Konoha, T6)
 function vazioDe(d) {
   return d && arr(d.semHerdr).length
-    ? {titulo: "Não consegui ver as sessões agora", sub: "o Herdr não respondeu: as sessões dele não estão nesta lista · tentando de novo"}
-    : {titulo: "Nada rodando agora", sub: "as tarefas aparecem aqui quando uma sessão ou um Workflow começa"};
+    ? {titulo: "Não consegui ver os ninjas agora", sub: "o Herdr não respondeu: os ninjas dele não estão nesta lista · tentando de novo"}
+    : {titulo: "Nada rodando agora", sub: "as tarefas aparecem aqui quando um ninja ou um Workflow começa"};
 }
 
 // ---- o que cada linha diz -------------------------------------------------------------------------------------------
@@ -231,7 +231,7 @@ function metaDe(it) {
     voce: ESTADOS[it.estado] || "espera você",
     rodando: [it.tipo === "workflow" ? "Workflow" : "", umaLinha(pr && pr.texto)].filter(Boolean).join(" · ") || "rodando",
     parada: umaLinha(it.motivo) || ESTADOS[it.estado] || "parada",
-    fila: umaLinha(it.motivo) || "com o Hokage · ainda sem sessão",
+    fila: umaLinha(it.motivo) || "com o Hokage · ainda sem ninja",
     feita: umaLinha(it.motivo) || (it.desde ? `terminou às ${hhmm(it.desde)}` : "terminou"),
   }[grupoDe(it)] || ESTADOS[it.estado] || "";
 }
@@ -370,7 +370,7 @@ function htmlBotoes(it, bts, st = {}) {
     let rot = b.rotulo, desl = false, dica = b.dica, cls = "trf-b" + (b.forte ? " forte" : "") + (b.extra ? " extra" : "");
     if (feito && feito.acao === b.acao) { rot = feito.texto; desl = true; }
     else if (b.acao === "continuar" && st.continuou) { rot = "Mandado ✓"; desl = true; dica = "O «continuar» já foi ao Hokage há pouco: ele acorda todas as paradas"; }
-    else if (b.acao === "continuar" && st.freados && st.freados.has(k)) { rot = "Mandado ✓"; desl = true; dica = "O pedido de continuar esta sessão já foi ao Hokage há pouco"; }
+    else if (b.acao === "continuar" && st.freados && st.freados.has(k)) { rot = "Mandado ✓"; desl = true; dica = "O pedido de continuar este ninja já foi ao Hokage há pouco"; }
     else if (b.acao === "porque" && st.pendentes && st.pendentes.has(k)) {
       if (st.saindo && st.saindo.has(k)) { rot = "Mandando…"; desl = true; } else { rot = "Desfazer"; cls += " desfazer"; }
     }
@@ -378,14 +378,51 @@ function htmlBotoes(it, bts, st = {}) {
       + `<span>${svg(b.acao)}${esc(rot)}</span></button>`;
   }).join("");
 }
-// O item (o que vai dentro do <div class="trf-i">). ctx: {agora (ms), sessao(it), temEntrega(id)}; st: o estado da tela.
+// personagens 08/12 (docs/PERSONAGENS.md do konoha-local, §4 e §7): o personagem do item de sessão, SÓ PARA LER (a
+// pergunta ao Hokage, o «Continuar» e a citação continuam com o nome de verdade). A sessão aberta que a página diz ser a
+// central: o Naruto Hokage; o que o PC mandou no item (personagem e rótulo); a sessão aberta (ctx.personagemDe); sem
+// nada, a reserva pelo sid. A pessoal (a página não dá personagem a ela): nenhum.
+function pers() {
+  if (raiz.Personagens && fn(raiz.Personagens.daSessao)) return raiz.Personagens;
+  if (typeof module !== "undefined" && module.exports && typeof require === "function") {
+    try { return require("./personagens.js"); } catch (e) { /* sem o personagens.js: o nome de sempre */ }
+  }
+  return null;
+}
+function personagemDoItem(it, ctx = {}) {
+  const P = pers();
+  if (!P || !obj(it) || (it.tipo && it.tipo !== "sessao")) return null;
+  try {
+    const s = fn(ctx.sessao) ? ctx.sessao(it) : null;
+    const daPagina = s && fn(ctx.personagemDe) ? ctx.personagemDe(s) : undefined;
+    if (s && fn(ctx.personagemDe) && !daPagina) return null;            // a página não dá personagem (a pessoal)
+    if (daPagina && daPagina.central) return daPagina;
+    if (P.valido(it.personagem)) return P.daSessao({id: it.sid || it.id, personagem: it.personagem, rotulo: it.rotulo, assunto: it.assunto, titulo: it.nome}, {});
+    if (daPagina) return daPagina;
+    return it.sid ? P.daSessao({id: it.sid, titulo: it.nome}, {}) : null;
+  } catch (e) { return null; }
+}
+// O item (o que vai dentro do <div class="trf-i">). ctx: {agora (ms), sessao(it), temEntrega(id), personagemDe(s)?}; st: o
+// estado da tela.
 function htmlItem(it, ctx = {}, st = {}) {
   const k = it._k || it.id, g = grupoDe(it), agora = Number(ctx.agora) || Date.now();
-  const aberto = st.aberto === k, nome = umaLinha(it.nome) || "Tarefa";
+  const q = personagemDoItem(it, ctx), P = q ? pers() : null;   // personagens 08/12
+  // 18/12 (o contrato dos nomes, «grande Kankuro, menor 360 altos»): com personagem, o nome dele grande e, menor ao lado, o
+  // que a tarefa faz (o nome do item; sem ele, o assunto da ninja); sem personagem, o nome do item como antes
+  const tarefa = umaLinha(it.nome), pNome = q ? umaLinha(q.nome) : "";
+  const aberto = st.aberto === k, nome = pNome || (q && umaLinha(q.rotulo)) || tarefa || "Tarefa";
+  // (o nome técnico, sem espaço, como «trancoso-vistas», vai em palavras: o humanizar do personagens.js, «Trancoso vistas»)
+  const tarefaVer = tarefa && !/\s/.test(tarefa) && P && fn(P.humanizar) ? P.humanizar(tarefa) : tarefa;
+  const assunto = pNome ? ((tarefaVer && tarefaVer.toLowerCase() !== pNome.toLowerCase() ? tarefaVer : "") || umaLinha(q.assunto)) : "";
+  // 09/12 (pedido do Arthur às 08h30, «aparecer foto aqui dos ninjas»): a foto do ninja da sessão à esquerda, 32 px, com o
+  // anel na cor do estado e o ícone de estado como selo no canto (igual à Orquestradora: KonohaNaruto.avatar + tarefas.css)
+  const retrato = q && P ? P.retratoHtml(q, {lado: 32, classe: "trf-pn", trabalhando: g === "rodando"}) : "";
   const ic = iconeDe(it), tm = tempoDe(it, agora), ag = agoraDe(it), br = barra(it), ped = pedidoDe(it);
-  const meta = metaDe(it), dono = donoDe(it), pcRot = umaLinha(it._rotPc);
-  let h = `<span class="trf-ic" data-ic="${ic}">${ic === "gira" ? SPINNER : svg(ic)}</span>`
-    + `<span class="trf-nome"${ped.dicaNome ? ` title="${esc(ped.dicaNome)}"` : ""}>${esc(nome)}</span>`
+  // 18/12: com o personagem, o dono (o nome técnico da ninja) não aparece: quem é já está no nome grande e no rosto
+  const meta = metaDe(it), dono = pNome ? "" : donoDe(it), pcRot = umaLinha(it._rotPc);
+  let h = (retrato ? `<span class="trf-av">${retrato}</span>` : "")
+    + `<span class="trf-ic" data-ic="${ic}">${ic === "gira" ? SPINNER : svg(ic)}</span>`
+    + `<span class="trf-nome"${ped.dicaNome ? ` title="${esc(ped.dicaNome)}"` : ""}>${esc(nome)}${assunto ? `<span class="trf-ass"> ${esc(assunto)}</span>` : ""}</span>`
     + `<span class="trf-meta">${pcRot ? `<span class="trf-pc">${esc(pcRot)}</span>` : ""}${dono ? `<span class="dono">${esc(dono)}</span>${meta ? " · " : ""}` : ""}${esc(meta)}</span>`;
   if (ag) h += `<span class="trf-agora"><i>${svg(ag.icone)}</i><span class="trf-agora-t">${esc(ag.texto)}</span>`
     + (ag.t ? `<em data-trf-t="${ag.t}" data-trf-modo="agora">· ${esc(ha(ag.t, agora))}</em>` : "") + `</span>`;
@@ -404,7 +441,7 @@ function htmlItem(it, ctx = {}, st = {}) {
   }
   const pd = ped.linha;
   if (pd) h += `<span class="trf-ped"><b>Seu pedido${pd.hora ? " · " + esc(umaLinha(pd.hora)) : ""}</b> «${esc(umaLinha(pd.texto))}»</span>`;
-  const voz = [nome, TITULOS[g](1).toLowerCase(), pcRot, dono, br.n !== null ? `${br.n}%` + (umaLinha(it.progresso && it.progresso.fim_txt) ? `, ${umaLinha(it.progresso.fim_txt)}` : "") : br.mostra ? "sem estimativa" : ""]
+  const voz = [nome + (assunto ? ` (${assunto})` : ""), TITULOS[g](1).toLowerCase(), pcRot, dono, br.n !== null ? `${br.n}%` + (umaLinha(it.progresso && it.progresso.fim_txt) ? `, ${umaLinha(it.progresso.fim_txt)}` : "") : br.mostra ? "sem estimativa" : ""]
     .filter(Boolean).join(", ");
   const temSessao = !!(fn(ctx.sessao) && ctx.sessao(it));
   const toque = `<button type="button" class="trf-toque" data-trf-item="${esc(k)}" aria-label="${esc(voz)}" aria-description="${temSessao ? "Toque para abrir a conversa" : "Toque para ver os detalhes"}">${h}</button>`;
@@ -427,9 +464,9 @@ function htmlAberto(it, ctx, temSessao) {
   else if (pr && g === "rodando") L.push(`<p class="trf-abre-nota">Sem base real para o percentual${umaLinha(pr.texto) ? ` (${esc(umaLinha(pr.texto))})` : ""}: sem estimativa.</p>`);
   const tm = tempoDe(it, ctx && ctx.agora), onde = [tm.dica ? esc(tm.dica.charAt(0).toUpperCase() + tm.dica.slice(1)) : "", it._rotPc ? `no ${esc(umaLinha(it._rotPc))}` : ""].filter(Boolean).join(" · ");
   if (onde) L.push(`<p class="trf-abre-nota">${onde}</p>`);
-  if (!temSessao) L.push(`<p class="trf-abre-nota">${g === "fila" ? "Ainda sem sessão: o pedido está com o Hokage."
+  if (!temSessao) L.push(`<p class="trf-abre-nota">${g === "fila" ? "Ainda sem ninja: o pedido está com o Hokage."
     : it.tipo === "workflow" ? "Workflow de uma conversa que o celular não lista (a do VS Code): pergunte ao Hokage."
-    : "A sessão não está na lista do celular agora: pergunte ao Hokage."}</p>`);
+    : "O ninja não está na lista do celular agora: pergunte ao Hokage."}</p>`);
   return `<div class="trf-abre">${L.join("")}</div>`;
 }
 // As linhas de baixo da lista: o Herdr que não respondeu (a lista pode estar incompleta, T6), a nota do PC sem sinal (ou
@@ -774,7 +811,7 @@ function htmlFolhaContinuar(it, ctx = {}) {
   const pc = pcDe(it), onde = pc ? ` no ${(fn(ctx.nomePc) ? ctx.nomePc(pc) : pc)}` : "";
   return `<div class="pega"></div><h4 class="trf-conf-t">Mandar continuar?</h4>`
     + `<p class="trf-conf">Mandar continuar para ${esc(quemDe(it))}?${esc(volta)}</p>`
-    + `<p class="trf-conf-nota">Vai pelo Hokage, com a referência desta tarefa: ele acorda só esta sessão${esc(onde)}, não as outras paradas. Ela retoma de onde parou, sem refazer o que já ficou pronto.</p>`
+    + `<p class="trf-conf-nota">Vai pelo Hokage, com a referência desta tarefa: ele acorda só este ninja${esc(onde)}, não os outros parados. Ele retoma de onde parou, sem refazer o que já ficou pronto.</p>`
     + `<button type="button" class="btn" data-trf-confirma="${esc(k)}">Mandar continuar</button>`
     + `<button type="button" class="op en-nao" data-nf-fechar>Cancelar</button>`;
 }
@@ -798,7 +835,7 @@ function continuar(k) {
   T.continuados[c] = Date.now();             // já freia este item enquanto sai (dois toques não mandam dois)
   guardarContinuados();
   enviar(hk, mensagemContinuar(it, agoraTela())).then(ok => {
-    if (ok) { marcarFeito(k, "continuar", "Mandado ✓", CONTINUAR_MS); avisar("Pedi ao Hokage para continuar só esta sessão.", {ok: true}); }
+    if (ok) { marcarFeito(k, "continuar", "Mandado ✓", CONTINUAR_MS); avisar("Pedi ao Hokage para continuar só este ninja.", {ok: true}); }
     else { delete T.continuados[c]; guardarContinuados(); delete T.feitos[k]; repintar(); avisar("Não deu para mandar o pedido de continuar agora. Tente de novo.", {erro: true}); }
   });
 }

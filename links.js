@@ -113,25 +113,25 @@ function info(url) {
 function qualTipo(u, host, fim) {
   const spot = u.searchParams.get("spot");
   if (u.port === "5190" || spot) {
-    return {tipo: "maquete", icone: "🏗️", rotulo: "Abrir a Maquete Viva" + (spot ? " · " + maiuscula(spot) : ""), host, fim};
+    return {tipo: "maquete", icone: "🏗️", rotulo: "Abrir a Maquete Viva" + (spot ? " · " + maiuscula(spot) : ""), curto: "Maquete", host, fim};
   }
-  if (/(^|\.)teamzone\./i.test(host) || /teamzone/i.test(host)) return {tipo: "teamzone", icone: "📊", rotulo: "Abrir o TeamZone", host, fim};
-  if (host === "drive.google.com") return {tipo: "drive", icone: "📄", rotulo: "Abrir no Drive", host, fim};
+  if (/(^|\.)teamzone\./i.test(host) || /teamzone/i.test(host)) return {tipo: "teamzone", icone: "📊", rotulo: "Abrir o TeamZone", curto: "TeamZone", host, fim};
+  if (host === "drive.google.com") return {tipo: "drive", icone: "📄", rotulo: "Abrir no Drive", curto: "Drive", host, fim};
   if (host === "docs.google.com") {
     const k = (u.pathname.match(/^\/(document|spreadsheets|presentation|forms)\//) || [])[1];
     const nome = {document: "Docs", spreadsheets: "Planilhas", presentation: "Apresentações", forms: "Formulários"}[k] || "Docs";
-    return {tipo: "drive", icone: "📄", rotulo: "Abrir no Google " + nome, host, fim};
+    return {tipo: "drive", icone: "📄", rotulo: "Abrir no Google " + nome, curto: nome, host, fim};
   }
   if (host === "github.com" || host.endsWith(".github.com")) {
     const p = u.pathname.split("/").filter(Boolean);
-    let r = "Abrir no GitHub";
+    let r = "Abrir no GitHub", curto = "GitHub";
     if (p.length >= 2) r += " · " + p[0] + "/" + p[1];
-    if (p[2] === "pull" && p[3]) r += " · PR #" + p[3];
-    else if (p[2] === "issues" && p[3]) r += " · issue #" + p[3];
-    return {tipo: "github", icone: "🐙", rotulo: r, host, fim};
+    if (p[2] === "pull" && p[3]) r += " · PR #" + p[3], curto = "PR #" + p[3];
+    else if (p[2] === "issues" && p[3]) r += " · issue #" + p[3], curto = "issue #" + p[3];
+    return {tipo: "github", icone: "🐙", rotulo: r, curto, host, fim};
   }
-  if (host === "slack.com" || host.endsWith(".slack.com")) return {tipo: "slack", icone: "💬", rotulo: "Abrir no Slack", host, fim};
-  return {tipo: "web", icone: "🌐", rotulo: host || fim, host, fim};
+  if (host === "slack.com" || host.endsWith(".slack.com")) return {tipo: "slack", icone: "💬", rotulo: "Abrir no Slack", curto: "Slack", host, fim};
+  return {tipo: "web", icone: "🌐", rotulo: host || fim, curto: host || "Site", host, fim};
 }
 
 // O rótulo dado (o texto do [rótulo](url) do markdown) só vale se não for a própria URL
@@ -157,6 +157,24 @@ function cartaoHtml(url, {rotulo} = {}) {
   }
   return `<span class="lk-card lk-${esc(i.tipo)}"><a class="lk-abrir" href="${esc(v)}" target="_blank" rel="noopener noreferrer" title="${esc(v)}">`
     + `${corpo}<span class="lk-go" aria-hidden="true">${esc(TX.abrir)}<b>↗</b></span></a>${copiar}</span>`;
+}
+
+// O chip de uma linha para o link dentro de tabela (16/12, o mesmo do PC: konoha web/links.js, o cartão compacto): [ícone |
+// nome curto | Abrir] e o botão de copiar. O nome é o rótulo dado (o [texto](url)) ou o serviço (Slack, Drive, Planilhas,
+// GitHub, PR #n, o host). URL que não passa no valida() → "". Fora da tabela, o cartão é o de cartaoHtml, sem mudar.
+// "copiar" é o HTML do botão (o markdown passa o ícone desenhado; o padrão é o ⧉).
+function chipHtml(url, {rotulo, copiar} = {}) {
+  const v = valida(url);
+  if (!v) return "";
+  const i = info(v), nome = rotuloDado(rotulo, v) || i.curto || i.host || "Site";
+  const cp = `<button type="button" class="lk-copiar" data-lk-copiar="${esc(v)}" aria-label="Copiar o link ${esc(i.fim)}">${copiar || "⧉"}</button>`;
+  const ico = `<span class="lk-ico" aria-hidden="true">${esc(i.icone)}</span>`;
+  if (i.tipo === "local") {   // o endereço do próprio PC: sem Abrir, só o aviso (como o cartão)
+    return `<span class="lk-card lk-compacto lk-local"><button type="button" class="lk-abrir lk-so-pc" data-lk-so-pc="${esc(v)}" title="${esc(v)}"`
+      + ` aria-label="${esc(nome)}: ${esc(TX.soPc)}">${ico}<span class="lk-rot">${esc(nome)}</span><span class="lk-go">${esc(TX.soPcCurto)}</span></button>${cp}</span>`;
+  }
+  return `<span class="lk-card lk-compacto lk-${esc(i.tipo)}"><a class="lk-abrir" href="${esc(v)}" target="_blank" rel="noopener noreferrer" title="${esc(v)}"`
+    + ` aria-label="${esc(nome)}: ${esc(TX.abrir)}">${ico}<span class="lk-rot">${esc(nome)}</span><span class="lk-go" aria-hidden="true">${esc(TX.abrir)}</span></a>${cp}</span>`;
 }
 
 // ---- o CSS (konoha web/links.css:1-23, nas cores escuras da página) --------------------------------------------------
@@ -196,6 +214,14 @@ const CSS = `
 .lk-local .lk-abrir{box-shadow:none;border:1px dashed var(--stroke-2,rgba(255,255,255,.18))}
 .lk-local .lk-end,.lk-local .lk-go{color:var(--muted,#9AA8C4)}
 .lk-local .lk-go{border-left-color:var(--stroke-2,rgba(255,255,255,.18));font-weight:600;max-width:52px;text-align:center}
+/* Dentro de tabela (16/12): o chip de uma linha, com o nome do serviço, o Abrir e o copiar (o do PC). Fora, nada muda. */
+.lk-card.lk-compacto{display:inline-flex;align-items:center;gap:4px;width:auto;min-width:max-content;max-width:100%;margin:2px 0;vertical-align:middle;white-space:nowrap;line-height:1.2;font-size:14px}
+.lk-card.lk-compacto .lk-abrir{flex:0 1 auto;min-width:0;min-height:36px;gap:6px;padding:4px 9px 4px 8px;border-radius:10px;box-shadow:none}
+.lk-compacto .lk-ico{font-size:15px}
+.lk-compacto .lk-rot{display:block;font-size:13.5px;font-weight:650;max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:unset}
+.lk-compacto .lk-go{flex:none;font-size:12.5px;font-weight:700;border-left:0;padding-left:0;min-width:0}
+.lk-card.lk-compacto .lk-copiar{flex:none;align-self:center;width:auto;min-width:36px;min-height:36px;padding:0 6px;font-size:14px;display:flex;align-items:center;justify-content:center}
+.lk-compacto .lk-copiar svg{display:block}
 @media (prefers-reduced-motion:reduce){.lk-card .lk-abrir,.lk-card .lk-copiar{transition:none}.lk-card .lk-abrir:active{transform:none}}
 `;
 
@@ -353,7 +379,7 @@ function ligar(c) {
   m.addEventListener("click", tocar, true);
 }
 
-const Links = {TX, MAX, SELETOR, PROIBIDO, aparar, detectar, valida, info, ehLocal, ehTailscale, cartaoHtml, CSS, instalarCss,
+const Links = {TX, MAX, SELETOR, PROIBIDO, aparar, detectar, valida, info, ehLocal, ehTailscale, cartaoHtml, chipHtml, CSS, instalarCss,
                enfeitarDom, ligar, copiarLink, esc};
 if (typeof module !== "undefined" && module.exports) module.exports = Links;
 else raiz.Links = Links;

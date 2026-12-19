@@ -4,7 +4,7 @@
 "use strict";
 
 const PARADA_S = 3600;   // ociosa há mais de 1 h: parada
-const ESTADOS = [["esperando", "Esperando você"], ["trabalhando", "Trabalhando"], ["ociosa", "Ociosas"], ["parada", "Paradas"],
+const ESTADOS = [["esperando", "Esperando você"], ["trabalhando", "Trabalhando"], ["ociosa", "Ociosos"], ["parada", "Parados"],
   ["desligado", "PC desligado"]];
 const GRUPOS = ["SZI", "Seaninho", "Pessoais", "Outras"];
 const MAX_FIXADAS = 30;

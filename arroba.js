@@ -31,7 +31,7 @@
 const MAX = 6, CHAVE = "orq.arroba.v1", MAX_TEXTO = 4000;
 const MARCA_FIM = "encaminhada pelo Monitor: não reenvie, só complemente se precisar";   // origem.py:84
 const AGENTE_VIVO = "0.9.0.34";                       // o agente que publica s.direcionadas (o @ do Konoha ao vivo); o 0.9.0.33 da pro-108/pro-125 não publica: a nota fica
-const NOTA_PC = "as respostas chegam como balão de cada sessão; o andamento ao vivo precisa do Seaninho do PC atualizado";
+const NOTA_PC = "as respostas chegam como balão de cada ninja; o andamento ao vivo precisa do Seaninho do PC atualizado";
 const JANELA_CASAR = 300;      // s: a fala entregue pode ter hora um pouco antes do pedido (relógios), como o chat.js
 const JANELA_PERGUNTA = 600;   // s: o balão do Arthur e o registro da pergunta (|t − criado|)
 const SUMIU_S = 120;           // s: a sessão fora da lista há mais que isso, sem resposta: "a sessão fechou"
@@ -40,14 +40,14 @@ const VIVE_S = 24 * 3600, MAX_REGS = 30;   // o registro no aparelho: 24 h e 30 
 const RESPOSTA_MAX = 3000;     // letras da resposta guardada (a conversa publicada guarda só as últimas falas)
 const MAIS_LETRAS = 320, MAIS_LINHAS = 6;  // o "ver mais" do cartão (konoha web/arroba.js:206)
 const TENTA_REDE_MS = 15000, TENTA_REDE_MAX = 40;   // sem internet: de 15 em 15 s, até 40 vezes (~10 min); depois só no "online"
-const MOTIVO_PERGUNTA = "ela fez uma pergunta: responda no chat dela";
-const MOTIVO_FILA = "ela está trabalhando: entra quando terminar";
-const SEM_NOTICIA = "sem notícia há 30 min: abra a conversa dela";
+const MOTIVO_PERGUNTA = "ele fez uma pergunta: responda no chat dele";
+const MOTIVO_FILA = "ele está trabalhando: entra quando terminar";
+const SEM_NOTICIA = "sem notícia há 30 min: abra a conversa dele";
 const ESPERANDO = "Esperando: ";   // o "erro" do pedido que o PC ainda vai tentar de novo (chat.js:12)
 const ROTULO_ESTADO = {esperando: "esperando a resposta", respondendo: "respondendo…", respondeu: "respondeu", "na fila": "na fila",
   falhou: "não entrou"};       // konoha web/arroba.js:159
 const ESTADOS = Object.keys(ROTULO_ESTADO);
-const ROTULO_LISTA = {esperando: "esperando você", trabalhando: "trabalhando", ociosa: "em repouso", parada: "parada"};
+const ROTULO_LISTA = {esperando: "esperando você", trabalhando: "trabalhando", ociosa: "em repouso", parada: "parado"};
 const ORDEM_LISTA = {esperando: 0, trabalhando: 1, ociosa: 2, parada: 3};
 const PARADA_S = 3600;         // a régua do Lista.estadoDe (lista.js:16-21)
 
@@ -63,7 +63,7 @@ const cps = t => Array.from(txt(t));
 const dois = n => String(n).padStart(2, "0");
 const horaHHMM = ms => { const d = new Date(num(ms) || Date.now()); return `${dois(d.getHours())}:${dois(d.getMinutes())}`; };
 const horaPadrao = t => t ? new Date(t * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}) : "";
-const pcCurto = pc => /^WIN-/i.test(txt(pc)) ? "WIN" : txt(pc);
+const pcCurto = pc => (typeof window !== "undefined" && window.KonohaVilas) ? window.KonohaVilas.curto(txt(pc)) : (/^WIN-/i.test(txt(pc)) ? "WIN" : txt(pc));   // 09/12: Konoha / Suna (vilas.js)
 // sem internet? (o ehRede da página: o erro do fetch, ou a mensagem dele quando o banco devolve "Failed to fetch")
 const ehRede = e => !!(e && (e.rede || /failed to fetch|network|load failed|demorou demais/i.test(String((e && e.message) || e))));
 const RECEM_S = 180;           // s: o pedido aceito há pouco que ainda não voltou na lista do banco: "na fila · mandando"
@@ -74,7 +74,7 @@ const VELHA_S = 12 * 3600;
 const MOTIVO_VELHA_REDE = "Não saiu do celular: ficou horas sem rede";
 const MOTIVO_VELHA_DUVIDA = "Não sei se saiu do celular: confira e tente de novo";
 const MOTIVO_CANCELADA = "não mandada: você tirou antes de sair";
-const MOTIVO_SAIU_DA_LISTA = "a sessão saiu da lista do PC: abra a conversa dela";
+const MOTIVO_SAIU_DA_LISTA = "o ninja saiu da lista do PC: abra a conversa dele";
 const NA_FILA_DO_PC = ["novo", "escrevendo", "pronto", "enviar"];   // o que o cel_cancelar ainda para
 
 // Os módulos irmãos: na página, os do window; no Node (testes), o require.
@@ -182,17 +182,33 @@ function marcaveis(sessoes, o = {}) {
     const estado = estadoLista(s, agoraS), apagada = s.entregavel === false;
     const motivo = apagada ? (txt(s.motivo_entrega).trim() || "não entrega daqui: responda no PC") : "";
     const quando = estado === "trabalhando" ? "" : ` · ${ha(agoraS - num(s.desde))}`;
+    // personagens 08/12 (PERSONAGENS.md §4): o "ver" e o "personagem" são só para ler; o "nome" de verdade continua sendo o
+    // que vai na marca, na cópia e no apelido. 18/12 (o contrato dos nomes, «grande Kankuro, menor 360 altos»): o "ver" é
+    // o nome do personagem e o "assunto" vai menor ao lado; o rótulo inteiro fica no personagem (a busca acha por ele)
+    const q = personagemDe(s, o);
     itens.push({pc: txt(s.pc), id: txt(s.id), chave: `${txt(s.pc)}|${txt(s.id)}`, nome: rotuloDe(s), base: baseDe(s),
       titulo: txt(s.titulo), estado, rotulo: ROTULO_LISTA[estado], desde: num(s.desde), apagada, motivo,
-      linha: apagada ? motivo : `${ROTULO_LISTA[estado]}${quando}${txt(s.pc) ? " · " + pcCurto(s.pc) : ""}`});
+      linha: apagada ? motivo : `${ROTULO_LISTA[estado]}${quando}${txt(s.pc) ? " · " + pcCurto(s.pc) : ""}`,
+      ...(q ? {ver: txt(q.nome) || txt(q.rotulo), assunto: txt(q.assunto), personagem: {slug: txt(q.slug), avatar: txt(q.avatar), rotulo: txt(q.rotulo)}} : {})});
   }
   const lado = it => (pcCentral && mesmoPc(it.pc, pcCentral) ? 0 : 1);
   return itens.sort((a, b) => lado(a) - lado(b) || ORDEM_LISTA[a.estado] - ORDEM_LISTA[b.estado] || b.desde - a.desde);
 }
-// As que ainda não estão marcadas e batem com o filtro (sem acento, no nome que se vê e no da sessão)
+// personagens 08/12: o personagem da sessão (o.quem, a função da página; sem ela, o Personagens.daSessao puro). null na
+// pessoal (que nem entra aqui) e sem o personagens.js
+function personagemDe(s, o = {}) {
+  try {
+    if (fn(o.quem)) return o.quem(s) || null;
+    const P = raiz.Personagens || (typeof require === "function" && typeof module !== "undefined" ? (() => { try { return require("./personagens.js"); } catch (e) { return null; } })() : null);
+    return P && fn(P.daSessao) ? P.daSessao(s, {}) : null;
+  } catch (e) { return null; }
+}
+// As que ainda não estão marcadas e batem com o filtro (sem acento, no nome que se vê, no rótulo do personagem e no da sessão)
 function livresDe(itens, escolhidas, filtro) {
   const f = semAcento(filtro).trim(), ja = new Set((escolhidas || []).map(e => txt(e.chave || `${e.pc}|${e.id}`).toLowerCase()));
-  return (itens || []).filter(it => !ja.has(it.chave.toLowerCase()) && (!f || semAcento(it.nome).includes(f) || semAcento(it.base).includes(f)));
+  return (itens || []).filter(it => !ja.has(it.chave.toLowerCase())
+    && (!f || semAcento(it.nome).includes(f) || semAcento(it.base).includes(f) || (it.ver && semAcento(it.ver).includes(f))
+      || (it.assunto && semAcento(it.assunto).includes(f)) || (objeto(it.personagem) && semAcento(it.personagem.rotulo).includes(f))));
 }
 
 // O rostinho (o mesmo par rostinho/cor do grupo.js): {h, img}. Sem o grupo.js, a inicial na cor neutra.
@@ -205,24 +221,31 @@ function rostoDe(base) {
   }
   return {h: 210, src: ""};
 }
-function rostoHtml(base, classe, lado) {
+// personagens 08/12: com o personagem, o rosto dele (rostos/naruto/<slug>.webp) e o ninja de antes como reserva (o
+// data-reserva que o Personagens.ligar põe no lugar quando o arquivo novo não abre); a cor continua a do ninja
+function rostoHtml(base, classe, lado, pers) {
   const r = rostoDe(base);
-  const dentro = r.src ? `<img src="${esc(r.src)}" alt="" width="${lado}" height="${lado}" decoding="async" draggable="false">`
+  const novo = objeto(pers) && /^rostos\/naruto\/[a-z0-9-]{1,31}\.webp$/.test(txt(pers.avatar)) ? txt(pers.avatar) : "";
+  const src = novo || r.src, reserva = novo && r.src ? ` data-reserva="${esc(r.src)}"` : "";
+  const dentro = src ? `<img src="${esc(src)}"${reserva} alt="" width="${lado}" height="${lado}" decoding="async" draggable="false">`
     : `<i class="ar-letra">${esc(cps(txt(base).trim())[0] || "?")}</i>`;
   return {h: r.h, html: `<span class="${classe}" aria-hidden="true">${dentro}</span>`};
 }
 
+// 18/12: com o personagem (o nome grande e o assunto menor), a 2ª linha começa pelo título da conversa (o que ela faz agora);
+// a que só recebe no PC mostra só o porquê, inteiro
+const linhaDe = it => (it.ver && !it.apagada && txt(it.titulo).trim() && txt(it.titulo).trim() !== txt(it.ver).trim() ? `${txt(it.titulo).trim()} · ` : "") + txt(it.linha);
 // A lista aberta: o cabeçalho, as linhas de 48 px (rostinho, nome, estado · PC, ponto) e o vazio de cada caso.
 function htmlLista(itens, o = {}) {
   const indice = num(o.indice), marcadas = num(o.marcadas);
-  let h = `<div class="ar-cab"><b>Falar com uma sessão</b><span>${marcadas ? `${marcadas} marcada${marcadas > 1 ? "s" : ""}` : "o Hokage recebe igual"}</span></div>`;
-  if (!itens.length) return h + `<div class="ar-vazio">${esc(o.vazio || "Nenhuma sessão aberta para marcar agora.")}</div>`;
+  let h = `<div class="ar-cab"><b>Falar com um ninja</b><span>${marcadas ? `${marcadas} marcado${marcadas > 1 ? "s" : ""}` : "o Hokage recebe igual"}</span></div>`;
+  if (!itens.length) return h + `<div class="ar-vazio">${esc(o.vazio || "Nenhum ninja aberto para marcar agora.")}</div>`;
   h += `<div class="ar-ul">`;
   itens.forEach((it, k) => {
-    const r = rostoHtml(it.base, "ar-rosto", 32), sel = k === indice;
+    const r = rostoHtml(it.base, "ar-rosto", 32, it.personagem), sel = k === indice;
     h += `<button type="button" class="ar-item${sel ? " sel" : ""}${it.apagada ? " apagada" : ""}" role="option" id="arOp${k}"`
       + ` aria-selected="${sel}"${it.apagada ? ` aria-disabled="true"` : ""} data-ar-escolher="${esc(it.chave)}" data-estado="${esc(it.estado)}" style="--h:${r.h}">`
-      + `${r.html}<span class="ar-corpo"><b class="ar-nome">${esc(it.nome)}</b><span class="ar-est">${esc(it.linha)}</span></span>`
+      + `${r.html}<span class="ar-corpo"><b class="ar-nome">${esc(it.ver || it.nome)}${it.assunto ? `<span class="ar-ass"> ${esc(it.assunto)}</span>` : ""}</b><span class="ar-est">${esc(linhaDe(it))}</span></span>`
       // 07/12 (o cético do pedido, F7): "apagada" lia como "sessão apagada"; ela está aberta, só não recebe daqui
       + (it.apagada ? `<span class="ar-tag">só no PC</span>` : `<i class="ar-ponto" aria-hidden="true"></i>`) + `</button>`;
   });
@@ -232,9 +255,10 @@ function htmlLista(itens, o = {}) {
 function htmlChips(escolhidas) {
   if (!escolhidas || !escolhidas.length) return "";
   return `<span class="ar-rot">Para</span>` + escolhidas.map(e => {
-    const r = rostoHtml(e.base || e.nome, "ar-rosto mini", 18), ch = txt(e.chave || `${e.pc}|${e.id}`);
-    return `<span class="ar-chip" style="--h:${r.h}">${r.html}<span class="ar-n">@${esc(e.nome)}</span>`
-      + `<button type="button" class="ar-x" data-ar-tirar="${esc(ch)}" aria-label="Tirar a marca de ${esc(e.nome)}" title="Tirar @${esc(e.nome)}">×</button></span>`;
+    // personagens 08/12: o chip mostra o rótulo do personagem (e.ver); o @ que vai continua com o nome de verdade
+    const r = rostoHtml(e.base || e.nome, "ar-rosto mini", 18, e.personagem), ch = txt(e.chave || `${e.pc}|${e.id}`), ver = txt(e.ver) || txt(e.nome);
+    return `<span class="ar-chip" style="--h:${r.h}"${e.ver ? ` title="@${esc(e.nome)}"` : ""}>${r.html}<span class="ar-n">@${esc(ver)}</span>`
+      + `<button type="button" class="ar-x" data-ar-tirar="${esc(ch)}" aria-label="Tirar a marca de ${esc(ver)}" title="Tirar @${esc(ver)}">×</button></span>`;
   }).join("") + `<span class="ar-ajuda">o Hokage também recebe; a resposta de cada uma volta aqui</span>`;
 }
 
@@ -257,14 +281,14 @@ function preparar(texto, o = {}) {
   const limpo = txt(texto).trim();
   if (!escolhidas.length) return {ok: true, textoHokage: txt(texto), marca: "", para: [], envios: []};
   if (o.lote) return {ok: false, msg: "Lote e @ não se misturam: tire um dos dois"};   // servidor.py:362-363
-  if (escolhidas.length > MAX) return {ok: false, msg: `Marque até ${MAX} sessões por vez`};
-  if (!limpo) return {ok: false, msg: "Escreva o que perguntar às sessões marcadas"};
+  if (escolhidas.length > MAX) return {ok: false, msg: `Marque até ${MAX} ninjas por vez`};
+  if (!limpo) return {ok: false, msg: "Escreva o que perguntar aos ninjas marcados"};
   if (Array.isArray(o.sessoes)) {   // nunca se confia no chip velho: a sessão tem de estar na lista agora (direcionar.resolver)
     for (const e of escolhidas) {
       const s = o.sessoes.find(x => objeto(x) && mesmoPc(x.pc, e.pc) && txt(x.id).toLowerCase() === txt(e.id).toLowerCase());
-      if (!s) return {ok: false, msg: `A sessão "${e.nome}" não está mais aberta: tire o @ dela e mande de novo`};
-      if (s.desligado) return {ok: false, msg: `O PC da sessão "${e.nome}" está sem sinal: tire o @ dela e mande de novo`};
-      if (pessoal(s)) return {ok: false, msg: `A sessão "${e.nome}" é pessoal: nada vai a ela daqui. Tire o @ dela e mande de novo`};
+      if (!s) return {ok: false, msg: `O ninja "${e.nome}" não está mais aberto: tire o @ dele e mande de novo`};
+      if (s.desligado) return {ok: false, msg: `O PC do ninja "${e.nome}" está sem sinal: tire o @ dele e mande de novo`};
+      if (pessoal(s)) return {ok: false, msg: `O ninja "${e.nome}" é pessoal: nada vai a ele daqui. Tire o @ dele e mande de novo`};
     }
   }
   const hora = txt(o.hora) || horaHHMM(agora), imagens = Math.max(0, Math.floor(num(o.imagens)));
@@ -320,7 +344,7 @@ function estadoDaSessao(item, o = {}) {
   const guardada = objeto(item.resposta) && txt(item.resposta.texto) ? item.resposta : null;
   const semNoticia = r => (["esperando", "na fila"].includes(r.estado) && item.enviado && !r.resposta
     && agoraS - (num(item.enviado_em) || desde) > SEM_NOTICIA_S) ? {estado: "esperando", motivo: SEM_NOTICIA, resposta: null} : r;
-  if (item.estado === "falhou") return {estado: "falhou", motivo: txt(item.motivo) || "a mensagem não entrou nessa sessão", resposta: guardada};
+  if (item.estado === "falhou") return {estado: "falhou", motivo: txt(item.motivo) || "a mensagem não entrou nesse ninja", resposta: guardada};
   // 1. entregue: a cópia está na conversa dela; a resposta é o último texto do Claude depois dela
   const ent = sessao ? entregaNaConversa(sessao, copiaDe(item, reg), desde - JANELA_CASAR) : null;
   if (ent) {
@@ -356,10 +380,10 @@ function estadoDaSessao(item, o = {}) {
     }
   }
   // 4. sem o pedido na lista do banco: o celular ainda mandando, a sessão que fechou ou o aceito há pouco
-  if (!p && sumiu) return {estado: "falhou", motivo: "a sessão fechou: não achei ela aberta", resposta: null};
+  if (!p && sumiu) return {estado: "falhou", motivo: "o ninja fechou: não achei ele aberto", resposta: null};
   if (!item.enviado) return {estado: "na fila", motivo: item.rede ? "sem internet: sai quando a rede voltar" : "mandando", resposta: null};
   if (!p && agoraS - (num(item.enviado_em) || desde) < RECEM_S) return {estado: "na fila", motivo: "mandando", resposta: null};
-  if (sessao && sessao.desligado) return {estado: "na fila", motivo: "o PC dela está sem sinal: entra quando ele voltar", resposta: null};
+  if (sessao && sessao.desligado) return {estado: "na fila", motivo: "o PC dele está sem sinal: entra quando ele voltar", resposta: null};
   return semNoticia({estado: "esperando", motivo: "", resposta: null});
 }
 
@@ -562,7 +586,7 @@ function faixaHtml(i, recId = "") {
 // 07/12 (A1): a cópia que ficou horas sem rede: a mensagem ao Hokage também ficou parada (a página não a manda sozinha)
 function falhaHtml(recId, i, celular) {
   const nota = i.motivo === MOTIVO_VELHA_REDE ? "A mensagem ao Hokage também ficou parada: confira o balão dela." : "O Hokage já está com a pergunta.";
-  return `<div class="ar-falha"><span class="ar-motivo">${esc(i.motivo || "a mensagem não entrou nessa sessão")}</span>`
+  return `<div class="ar-falha"><span class="ar-motivo">${esc(i.motivo || "a mensagem não entrou nesse ninja")}</span>`
     + `<span class="ar-nota">${esc(nota)}</span>`
     + (celular ? `<button type="button" class="ar-refaz" data-ar-refazer="${esc(`${recId}|${i.sid}`)}">Tentar de novo</button>`
       : `<span class="ar-nota">Tente de novo no Monitor do PC.</span>`) + `</div>`;
@@ -572,11 +596,24 @@ function marcacao(t) {
   const C = chatMod();
   return C && fn(C.marcacao) ? {md: true, html: C.marcacao(t)} : {md: false, html: esc(t)};
 }
+// 18/12 (o contrato dos nomes): o personagem da ninja de um cartão (a sessão pelo PC e o id, com o personagemDe da página);
+// null sem ela (a resposta de uma ninja que já fechou fica com o nome de verdade)
+function persDoEnvio(i) {
+  try {
+    if (!ctxTela || !fn(ctxTela.personagemDe) || !objeto(i)) return null;
+    const sid = txt(i.sid).toLowerCase();
+    const s = sessoesTela().find(x => objeto(x) && txt(x.id).toLowerCase() === sid && (!i.pc || mesmoPc(x.pc, i.pc)));
+    const q = s ? ctxTela.personagemDe(s) : null;
+    return objeto(q) && q.nome ? q : null;
+  } catch (e) { return null; }
+}
 function cartaoHtml(info, i) {
-  const r = rostoHtml(i.base, "ar-rosto", 32), chave = `${info.rec}|${i.sid}`;
+  const q = persDoEnvio(i);
+  const r = rostoHtml(i.base, "ar-rosto", 32, q ? {avatar: txt(q.avatar)} : null), chave = `${info.rec}|${i.sid}`;
+  const ver = q ? `${esc(q.nome)}${q.assunto ? `<span class="ar-ass"> ${esc(q.assunto)}</span>` : ""}` : esc(i.nome);
   let h = `<div class="ar-card" data-estado="${esc(i.estado)}" data-sid="${esc(i.sid)}" style="--h:${r.h}"><div class="ar-card-topo">`
-    + `<button type="button" class="ar-abre" data-ar-abrir="${esc(`${i.pc}|${i.sid}`)}" data-ar-nome="${esc(i.nome)}" aria-label="Abrir a sessão ${esc(i.nome)}" title="${esc(i.nome)}: abrir a conversa">${r.html}</button>`
-    + `<b class="ar-card-nome">${esc(i.nome)}</b>${seloHtml(i.estado, i.motivo)}${pontos(i.estado)}`
+    + `<button type="button" class="ar-abre" data-ar-abrir="${esc(`${i.pc}|${i.sid}`)}" data-ar-nome="${esc(i.nome)}" aria-label="Abrir o ninja ${esc(q ? q.nome : i.nome)}" title="${esc(i.nome)}: abrir a conversa">${r.html}</button>`
+    + `<b class="ar-card-nome"${q ? ` title="${esc(i.nome)}"` : ""}>${ver}</b>${seloHtml(i.estado, i.motivo)}${pontos(i.estado)}`
     + (i.hora && i.estado === "respondeu" ? `<span class="ar-card-hora">${esc(i.hora)}</span>` : "") + `</div>`;
   if (i.texto) {
     const lg = longo(i.texto), aberto = estado.ver.has(chave), m = marcacao(i.texto);
@@ -584,7 +621,7 @@ function cartaoHtml(info, i) {
       + (lg ? `<button type="button" class="mais" data-ar-mais="${esc(chave)}">${aberto ? "ver menos" : "ver mais"}</button>` : "");
     if (i.estado !== "falhou" && i.motivo) h += `<div class="ar-card-espera">${esc(i.motivo)}</div>`;
   } else if (i.estado !== "falhou") {
-    const espera = i.motivo || (i.estado === "na fila" ? "na fila da sessão" : i.estado === "respondendo" ? "ela está escrevendo…" : "esperando a resposta…");
+    const espera = i.motivo || (i.estado === "na fila" ? "na fila do ninja" : i.estado === "respondendo" ? "ele está escrevendo…" : "esperando a resposta…");
     h += `<div class="ar-card-espera">${esc(espera)}</div>`;
   }
   if (info.celular) h += naoMandarHtml(info.rec, i);
@@ -656,15 +693,15 @@ function salvar() {
 function sessoesTela() { try { return ctxTela && fn(ctxTela.sessoes) ? ctxTela.sessoes() || [] : []; } catch (e) { return []; } }
 
 // a lista
-function itensTela() { return marcaveis(sessoesTela(), {chave: estado.chave, agora: agoraTela()}); }
+function itensTela() { return marcaveis(sessoesTela(), {chave: estado.chave, agora: agoraTela(), quem: ctxTela && fn(ctxTela.personagemDe) ? ctxTela.personagemDe : null}); }   // personagens 08/12
 function livres() { return livresDe(itensTela(), estado.escolhidas, estado.filtro); }
 function pintarLista() {
   const lista = el("lista"), campo = el("campo");
   if (!lista) return;
   const todas = itensTela(), itens = livresDe(todas, estado.escolhidas, estado.filtro);
   estado.indice = Math.max(0, Math.min(estado.indice, itens.length - 1));
-  const vazio = !todas.length ? "Nenhuma sessão aberta para marcar agora."
-    : livresDe(todas, estado.escolhidas, "").length === 0 ? "Todas já estão marcadas." : "Nenhuma sessão com esse nome.";
+  const vazio = !todas.length ? "Nenhum ninja aberto para marcar agora."
+    : livresDe(todas, estado.escolhidas, "").length === 0 ? "Todos já estão marcados." : "Nenhum ninja com esse nome.";
   const h = htmlLista(itens, {indice: estado.indice, marcadas: estado.escolhidas.length, vazio});
   if (h !== estado.listaHtml || lista.classList.contains("hidden")) { lista.innerHTML = h; estado.listaHtml = h; }
   lista.classList.remove("hidden");
@@ -730,7 +767,7 @@ function escolher(it) {
     avisar(msg, {erro: true});
     return;
   }
-  if (estado.escolhidas.length >= MAX) { avisar(`Marque até ${MAX} sessões por vez.`, {erro: true}); return; }
+  if (estado.escolhidas.length >= MAX) { avisar(`Marque até ${MAX} ninjas por vez.`, {erro: true}); return; }
   tirarAvisoApagada();
   if (campo && estado.ancora >= 0) {   // tira o "@consulta" do texto
     const v = campo.value, c = campo.selectionStart == null ? v.length : campo.selectionStart;
@@ -741,7 +778,8 @@ function escolher(it) {
     if (fn(campo.setSelectionRange)) campo.setSelectionRange(antes.length, antes.length);
   }
   if (!estado.escolhidas.some(e => e.chave.toLowerCase() === it.chave.toLowerCase()))
-    estado.escolhidas.push({pc: it.pc, id: it.id, chave: it.chave, nome: it.nome, base: it.base, titulo: it.titulo});
+    estado.escolhidas.push({pc: it.pc, id: it.id, chave: it.chave, nome: it.nome, base: it.base, titulo: it.titulo,
+      ...(it.ver ? {ver: it.ver, personagem: it.personagem} : {})});   // personagens 08/12: o "ver" e o rosto, só para ler
   fechar(); pintarChips();
   if (campo) {
     if (fn(campo.focus)) campo.focus();
@@ -777,7 +815,7 @@ function pintarChips() {
 function aplicarPh() {
   const campo = el("campo"), n = estado.escolhidas.length;
   if (!campo) return;
-  if (n) { campo.placeholder = n > 1 ? "Fale com o Hokage e com as sessões marcadas…" : `Fale com o Hokage e com ${estado.escolhidas[0].nome}…`; estado.mudouPh = true; }
+  if (n) { campo.placeholder = n > 1 ? "Fale com o Hokage e com os ninjas marcados…" : `Fale com o Hokage e com ${estado.escolhidas[0].nome}…`; estado.mudouPh = true; }
   else if (estado.mudouPh) { if (!estado.loteOn) campo.placeholder = "Mensagem"; estado.mudouPh = false; }
 }
 function mostrarBotao() {
@@ -903,7 +941,7 @@ function refazer(recId, sid) {
     salvar();
     mandarCopia(reg, item);
     redesenhar();
-    avisar("Mandando de novo para a sessão", {ok: true});
+    avisar("Mandando de novo para o ninja", {ok: true});
     return true;
   };
   if (NA_FILA_DO_PC.includes(e) && ctxTela && fn(ctxTela.rpc)) {
@@ -933,14 +971,14 @@ function cancelar(recId, sid) {
   redesenhar();
   const c = ctxTela, pedido = item.pedido;
   if (c && fn(c.rpc)) Promise.resolve().then(() => c.rpc("cel_cancelar", {id: pedido})).catch(() => {});
-  avisar("A cópia não vai mais para a sessão", {ok: true});
+  avisar("A cópia não vai mais para o ninja", {ok: true});
   return true;
 }
 function abrirSessao(chave, nome) {
   const ch = txt(chave), i = ch.indexOf("|");
   const s = i >= 0 ? acharSessao(sessoesTela(), ch.slice(0, i), ch.slice(i + 1)) : null;
   if (s && ctxTela && fn(ctxTela.abrir)) { ctxTela.abrir(s.pc, s.id); return true; }
-  avisar(`A sessão "${nome || "?"}" não está aberta agora.`, {erro: true});
+  avisar(`O ninja "${nome || "?"}" não está aberto agora.`, {erro: true});
   return false;
 }
 
@@ -969,7 +1007,7 @@ function tocarLista(e) {
   if (!b) return;
   e.preventDefault();
   const it = itensTela().find(x => x.chave === b.dataset.arEscolher);
-  if (it) escolher(it); else { avisar("Essa sessão saiu da lista agora.", {erro: true}); pintarLista(); }
+  if (it) escolher(it); else { avisar("Esse ninja saiu da lista agora.", {erro: true}); pintarLista(); }
 }
 function tocarChips(e) {
   const b = e.target && fn(e.target.closest) ? e.target.closest("[data-ar-tirar]") : null;
@@ -1051,6 +1089,7 @@ const CSS = `
 .ar-item:active{background:rgba(255,255,255,.08)}
 .ar-corpo{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .ar-nome{font-weight:650;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-ass{font-size:12.5px;font-weight:500;color:#B7C2D9}   /* 18/12: o assunto, menor, depois do personagem («Kankuro» · «360 altos») */
 .ar-est{font-size:12.5px;color:#B7C2D9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ar-ponto{flex:none;width:9px;height:9px;border-radius:50%;background:#6B7A99}
 .ar-item[data-estado="trabalhando"] .ar-ponto{background:var(--green)}

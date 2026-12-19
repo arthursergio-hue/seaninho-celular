@@ -26,6 +26,10 @@
 #p-foco .fca-sub{font-size:11.5px;color:var(--faint,#6B7A99);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
   -webkit-box-orient:vertical}
 #p-foco .fca-res[hidden],#p-foco .fca-sub[hidden]{display:none}
+/* (18/12) o «arruma sozinho» logo embaixo do título (a arrumação do Foco roda sozinha no PC): uma linha discreta, no cinza
+   da linha de baixo, como o «Atualizado agora» da barra do Mail do iPhone; quebra em até 2 linhas a 320 px */
+#p-foco .fca-soz{margin:-4px 0 8px;font-size:11.5px;line-height:1.3;color:var(--faint,#6B7A99);overflow:hidden;
+  overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* o aro verde nos quadros que mudaram (o vestir do foco.js do PC), que apaga sozinho */
 #p-foco [data-fca-novo] .fc-foto{box-shadow:inset 0 0 0 1px var(--stroke),0 0 0 2px var(--green,#48D680)}
 /* o pulso só quando a imagem nova aparece (a .ok do foco.js); antes disso fica o brilho de «carregando» de lá */

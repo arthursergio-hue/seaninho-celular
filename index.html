@@ -209,6 +209,44 @@ header h1,header .pcs,.painel-topo{text-shadow:0 1px 6px rgba(3,8,24,.9)}
 @keyframes ci-anel{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(5.5)}}
 @keyframes ci-nome{0%{opacity:0;transform:translateY(9px)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ci.ci-troca,.ci.ci-troca::after,.ci.ci-troca .ci-fx,.ci-troca-nome .ci-cnome{animation:none!important}.ci.ci-troca::after{display:none}}
+/* 09/12 (o pedido do Arthur às 11h26, lido de novo pelo Hokage-win): o bloco de cada PC com a sua vila ao fundo (o WIN,
+   Konoha: a vila da Folha; o notebook, Suna: a Vila Oculta da Areia), o Aldeia.retrato no tamanho do bloco
+   (ContasIa.fundos põe o --ci-fundo), como o .ct[data-vila] da Orquestradora do PC (konoha-local web/modo.css). Por cima,
+   o véu escuro na cor do cartão (rgb 14,23,48): forte em cima, onde ficam o nome, o modo e as linhas; mais leve só na
+   faixa dos botões (os últimos 44 px), onde a vila aparece. Sem botões (desligado, sem leitura), o véu forte até embaixo.
+   Medido contra o PIOR ponto do fundo sob cada zona (o sol, a lua, as janelas acesas e a areia clara; a 390 px, Konoha e
+   Suna, dia e noite): o --muted >= 5,8:1 (>= 4,6:1 com o fundo branco translúcido da pílula do modo e do .ci-st/.ci-res)
+   e o texto dos botões >= 4,9:1. Sem o --ci-fundo (antes da pintura, ou sem o aldeia.js), o var() sem reserva anula a
+   regra e o bloco fica o de vidro de antes. No dia o véu é um pouco mais forte (o céu e a areia são claros). */
+.ci[data-vila]{--ci-veu-a:.92;--ci-veu-b:.91;--ci-veu-c:.7;
+  background-image:linear-gradient(rgba(14,23,48,var(--ci-veu-a)),rgba(14,23,48,var(--ci-veu-b))),var(--ci-fundo);
+  background-size:cover;background-position:center bottom;background-repeat:no-repeat}
+.ci[data-vila][data-ci-tema="n"]{--ci-veu-a:.91;--ci-veu-b:.9;--ci-veu-c:.62}
+.ci[data-vila]:has(> .ci-bts){background-image:linear-gradient(rgba(14,23,48,var(--ci-veu-a)) 0,rgba(14,23,48,var(--ci-veu-b)) calc(100% - 64px),
+  rgba(14,23,48,var(--ci-veu-c)) calc(100% - 44px)),var(--ci-fundo)}
+/* com a pintura no lugar, o vidro não precisa do desfoque (o fundo é opaco); o desligado troca o .78 de opacidade (que
+   tirava o contraste da vila) pelo cinza: a vila apagada */
+.ci[data-vila][data-ci-fundo]{-webkit-backdrop-filter:none;backdrop-filter:none}
+.ci.ci-off[data-vila][data-ci-fundo]{opacity:1;filter:grayscale(.75)}
+/* 09/12: o mesmo no cartão de vidro (o cartaoVidro da aba Contas, o que o Arthur mais vê; o conta_glass.js e o .css, iguais
+   aos do Pro, não mudam): o data-vila no .cg-celular e a pintura no .cg-card, só depois que ela chega (o [data-ci-fundo]:
+   sem ele, o vidro de sempre). O mesmo véu (a cor e a força do .ci) no lugar do degradê branco do vidro, sem o desfoque.
+   Os textos do vidro são translúcidos: medido contra o PIOR ponto do fundo (Konoha e Suna, dia e noite, a 390 px), o
+   --muted (.72) fica >= 6,8:1 e o --faint sobe de .5 para .58 (>= 4,9:1; com .5 dava 4,1:1); os avisos >= 4,7:1. Só com o
+   "Trocar conta" por último (translúcido, o branco .2 do vidro) o véu fica mais leve atrás dele, e menos que no .ci
+   (.78 de dia, .72 de noite: o texto dele >= 4,7:1); com a linha da troca automática embaixo, ou com o "Trocar para Pool"
+   (opaco) por último, o véu forte até embaixo. */
+.cg.cg-celular[data-vila] .cg-card[data-ci-fundo]{--ci-veu-a:.92;--ci-veu-b:.91;--ci-veu-c:.78;--faint:rgba(226,234,250,.58);
+  background-image:linear-gradient(rgba(14,23,48,var(--ci-veu-a)),rgba(14,23,48,var(--ci-veu-b))),var(--ci-fundo);
+  background-size:cover;background-position:center bottom;background-repeat:no-repeat;-webkit-backdrop-filter:none;backdrop-filter:none}
+.cg.cg-celular[data-vila] .cg-card[data-ci-fundo][data-ci-tema="n"]{--ci-veu-a:.91;--ci-veu-b:.9;--ci-veu-c:.72}
+.cg.cg-celular[data-vila] .cg-card[data-ci-fundo]:has(> .acoes > .btn-conta:last-child){background-image:linear-gradient(rgba(14,23,48,var(--ci-veu-a)) 0,
+  rgba(14,23,48,var(--ci-veu-b)) calc(100% - 56px),rgba(14,23,48,var(--ci-veu-c)) calc(100% - 50px)),var(--ci-fundo)}
+/* as pílulas opacas do vidro (o selo Pool/Proxy e o botão de trocar o modo): o branco do conta_glass.css sobre o azul-claro
+   e o lilás dava 1,4 a 2,6:1 (igual no Pro, com ou sem a vila); no bloco com a vila, o texto azul-marinho (>= 6,3:1), como o
+   escuro do selo âmbar e do botão dourado, que ficam como estão */
+.cg.cg-celular[data-vila]:not([data-fase="lento"]) .cg-card[data-ci-fundo] .selo,
+.cg.cg-celular[data-vila] .cg-card[data-ci-fundo] .btn-modo:not(.ouro){color:#0B1E3F}
 /* ---- Chat de uma sessão (0.8): balões, sinais (🕓 ✓ ✓✓ ✓✓ azul ⚠), enquete e a caixa embaixo ---- */
 #detalhe{position:fixed;left:0;right:0;top:0;z-index:5;height:var(--altura,100dvh);display:flex;flex-direction:column;
   background:#050C24 var(--ceu,linear-gradient(170deg,#0E224A,#08142E 60%)) 0 0/100vw auto no-repeat}
@@ -279,6 +317,18 @@ ul.md-lista>li::marker{color:var(--md-suave)}
 .md-copiar{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--md-texto);padding:6px 9px;border-radius:7px;min-height:32px}
 .md-copiar svg{width:15px;height:15px}
 .md-copiar:active{background:rgba(255,255,255,.1)}
+/* 18/12 (CONTRATO-raio-no-chat, seções B e D): o ```acao como caixa de comando (o título, o chip do PC e o comando) e o
+   ⚡ ao lado do Copiar no balão da central (o botão e a linha embaixo vêm do rodar.js: .rd-bal, .rd-bal-pq) */
+.md-cod-bts{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0;flex:1 1 auto}
+.md-cod-bts .md-copiar{flex:none;white-space:nowrap}
+.md-codigo-topo>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-codigo-topo:has(.rd-bal)>span:first-child{display:none}   /* com o ⚡, o nome da linguagem sai (não cabe a 390 px) */
+.md-acao{border-color:rgba(226,184,74,.38)}
+.md-acao-cab{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;min-width:0}
+.md-acao-t{flex:1;min-width:0;font-size:13.5px;font-weight:650;line-height:1.3;color:var(--gold-2,#F6D77E);overflow-wrap:anywhere}
+.md-acao-pc{flex:none;max-width:40%;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);font-size:11.5px;font-weight:650;letter-spacing:.3px;
+  color:var(--md-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bolha .md-codigo.md-acao pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .bolha .md-codigo pre{margin:0;padding:9px 10px;background:none;border-radius:0;white-space:pre;overflow-x:auto;font-size:12.5px;line-height:1.45;
   -webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
 .bolha .md-codigo code{background:none;padding:0;font-size:inherit;border-radius:0}
@@ -952,6 +1002,11 @@ button.bloco-cab{display:block;width:100%;text-align:left}
   font-weight:650;font-size:14.5px;border-radius:16px}
 .sl.pronto .sl-acao{background:var(--gold);color:var(--navy)}
 .card .pino{font-size:13px}
+/* 18/12 (o contrato dos nomes): a lista de ninjas com o rosto, o personagem grande e o assunto menor */
+.title.sl-tit{display:flex;align-items:center;gap:7px}
+.sl-tit .sl-pn{flex:none;display:grid}
+.sl-tit .sl-nome{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-tit .sl-ass{flex:0 3 auto;min-width:0;font-size:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vazio-filtro{text-align:center;padding:30px 10px;color:var(--muted)}
 /* pro-79: as sessões por projeto, na ordem de prioridade do Monitor geral (prioridades.js). O cabeçalho do grupo com o
    degradê na cor do projeto, como as seções dos Cartões do Monitor; a barrinha da cor à esquerda de cada sessão. Quem
@@ -1110,7 +1165,7 @@ button.erro-linha{display:block;min-height:32px;background:none;border:0;padding
 .chave span::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
 .chave input:checked+span{background:var(--green)}
 .chave input:checked+span::after{transform:translateX(20px)}
-.d-conta{font-size:12px;color:var(--muted);text-align:right;padding:2px 14px 0} .d-conta.passou{color:#ffb3ad;font-weight:600}
+.d-conta{font-size:12px;color:var(--muted);text-align:right;padding:2px 14px 0} .d-conta.passou{color:#ffb3ad;font-weight:600} .mc-mod{font-weight:600;color:var(--gold-2)} .modelo-central{font-size:11px;color:var(--muted);text-align:center;padding:2px 14px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 0.8.9: alvos de toque de pelo menos ~36 px (o passeio pelas telas achou de 22 a 30 px) */
 h3 .ir{padding:7px 8px;margin:-7px -8px}
 .pv-acoes button,.pv-acoes a{min-height:36px;display:inline-flex;align-items:center}
@@ -1492,14 +1547,14 @@ body.tela24 #appAviso{z-index:8}
 
 <main id="app" class="hidden">
   <section id="tabInicio" aria-label="Início"></section>
-  <section id="tabChat" class="hidden" aria-label="Chat do Hokage"></section>
+  <section id="tabChat" class="hidden" aria-label="Chat do Hokage"><div id="tabChatKages"></div><div id="tabChatKumo" class="hidden"></div><div id="tabChatCorpo"></div></section><!-- kages_chat 18/12: a faixa dos 3 Kages (kages_chat.js) em cima do «Chat vazio» do NavOrq; o #tabChatKumo é a caixa do Raikage (A2) -->
   <section id="tabContas" class="hidden" aria-label="Contas e IA"></section>
-  <section id="tabClaude" class="hidden" aria-label="Sessões">
+  <section id="tabClaude" class="hidden" aria-label="Ninjas">
     <div id="contasLista"></div>
     <div id="mzTopo"></div>
     <div class="busca">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="busca" type="search" placeholder="Buscar por título, pasta, PC ou fala" enterkeyhint="search" autocomplete="off" aria-label="Buscar sessões">
+      <input id="busca" type="search" placeholder="Buscar por título, pasta, PC ou fala" enterkeyhint="search" autocomplete="off" aria-label="Buscar ninjas">
       <button id="buscaLimpar" class="hidden" aria-label="Limpar a busca">✕</button>
     </div>
     <div class="filtros" id="filtros" role="toolbar" aria-label="Filtros"></div>
@@ -1550,14 +1605,14 @@ body.tela24 #appAviso{z-index:8}
     <h2>Hokage</h2>
     <div id="prefLinha"></div>
     <h2>Notificações</h2>
-    <p class="note" id="pushNota">Avisa quando uma sessão do Claude pergunta ou termina e você não está no PC.</p>
+    <p class="note" id="pushNota">Avisa quando um ninja do Claude pergunta ou termina e você não está no PC.</p>
     <button class="btn" id="pushBtn">Ativar notificações</button>
     <button class="btn sec hidden" id="pushTeste">Mandar um teste</button>
     <div id="pushMsg" class="status hidden"></div>
     <div class="card sil-card">
       <div class="row"><div class="title">🌙 Horário de silêncio</div>
         <label class="chave"><input type="checkbox" id="silLigado" aria-label="Horário de silêncio ligado"><span></span></label></div>
-      <div class="meta">Nesse horário só chegam perguntas e pedidos de permissão. Cada sessão também pode ser silenciada no toque longo.</div>
+      <div class="meta">Nesse horário só chegam perguntas e pedidos de permissão. Cada ninja também pode ser silenciado no toque longo.</div>
       <div class="sil-horas">Das <select id="silDe" aria-label="Começa às"></select> às <select id="silAte" aria-label="Termina às"></select></div>
       <div id="silMsg" class="status hidden"></div>
     </div>
@@ -1577,7 +1632,7 @@ body.tela24 #appAviso{z-index:8}
   <button data-tab="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menuOrq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg><span>Menu</span><span class="n hidden" id="nWf"></span><span class="hidden" id="nAsk" style="display:none"></span></button>
 </nav>
 <div id="menuOrq" class="hidden" role="dialog" aria-modal="true" aria-label="Menu"></div>
-<div id="galeriaTodas" class="hidden" role="dialog" aria-modal="true" aria-label="Todas as sessões"></div>
+<div id="galeriaTodas" class="hidden" role="dialog" aria-modal="true" aria-label="Todos os ninjas"></div>
 <div class="puxar" id="puxar" aria-live="polite"></div>
 <div class="aviso-pilha hidden" id="appAviso" role="status" aria-live="polite"></div>
 <div id="avMedida" aria-hidden="true"></div><!-- 09/12: a régua do lugar da pilha (o alto e o pé), lida pelo posicionarPilha -->
@@ -1637,12 +1692,14 @@ body.tela24 #appAviso{z-index:8}
 <div id="detalhe" class="hidden">
   <div class="aldeia-fundo" id="aldeiaFundo" aria-hidden="true"></div>
   <div class="chat-topo">
-    <button class="voltar" id="voltar" aria-label="Voltar às sessões">‹</button>
+    <button class="voltar" id="voltar" aria-label="Voltar aos ninjas">‹</button>
+    <span class="pn-topo hidden" id="dAvatar" aria-hidden="true"></span><!-- personagens 08/12: o retrato do personagem; a central com a «skill de Hokage» -->
     <div class="chat-quem"><div class="title" id="dTitulo"></div><div class="sub" id="dSub"></div></div>
     <span class="chip" id="dChip"></span>
     <button class="mais bt-topo hidden" id="dBatelada" aria-label="Abrir a Batelada">🍃<b class="hidden" id="dBateladaN"></b></button>
-    <button class="mais" id="dMais" aria-label="Mais ações da sessão" aria-haspopup="menu">⋯</button>
+    <button class="mais" id="dMais" aria-label="Mais ações do ninja" aria-haspopup="menu">⋯</button>
   </div>
+  <div id="dKages" class="hidden"></div><!-- kages_chat 18/12: o seletor Hokage · Kazekage · Raikage logo abaixo do cabeçalho, só na conversa de uma central -->
   <div id="dReserva" class="hidden" role="region" aria-label="Chat reserva"></div><!-- chat_reserva 11/12: a faixa do chat reserva (chat_reserva.js) -->
   <!-- 08/12 (avisos em vidro): o aviso do chat no topo da conversa, logo abaixo do título, por cima das falas -->
   <div class="d-aviso-lugar"><div class="aviso-pilha hidden" id="dAviso" role="status" aria-live="polite"></div></div>
@@ -1659,8 +1716,8 @@ body.tela24 #appAviso{z-index:8}
       <div class="anexo hidden" id="dAnexo" aria-label="Imagens que vão junto"></div>
       <div class="citando hidden" id="dCitando"></div>
       <div id="dLotePv" class="hidden"></div>
-      <div class="ar-lista hidden" id="dArrobaLista" role="listbox" aria-label="Sessões para marcar com @"></div>
-      <div class="ar-chips hidden" id="dArrobaChips" aria-label="Sessões marcadas"></div>
+      <div class="ar-lista hidden" id="dArrobaLista" role="listbox" aria-label="Ninjas para marcar com @"></div>
+      <div class="ar-chips hidden" id="dArrobaChips" aria-label="Ninjas marcados"></div>
       <div class="compor">
         <div class="caixa">
           <!-- caixa 12/12: o «+» único (o #dClipe de antes, que era o 📎) abre a folha com Prévia, Lote, @ Mencionar, Anexar
@@ -1672,6 +1729,7 @@ body.tela24 #appAviso{z-index:8}
         <button class="mic" data-alvo="texto" aria-label="Falar"></button>
         <button class="enviar hidden" id="mandar" aria-label="Enviar"></button>
       </div>
+      <div class="modelo-central hidden" id="dModelo" aria-live="off"></div><!-- 16/12: o modelo da central embaixo da caixa (modelo_central.js) -->
       <div class="d-conta hidden" id="dConta" aria-live="polite"></div>
       <div class="micinfo" id="micinfo-texto"></div>
     </div>
@@ -1686,8 +1744,8 @@ body.tela24 #appAviso{z-index:8}
     <div class="cx-gr hidden" id="dMaisConv" role="group" aria-labelledby="dMaisConvSec">
     <div class="cx-sec hidden" id="dMaisConvSec" aria-hidden="true">Conversa</div>
     <button type="button" role="menuitem" class="cx-item hidden" id="dMaisPrevia"><span data-cx-ic="previa"></span><span class="cx-txt"><b>Prévia</b><small>As imagens do Foco e das Prévias, no Início</small></span></button>
-    <button type="button" role="menuitemcheckbox" class="cx-item hidden" id="dLote" aria-checked="false" aria-label="Lote: cada linha vira uma sessão nova"><span data-cx-ic="lote"></span><span class="cx-txt"><b>Lote</b><small>Cada linha vira uma sessão nova</small></span><span class="cx-chave" aria-hidden="true"></span></button>
-    <button type="button" role="menuitem" class="cx-item hidden" id="dArroba" aria-label="@ Mencionar: marcar uma sessão" aria-haspopup="listbox" aria-expanded="false" aria-controls="dArrobaLista"><span class="cx-ic-ar" aria-hidden="true">@</span><span class="cx-txt"><b>Mencionar</b><small>Chamar uma sessão para a conversa</small></span></button>
+    <button type="button" role="menuitemcheckbox" class="cx-item hidden" id="dLote" aria-checked="false" aria-label="Lote: cada linha vira um ninja novo"><span data-cx-ic="lote"></span><span class="cx-txt"><b>Lote</b><small>Cada linha vira um ninja novo</small></span><span class="cx-chave" aria-hidden="true"></span></button>
+    <button type="button" role="menuitem" class="cx-item hidden" id="dArroba" aria-label="@ Mencionar: marcar um ninja" aria-haspopup="listbox" aria-expanded="false" aria-controls="dArrobaLista"><span class="cx-ic-ar" aria-hidden="true">@</span><span class="cx-txt"><b>Mencionar</b><small>Chamar um ninja para a conversa</small></span></button>
     </div>
     <div class="cx-gr" id="dMaisAnexo" role="group" aria-labelledby="dMaisAnexoSec">
     <div class="cx-sec" id="dMaisAnexoSec" aria-hidden="true">Anexar arquivo</div>
@@ -1797,6 +1855,7 @@ body.tela24 #appAviso{z-index:8}
   <p class="note">Toque e segure a imagem para copiar ou salvar.</p>
 </div>
 
+<script src="vilas.js"></script><!-- 09/12: Konoha (o WIN) e Suna (o notebook), os nomes de tela dos PCs -->
 <script src="config.js"></script>
 <script src="markdown.js"></script>
 <script src="chat.js"></script>
@@ -1822,6 +1881,8 @@ body.tela24 #appAviso{z-index:8}
 <script src="batelada.js"></script><!-- 02/12: a Batelada e o Lote da caixa do Hokage, como no Konoha -->
 <script src="vivo.js"></script><!-- 07/12: os blocos vivos da Orquestradora (Konoha): a tela do lote com bloco vivo -->
 <script src="vivo_mais.js"></script><!-- 07/12: os widgets de arrastar dos blocos vivos (ordenar, colunas, antes x depois, tabela, planta) -->
+<script src="vivo_chat.js"></script><!-- vivo 18/12: o bloco vivo no chat (a cerca ```vivo da fala do Claude vira os widgets, como no Konoha) -->
+<!-- personagens --><script src="personagens.js"></script><!-- 08/12: os personagens do Naruto nas sessões («Personagem - o que faz (Projeto)») e a «skill de Hokage» na central, como a Orquestradora do PC (docs/PERSONAGENS.md) --><!-- /personagens -->
 <script src="grupo.js"></script><!-- 04/12: o chat como grupo de WhatsApp (rostinho e nome na cor da sessão), como o Konoha -->
 <script src="arroba.js"></script><!-- 04/12: o @ no chat do Hokage e a resposta de cada sessão marcada, como no Konoha -->
 <script src="links.js"></script><!-- 04/12: os links como botão (Abrir no iPhone, Copiar), como o web/links.js do Konoha -->
@@ -1835,6 +1896,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="galeria_sessoes.js"></script><!-- 07/12: a galeria das sessões no Início, com o print de cada uma (especificação B, 2.3) -->
 <script src="andamento.js"></script><!-- 07/12: o bloco "▶ Andamento" do Início e o indicador na peça da galeria (especificação B, 2.4) -->
 <script src="contas_pc.js"></script><!-- 07/12: a aba Contas (uma aba por PC) e as Contas em resumo no Início -->
+<!-- kages --><script src="kages.js"></script><script src="kages_chat.js"></script><!-- 15/12: os Kages das vilas (Hokage, Kazekage, Raikage) e a VPS como Kumogakure no Contas e IA, com o «💬 Falar com o …» (o envio de sempre: a central do PC ou a fila da VPS); 18/12: o seletor dos Kages no Chat --><!-- /kages -->
 <script src="limite.js"></script><!-- 07/12: o cartão de limite em português com o Continuar (o limite.js do Konoha) -->
 <script src="inicio_orq.js"></script><!-- 07/12: a ordem nova do Início e a Batelada no formato da Orquestradora do PC -->
 <!-- foco --><link rel="stylesheet" href="foco.css"><script src="foco.js"></script><!-- 08/12: o painel "🎯 Foco · Trancoso, 4 imagens" no alto do Início (o mesmo da Orquestradora do PC), quando o PC publica hoje.painel.foco --><!-- /foco -->
@@ -1842,8 +1904,9 @@ body.tela24 #appAviso{z-index:8}
 <!-- tarefas --><link rel="stylesheet" href="tarefas.css"><script src="tarefas.js"></script><!-- 07/12: o card "⏱ Tarefas rodando" do Início (o mesmo da Orquestradora do PC), no lugar do Andamento quando o PC publica hoje.painel.tarefas --><!-- /tarefas -->
 <!-- agenda --><link rel="stylesheet" href="copiloto_agenda.css"><script src="copiloto_agenda.js"></script><!-- 08/12: o card "📅 Copiloto" do Início (as próximas reuniões, como o Copiloto da Orquestradora do PC), pelo hoje.painel.copiloto_agenda --><!-- /agenda -->
 <!-- caixa 12/12 --><link rel="stylesheet" href="caixa_texto.css"><script src="caixa_texto.js"></script><!-- o «+» único (Prévia, Lote, @ Mencionar, Anexar arquivo, Ações do texto) e as ações de texto no toque longo da caixa (Corrigir, Encurtar, Traduzir… pelo Konoha do PC: o cel_pedir "texto_acao"); contrato CONTRATO-caixa-texto.md --><!-- /caixa -->
+<!-- memoria --><link rel="stylesheet" href="memoria.css"><script src="memoria.js"></script><!-- 16/12: o painel «🧠 Memória» (a barra de uso, o «Pode fechar», a lista dos maiores e o ✕ com confirmação na linha), pelo hoje.painel.memoria e o cel_pedir "memoria_fechar" --><!-- /memoria -->
 <!-- foco_atualizar --><link rel="stylesheet" href="foco_atualizar.css"><script src="foco_atualizar.js"></script><!-- 10/12: o «↻ Atualizar» do Foco (o vigia do PC relê as pastas na hora), pelo hoje.painel.foco_atualizar e o cel_pedir "foco_atualizar" --><!-- /foco_atualizar -->
-<!-- chat_reserva --><link rel="stylesheet" href="chat_reserva.css"><script src="chat_reserva.js"></script><!-- 11/12: o «🛟 Chat reserva» (a conversa do IA Hub e a do Nemotron quando a central está fora): a faixa com o modelo, o seletor, o número do Hub e a causa do erro do porteiro, pelo hoje.painel.chat_reserva e os cel_pedir "chat_reserva_modelo" e "chat_reserva_abrir" --><!-- /chat_reserva -->
+<!-- chat_reserva --><link rel="stylesheet" href="chat_reserva.css"><script src="chat_reserva.js"></script><!-- 11/12: o «🛟 Chat reserva» (a conversa do IA Hub e a do Nemotron quando a central está fora): a faixa com o modelo, o seletor, o número do Hub e a causa do erro do porteiro, pelo hoje.painel.chat_reserva e os cel_pedir "chat_reserva_modelo" e "chat_reserva_abrir" --><!-- /chat_reserva --><!-- modelo_central --><script src="modelo_central.js"></script><!-- 16/12: a linha «modelo: Opus 5.5» embaixo da caixa da central (hoje.painel.modelo_central, ou o modelo da última fala do Claude) --><!-- /modelo_central -->
 <script src="pvlista.js"></script><!-- pro-105: as contas da lista compacta do Para você (iguais às do Monitor geral) -->
 <script src="cards.js"></script>
 <script src="paravoce.js"></script>
@@ -1887,7 +1950,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.39";   // esta página (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.41";   // esta página (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -1953,10 +2016,11 @@ const VERSAO_APP = "0.9.0.39";   // esta página (v50, a casca seaninho-v50, 12/
 // (s.direcionadas na central) e responde à "preferencia" e ao "vivo_responder". A página liga cada recurso pela presença
 // do campo: com o 0.9.0.32 ou de antes, o resumo e a nota "precisa do Seaninho do PC atualizado", sem estrago. O 0.9.0.33
 // é o da pro-108 e da pro-125 (sem junção): quem juntar por último acerta o número.
-const AGENTE_ATUAL = "0.9.0.39";   // caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
+const AGENTE_ATUAL = "0.9.0.41";   // 18/12 (v54, celular-ninjas-nome-1712): o nome e a foto das ninjas pedem o agente que repassa o "nomes" do Konoha e o assunto de cada sessão (o 0.9.0.40, de 14/12, subiu sem novidade na página). Antes: caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
 // 0.9.0.15 (12/11): o agente que entrega no terminal, no app do Claude e no segundo plano (o mesmo do Chat.AGENTE_QUALQUER)
 const AGENTE_QUALQUER = "0.9.0.15";
 const NOVIDADES_APP = [
+  ["0.9.0.41", "Toda ninja aparece com a foto e o nome do personagem, o mesmo que o Konoha deu a ela no PC: no chat do Hokage, o recado de cada ninja vem com o rosto, o nome grande (Kankuro) e, menor ao lado, o assunto (360 altos); e também na lista de ninjas, nas Tarefas, no @ e no painel Memória. A lista agora tem 64 personagens, 32 por vila, com os rostos novos. Precisa do agente 0.9.0.41 nos PCs."],
   ["0.9.0.39", "A caixa do chat ficou com um «+» só: nele estão a Prévia, o Lote, o @ Mencionar, o anexo (Foto ou print, Colar imagem, PDF) e as Ações do texto. Toque e segure na caixa, sem mexer o dedo, e solte: vêm as ações do texto, as mesmas do botão direito do Konoha no PC: Corrigir texto, Deixar mais curto, Deixar mais claro, Virar lista e Traduzir PT ↔ EN, com o antes e o depois para você aceitar ou descartar (e o Desfazer); e mais Responder citando, Inserir data e hora, Limpar, Recortar, Copiar, Colar e Selecionar tudo. Com um trecho selecionado, a ação vale só para ele. Texto ditado sem revisão ganha o ✓ Corrigir acima da caixa: um toque mostra o antes e o depois, e a caixa só muda se você aceitar (o × esconde). Texto longo ganha o ⤢ no canto da caixa: ela abre quase na tela inteira, com o teclado aberto, e o ⤡ volta. Nada é mandado sozinho. Precisa do agente 0.9.0.39 nos PCs."],
   ["0.9.0.34", "O app virou a Orquestradora: a aldeia no topo, o Hokage em repouso e o cartão Contas e IA no lugar da faixa. Embaixo, Início · Chat · Contas · Menu; no Início, a galeria das sessões com o print de cada uma; o chat do Hokage virou grupo, com o @ para chamar as sessões. O fundo se troca no ⚙ Ajustes: Automático pela hora, Vila de dia, Vila de noite ou Pergaminho. As Preferências do Hokage e os blocos vivos das decisões pedem o Seaninho do PC atualizado. O nome embaixo do ícone só muda adicionando o app de novo à Tela de Início. Precisa do agente 0.9.0.34 nos PCs."],
   ["0.9.0.32", "O Para você do Início fica igual ao do Monitor geral, enxuto: a faixa fina de contadores, os grupos recolhíveis (Ação sua, Decisão, Mensagens, Informação) com o Mostrar mais, a linha compacta com até 3 respostas e os botões ↩ ✓ ↗, e a folha que sobe de baixo com o texto inteiro, o anexo, o ⚡ Rodar no PC só para comando de terminal e a resposta livre. Deslize para a direita para a resposta principal e para a esquerda para o depois, com 5 s para desfazer; as respostas travadas abrem a folha com o ✓ Confirmar, e as do Slack abrem a folha com o rascunho (o Enviar no Slack pede a confirmação). Precisa do agente 0.9.0.32 nos PCs."],
@@ -2099,10 +2163,16 @@ const maquinas = () => Object.values(pcs).filter(p => Maquinas.ehMaquina(p)).sor
 const pcAtivo = () => pcsDeVerdade().filter(p => online(p) && !desligando(p)).sort((a, b) => b.visto_em.localeCompare(a.visto_em))[0];
 
 // ---- Desenho -----------------------------------------------------------------------------------
-const ESTADO = {perguntando: "Perguntando", trabalhando: "Trabalhando", ociosa: "Parada"};
+const ESTADO = {perguntando: "Perguntando", trabalhando: "Trabalhando", ociosa: "Parado"};
 // 04/12: a sessão em repouso mostra o Hokage da Orquestradora (orq.js) no lugar do "◌ Parada" em destaque; o texto fica pequeno e apagado
 const emRepouso = s => !!(window.Orq && Orq.emRepouso(s.estado) && !s.desligado);
-const chipRepouso = estado => `<span class="orq-chip">${Orq.ocio({classe: "ch", rotulo: ESTADO[estado] || estado})}<span class="orq-txt">${esc(ESTADO[estado] || estado)}</span></span>`;
+// personagens 08/12 (o cético): o rosto do repouso é o Naruto Hokage só na central (a do personagemDe); nas outras, o mascote
+// de antes da Orquestradora (o Naruto nunca é dado a outra sessão, PERSONAGENS.md §1). 09/12: a central de Suna (o notebook)
+// é o Kazekage: false (não é a central), true (o Naruto, Konoha) ou "kazekage" (o Orq.ocio põe o rosto dele)
+function repousoDaCentral(s) {
+  try { const q = s ? personagemDe(s) : null; return q && q.central ? (q.slug === "kazekage" ? "kazekage" : true) : false; } catch (e) { return false; }
+}
+const chipRepouso = (estado, s) => `<span class="orq-chip">${Orq.ocio({classe: "ch", rotulo: ESTADO[estado] || estado, central: repousoDaCentral(s)})}<span class="orq-txt">${esc(ESTADO[estado] || estado)}</span></span>`;
 const ICONE = {saude:"💧", reuniao:"📅", agenda:"📅", lembrete:"⏰", tarefas:"✅", claude_conta:"⏳", claude_sessoes:"✳️",
   copias:"🖼️", slack:"💬", whatsapp:"💬", email:"✉️", conexoes:"🔌", pesquisa:"🔎", dados:"📊", sistema:"🏠"};
 
@@ -2159,7 +2229,7 @@ async function aprovarAparelho(id, sim) {
 
 // Só troca o que mudou: a fileira das fixadas e a dos filtros não voltam ao começo, e o "Ver em tabela" fica aberto.
 function por(el, html) { if (el && el._html !== html) { el._html = html; el.innerHTML = html; } }
-const nomeCurtoPc = pc => String(pc || "").length > 11 && pc.includes("-") ? pc.split("-")[0] : String(pc || "");
+const nomeCurtoPc = pc => window.KonohaVilas ? KonohaVilas.curto(String(pc || "")) : String(pc || "").length > 11 && pc.includes("-") ? pc.split("-")[0] : String(pc || "");   // 09/12: Konoha / Suna (vilas.js)
 const ESTADO_ROT = Object.fromEntries(Lista.ESTADOS);
 const iniciais = t => (String(t || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("") || "?").toUpperCase();
 
@@ -2180,10 +2250,10 @@ function desenharSessoes() {
   if (!filtrando) lista = lista.filter(s => !Lista.fixada(fixadas, s));
   const varios = pcsDeVerdade().length > 1;
   let html;
-  if (!ss.length) html = `<div class="empty">Nenhuma sessão do Claude aberta nos PCs.</div>`;
-  else if (!lista.length && filtrando) html = `<div class="vazio-filtro">${busca.trim() ? `Nada encontrado para “${esc(busca.trim())}”` : "Nenhuma sessão com esse filtro"}${!Lista.semFiltro(fl) && busca.trim() ? " com esse filtro" : ""}.
+  if (!ss.length) html = `<div class="empty">Nenhum ninja do Claude aberto nos PCs.</div>`;
+  else if (!lista.length && filtrando) html = `<div class="vazio-filtro">${busca.trim() ? `Nada encontrado para “${esc(busca.trim())}”` : "Nenhum ninja com esse filtro"}${!Lista.semFiltro(fl) && busca.trim() ? " com esse filtro" : ""}.
       <button class="btn sec" data-limpar-tudo>Limpar ${busca.trim() && !Lista.semFiltro(fl) ? "busca e filtros" : busca.trim() ? "a busca" : "os filtros"}</button></div>`;
-  else if (!lista.length) html = `<p class="note">Todas as sessões abertas estão fixadas acima.</p>`;
+  else if (!lista.length) html = `<p class="note">Todos os ninjas abertos estão fixados acima.</p>`;
   else {
     // 0.9.0.15: as de segundo plano (claude --bg, "fundo": true) num grupo depois das com janela, com o mesmo cartão;
     // pro-79: as com janela por projeto, na ordem de prioridade do Monitor geral (quando há)
@@ -2222,7 +2292,7 @@ function gruposHtml(lista, prio, varios) {
 // 16/11: a seção com prioridade (as "Outras" não têm) leva a chave (o toque longo no cabeçalho pega a seção) e o "P<n>"
 // vira botão (abre a folha da prioridade: ▲ Subir, ▼ Descer e a lista P0…Pn); piscando, o PC ainda não fez o pedido
 const pjCab = g => `<h3 class="pj-cab${g.prioridade != null && ordemPedida.some(m => m.chave === g.chave) ? " pj-indo" : ""}"${g.prioridade == null ? "" : ` data-pj="${esc(g.chave)}"`}><i class="pj-bola" aria-hidden="true"></i>${g.prioridade == null ? ""
-  : `<button type="button" class="pj-p" data-pj-p="${esc(g.chave)}" title="Prioridade ${g.prioridade}: toque para mudar" aria-haspopup="dialog" aria-label="P${g.prioridade}: mudar a prioridade de ${esc(g.nome)}">P${g.prioridade}</button>`}<span class="pj-n">${esc(g.nome)}</span><span class="pj-c" title="${g.lista.length === 1 ? "1 sessão" : g.lista.length + " sessões"}">${g.lista.length}</span></h3>`;
+  : `<button type="button" class="pj-p" data-pj-p="${esc(g.chave)}" title="Prioridade ${g.prioridade}: toque para mudar" aria-haspopup="dialog" aria-label="P${g.prioridade}: mudar a prioridade de ${esc(g.nome)}">P${g.prioridade}</button>`}<span class="pj-n">${esc(g.nome)}</span><span class="pj-c" title="${g.lista.length === 1 ? "1 ninja" : g.lista.length + " ninjas"}">${g.lista.length}</span></h3>`;
 // ---- entrega 3 do Monitor no celular: as Sessões em mosaico (web/mosaico.js; CONTRATO-mosaico.md, seção 2) -----------
 // As orquestras de cada PC: a central do maestro e o quadro dela (o agente de antes não põe o "quadro" na sessão).
 const mzExtras = () => Object.values(pcs).map(p => { const o = (painelDe(p) || {}).orquestra;
@@ -2232,22 +2302,101 @@ const mzExtras = () => Object.values(pcs).map(p => { const o = (painelDe(p) || {
 // central/central_de que o agente publica ou o da orquestra do PC), nunca o título automático do Claude Code ("Continuar
 // aquí", visto no SEAZONE192 em 07/12). Como na galeria do Konoha (galeria.py:391-394: "maestro/hokage nunca ganha
 // projeto: nome 'Hokage'"; "Hokage · notebook" no outro PC): com dois PCs, a central que NÃO é a do Chat leva o PC.
-function nomeDeCentral(s) {
-  if (!s || !window.Mosaico || !Mosaico.centralDe) return "";
+function centralDaSessao(s) {   // personagens 08/12: o nomeDeCentral em duas partes ({nome, doChat} ou null)
+  if (!s || !window.Mosaico || !Mosaico.centralDe) return null;
   let cen = null;
   try { cen = Mosaico.centralDe(s, mzExtras()); } catch (e) { cen = null; }
-  if (!cen || !cen.nome) return "";
+  if (!cen || !cen.nome) return null;
   let doChat = true;
   if (pcsDeVerdade().length > 1 && window.NavOrq && NavOrq.centralParaChat) {
     const c = NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: Mosaico.centrais(todasSessoes(), mzExtras()),
       sessoes: todasSessoes(), ultimo: ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc]))});
     doChat = !!c && c.pc === s.pc && String(c.id) === String(s.id);
   }
-  // 14/12: a que não é a do Chat leva a vila ("Hokage do Suna", Pcs.nomeDaCentral); sem o pcs.js novo, o PC
-  if (doChat) return cen.nome;
-  return Pcs.nomeDaCentral ? Pcs.nomeDaCentral(cen.nome, s.pc, false) : cen.nome + " · " + nomeCurtoPc(s.pc);
+  // 14/12: qual central abre no Chat (o doChat, pela NavOrq.centralParaChat). O nome vai pelo PC, no nomeDeCentral
+  return {nome: cen.nome, doChat};
 }
-const nomeDaSessao = s => nomeDeCentral(s) || (s && (s.titulo || s.nome)) || "Sessão";
+// 17/12 (a junção dos personagens): pelo PC, como no PC (personagens.py: a central de Konoha é o Hokage, a de Suna o
+// Kazekage; o pedido do Arthur às 13h06 de 09/12: «Lá não chama Hokage, lá vai chamar Kazekage»), o Pcs.nomeDaCentral;
+// sem o pcs.js novo (a casca troca um arquivo por vez), o PC no fim da que não é a do Chat, como era
+function nomeDeCentral(s) {
+  const c = centralDaSessao(s);
+  if (!c) return "";
+  return Pcs.nomeDaCentral ? Pcs.nomeDaCentral(c.nome, s.pc, c.doChat) : c.nome + (c.doChat ? "" : " · " + nomeCurtoPc(s.pc));
+}
+// personagens 08/12 (docs/PERSONAGENS.md do konoha-local, §3, §4 e §7; web/personagens.js): o personagem de cada sessão,
+// SÓ PARA LER. A central: a marcada (Mosaico.centralDe) e a que tem nome de Hokage (hokage, maestro: o e_maestro do
+// konoha, a mesma regra do PC; «orquestra» não). Ela vai pelo PC (§3): no WIN (Konoha) o Naruto, «Naruto - Hokage»; no
+// notebook (Suna) o Kazekage, «Gaara - Kazekage (Suna)» (09/12, o pcRotulo "Suna"), como no PC (o cético de 08/12: antes
+// ia pelo Chat). As outras: o que o PC publica na sessão
+// (s.personagem e s.rotulo, o agente com o personagens_celular.py), senão o mapa que o konoha do outro PC publica
+// (hoje.painel.personagens: as sessões do notebook vistas pelo konoha do WIN), senão a reserva pelo sid, com a tarefa
+// (o título que a página mostra) e o projeto (o nome da cor dele, sem "Outras"). A pessoal, nenhum, pela regra inteira
+// do @ (Arroba.pessoal: C:\dev\pessoal, selah-app, whatsapp-mcp, LinkedIn, o Drive pessoal de cada PC, o AppsClaude do
+// WIN e a sessão sem pasta), não só a do C:\dev\pessoal. O que casa, roteia ou envia (o @, o achar do grupo, o
+// «Continuar» das Tarefas, as fixadas) continua com o nome e o id de verdade.
+let prioMemo = {t: 0, v: null}, persMapaMemo = {t: 0, v: null};
+const prioCurta = () => { const t = Date.now(); if (t - prioMemo.t > 1000) prioMemo = {t, v: prioridadesAgora()}; return prioMemo.v; };
+// (com o personagens.js de antes no cache do iPhone, a casca troca um arquivo por vez: sem o mapa e sem as regras novas,
+// sem quebrar)
+const persMapa = () => { const t = Date.now(); if (t - persMapaMemo.t > 1000) persMapaMemo = {t, v: Personagens.mapaDosPcs ? Personagens.mapaDosPcs(Object.values(pcs)) : null}; return persMapaMemo.v; };
+function projetoCurto(s) {
+  try {
+    const prio = prioCurta(), pj = prio ? Prioridades.projetoDe(s, prio) : null;
+    return pj && pj.prioridade != null && pj.chave !== "pessoal" ? String(pj.nome || "").trim() : "";
+  } catch (e) { return ""; }
+}
+const sessaoPessoal = s => !!s && (s.pessoal === true || Lista.grupoDe(s.cwd) === "Pessoais" || !!(window.Arroba && Arroba.pessoal && Arroba.pessoal(s)));
+// a central marcada (o central/central_de do agente ou a da orquestra do PC): a conta do centralDaSessao, sem a do Chat
+// (o rótulo vai pelo PC), que percorre todas as sessões a cada chamada
+function centralMarcada(s) {
+  if (!s || !window.Mosaico || !Mosaico.centralDe) return false;
+  try { const cen = Mosaico.centralDe(s, mzExtras()); return !!(cen && cen.nome); } catch (e) { return false; }
+}
+function personagemDe(s) {
+  if (!s || !window.Personagens) return null;
+  try {
+    if (s.pessoal === true || Lista.grupoDe(s.cwd) === "Pessoais") return null;
+    const central = () => Personagens.daSessao(s, {central: true, pcRotulo: Personagens.doNotebook && Personagens.doNotebook(s) ? "Suna" : ""});
+    if (centralMarcada(s)) return central();
+    if (sessaoPessoal(s)) return null;
+    if (Personagens.ehMaestro && Personagens.ehMaestro(s)) return central();
+    return Personagens.daSessao(s, {projeto: projetoCurto(s), mapa: persMapa()});
+  } catch (e) { return null; }
+}
+const rotuloDaSessao = s => { const q = personagemDe(s); return q ? q.rotulo : ""; };
+// 18/12 (o contrato dos nomes, §8 do PERSONAGENS.md; pedido do Arthur pelo celular às 06h46: «Ajusta para aqui aparecer os
+// ninjas certinho (Kankuro)», e «Não só esse mas todos! Foto e nome certinho. Aqui no celular.»): a ninja que só se conhece
+// pelo nome (o from-name do recado na central é o nome do Claude Code, que difere do Herdr) se acha pelo "nomes" que o
+// konoha de cada PC publica (hoje.painel.personagens.nomes, pelo agente 0.9.0.41); e o que se vê é o personagem grande e o
+// «assunto» menor («Kankuro» · «360 altos»). Sem o personagens.js novo no cache (a casca troca um arquivo por vez): null.
+let persNomesMemo = {t: 0, v: null};
+const persNomes = () => { const t = Date.now(); if (t - persNomesMemo.t > 1000) persNomesMemo = {t, v: Personagens.nomesDosPcs ? Personagens.nomesDosPcs(Object.values(pcs)) : null}; return persNomesMemo.v; };
+function personagemPorNome(nome, pc) {
+  if (!window.Personagens || !Personagens.daNome) return null;
+  try { return Personagens.daNome(persNomes(), nome, pc); } catch (e) { return null; }
+}
+// {nome, assunto} do que se vê da sessão: o personagem e o assunto; sem personagem (a pessoal, o personagens.js de antes),
+// o nome de sempre (o da central ou o título) e nenhum assunto
+function verDaSessao(s) {
+  const q = personagemDe(s);
+  if (q && q.nome) return {nome: q.nome, assunto: q.assunto || ""};
+  return {nome: nomeDeCentral(s) || (s && (s.titulo || s.nome)) || "Sessão", assunto: ""};
+}
+// o retrato miúdo (a galeria, o topo da conversa): o da central com a «skill de Hokage» só quando ela trabalha, pela mesma
+// fonte da tela (o cético de 08/12): na galeria, a situação da peça (sit: o PC desligado, o "espera você" e o limite já
+// contam); fora dela, o Lista.estadoDe (o PC desligado e a pergunta, a enquete, a permissão e o Para você não são
+// "trabalhando") e o limite. Parada: sem efeito (§6).
+function retratoDe(s, lado, sit) {
+  const q = personagemDe(s);
+  if (!q || !window.Personagens) return "";
+  let trabalhando = false;
+  if (q.central && sit !== undefined) trabalhando = sit === "trabalhando";
+  else if (q.central && !s.desligado && Lista.estadoDe(s, agoraBanco()) === "trabalhando")
+    trabalhando = !(window.Limite ? Limite.daSessao(s, agoraBanco(), limiteCtx()) : s.limite);
+  return Personagens.retratoHtml(q, {lado, trabalhando});
+}
+const nomeDaSessao = s => rotuloDaSessao(s) || nomeDeCentral(s) || (s && (s.titulo || s.nome)) || "Sessão";
 // A caixa do ladrilho segue a da conversa (desenharDetalhe): PC desligado, esperando resposta, sem caminho de entrega.
 function mzEnvio(s) {
   const p = pcs[s.pc];
@@ -2263,7 +2412,9 @@ const mzOp = (agora, varios, prio) => ({agora, varios, estadoDe: s => Lista.esta
   frentes: Workflows.vistaDasFrentes(Object.values(pcs), {agora: agoraRede()}).itens,
   rascunho: s => store.get("seaninho.rascunho." + s.id), pedido: id => pedidos.find(x => x.id === id) || null,
   compacto: k => frCompactos.has(k), foto: (x, chave) => srcDoDestaque(chave, x),   // pro-95: o destaque do ladrilho
-  grupos: prio ? l => Prioridades.agrupar(l, prio).map(g => ({cab: pjCab(g), estilo: Prioridades.vars(g.cor), rotulo: Prioridades.rotulo(g), lista: g.lista})) : null});
+  grupos: prio ? l => Prioridades.agrupar(l, prio).map(g => ({cab: pjCab(g), estilo: Prioridades.vars(g.cor), rotulo: Prioridades.rotulo(g), lista: g.lista})) : null,
+  // 18/12 (o contrato dos nomes): o ladrilho com o rosto, o personagem grande e o assunto menor (a central fica como era)
+  pers: s => { const q = personagemDe(s); return q && q.nome && !q.central ? {nome: q.nome, assunto: q.assunto || "", retrato: retratoDe(s, 22)} : null; }});
 // A caixa do ladrilho manda como está (sem o ✨ Melhorar) pelo caminho da caixa da conversa: o balão fica nela (🕓 ✓ ✓✓),
 // com a fila sem rede e o Tentar de novo; o ladrilho mostra o andamento.
 function mzEnviar(pc, id, texto) {
@@ -2276,13 +2427,18 @@ function mzEnviar(pc, id, texto) {
 const prioridadesAgora = () => Prioridades.aplicar(Prioridades.escolher(pcs), ordemPedida);
 // Os filtros que valem agora: o de projeto só com a ordem dos projetos (sem ela, fica guardado e não filtra)
 const filtrosEf = prio => prio || !filtros.projeto ? filtros : Object.fromEntries(Object.entries(filtros).filter(([k]) => k !== "projeto"));
+// 18/12 (o contrato dos nomes; «Não só esse mas todos! Foto e nome certinho»): com personagem, o rosto dele, o nome grande
+// e o assunto menor no título; o título da conversa vai para o começo da linha de baixo
 function cartaoSessao(s, varios, pj) {
   const fixa = Lista.fixada(fixadas, s);
+  const q = personagemDe(s), ret = q ? retratoDe(s, 26) : "";
+  const titulo = q && q.nome ? `${ret ? `<span class="sl-pn">${ret}</span>` : ""}<b class="sl-nome">${esc(q.nome)}</b>${q.assunto ? `<span class="sl-ass">${esc(q.assunto)}</span>` : ""}`
+    : esc(s.titulo);
   return `<div class="sl" data-pc="${esc(s.pc)}" data-id="${esc(s.id)}"><div class="sl-acao">${fixa ? "Desafixar" : "📌 Fixar"}</div>
     <button class="card sessao ${s.desligado ? "off" : s.estado === "perguntando" || s.paraVoce ? "ask" : ""}${pj ? " pj" : ""}" data-pc="${esc(s.pc)}" data-id="${esc(s.id)}">
-      <div class="row"><div class="title">${fixa ? `<span class="pino" aria-label="Fixada">📌</span> ` : ""}${mudo(s)}${esc(s.titulo)}</div>${s.desligado
-        ? `<span class="chip desligado">PC desligado</span>` : `<span class="chip ${esc(s.estado)}${emRepouso(s) ? " orq" : ""}">${emRepouso(s) ? chipRepouso(s.estado) : ESTADO[s.estado] || esc(s.estado)}</span>`}</div>
-      <div class="meta">${esc(s.pasta)}${varios ? " · " + esc(s.pc) : ""} · ${s.desligado ? `${esc(nomeCurtoPc(s.pc))} desligado desde ${esc(quandoFoi(s.desligado))}` : ha(s.desde * 1000)}</div>
+      <div class="row"><div class="title${q && q.nome ? " sl-tit" : ""}">${fixa ? `<span class="pino" aria-label="Fixada">📌</span> ` : ""}${mudo(s)}${titulo}</div>${s.desligado
+        ? `<span class="chip desligado">PC desligado</span>` : `<span class="chip ${esc(s.estado)}${emRepouso(s) ? " orq" : ""}">${emRepouso(s) ? chipRepouso(s.estado, s) : ESTADO[s.estado] || esc(s.estado)}</span>`}</div>
+      <div class="meta">${q && q.nome && s.titulo ? `${esc(s.titulo)} · ` : ""}${esc(s.pasta)}${varios ? " · " + esc(s.pc) : ""} · ${s.desligado ? `${esc(nomeCurtoPc(s.pc))} desligado desde ${esc(quandoFoi(s.desligado))}` : ha(s.desde * 1000)}</div>
       ${s.permissao && !s.enquete ? `<div class="q">${esc(previa(s))}</div>`
         : s.estado === "perguntando" && (s.enquete || s.detalhe) ? `<div class="q">${s.enquete ? "📊 " : ""}${esc(s.enquete ? s.enquete.perguntas[0].pergunta : s.detalhe)}</div>`
         : s.paraVoce ? `<div class="q">🎼 Para você: ${esc(s.paraVoce)}</div>`
@@ -2351,7 +2507,7 @@ function desenharFixadas(ss, filtrando, agora) {
     + itens.map(({f, s}, i) => {
       const est = s ? Lista.estadoDe(s, agora) : "";
       return `<button class="fx ${s ? "" : "fechada"}" data-fx="${i}" data-pc="${esc(f.pc)}" data-id="${esc(f.id)}"
-          aria-label="${esc((s ? s.titulo : f.titulo) + (s ? ", " + ESTADO_ROT[est] : ", fechada no PC"))}">
+          aria-label="${esc((s ? s.titulo : f.titulo) + (s ? ", " + ESTADO_ROT[est] : ", fechado no PC"))}">
         <span class="fx-av">${esc(iniciais(s ? s.titulo : f.titulo))}<span class="pino">📌</span>${s ? `<i class="fx-ponto ${est}"></i>` : ""}</span>
         <span class="fx-nome">${s && silencioDe(s.pc, s.id) ? "🔕 " : ""}${esc(s ? s.titulo : f.titulo)}</span></button>`;
     }).join("") + `</div>`);
@@ -2421,15 +2577,15 @@ function ateAs8() {
   return {d, rotulo: cedo ? "Até as 8h" : "Até amanhã às 8h"};
 }
 function escolherSilencio(pc, id) {
-  abrirFolha("Silenciar os avisos desta sessão", [["8h", "Por 8 horas", ""], ["amanha", ateAs8().rotulo, ""], ["sempre", "Sempre", ""]], "",
+  abrirFolha("Silenciar os avisos deste ninja", [["8h", "Por 8 horas", ""], ["amanha", ateAs8().rotulo, ""], ["sempre", "Sempre", ""]], "",
              v => silenciar(pc, id, v));
 }
 function silenciar(pc, id, v) {
   const amanha = ateAs8().d;
   const ate = v === -1 ? -1 : v === "sempre" ? 0 : v === "amanha" ? Math.floor(amanha / 1000) : Math.floor(Date.now() / 1000) + 8 * 3600;
   pedirNoPc(pc, {acao: "silenciar", sessao: id, ate}, ate === -1
-    ? {indo: "Ligando os avisos de novo…", ok: "Os avisos desta sessão voltaram.", erro: "Não tirou o silêncio"}
-    : {indo: "Silenciando…", ok: ate === 0 ? "🔕 Silenciada para sempre." : `🔕 Silenciada até ${quandoFoi(new Date(ate * 1000).toISOString())}.`, erro: "Não silenciou"});
+    ? {indo: "Ligando os avisos de novo…", ok: "Os avisos deste ninja voltaram.", erro: "Não tirou o silêncio"}
+    : {indo: "Silenciando…", ok: ate === 0 ? "🔕 Silenciado para sempre." : `🔕 Silenciado até ${quandoFoi(new Date(ate * 1000).toISOString())}.`, erro: "Não silenciou"});
 }
 const horarioDoCelular = () => ({...HORARIO_PADRAO, ...lerJson("seaninho.silencio", {})});
 function desenharHorario() {
@@ -2525,7 +2681,7 @@ function botaoRamCheia(p) {
 }
 async function fecharParadas(pc) {
   const p = pcs[pc], lista = paradasParaFechar(pc);
-  if (!p || !lista.length) return avisar("appAviso", "Nenhuma sessão parada para fechar agora.", {});
+  if (!p || !lista.length) return avisar("appAviso", "Nenhum ninja parado para fechar agora.", {});
   if (!confirm(`Fechar ${lista.length === 1 ? "a aba parada" : `as ${lista.length} abas paradas`} no ${nomeCurtoPc(pc)} (RAM em ${ramDe(p)}%)?\n\n`
       + lista.map(s => { const m = maestroSobre(pc, s.id); return `• ${s.titulo} (parada ${ha(s.desde * 1000)})${
         m && m.tipo === "mantive" ? ` — o ${esc(nomeMaestro(true))} manteve${m.texto ? ": " + m.texto : ""}` : ""}`; }).join("\n")
@@ -2946,7 +3102,7 @@ let fotoEsperando = [];
 const fotoMedia = id => (aberta ? new Promise(r => fotoEsperando.push(r)) : Promise.resolve()).then(() => celFoto(id, "media")).then(urlFoto);
 // 07/12: a linha "⏻ N sessões de PC desligado" (era do blocoSessoes; o pé da galeria também usa)
 function linhaDesligadas(c, lista) {
-  return c.desligado ? `<button class="ses-off" data-ir="Claude" data-filtro="desligado">⏻ ${plural(c.desligado, "sessão", "sessões")} de PC desligado (${
+  return c.desligado ? `<button class="ses-off" data-ir="Claude" data-filtro="desligado">⏻ ${plural(c.desligado, "ninja", "ninjas")} de PC desligado (${
     esc(lista.filter(desligadoHa).map(p => nomeCurtoPc(p.pc) + " visto " + ha(new Date(p.visto_em).getTime())).join(", "))}) ›</button>` : "";
 }
 // 07/12: o ctx da galeria (galeria_sessoes.js): os dados que só a página tem
@@ -2956,7 +3112,10 @@ function galeriaCtx(agora, lista, c) {
     central: s => !!ehCentral(s), pessoal: s => Lista.grupoDe(s.cwd) === "Pessoais",
     sinal: s => window.Andamento ? Andamento.sinalDe(pcs[s.pc], s.id) : null, mini: s => window.Andamento ? Andamento.mini(s, pcs[s.pc], agora) : null,
     limite: s => window.Limite ? Limite.daSessao(s, agora, limiteCtx()) : (s.limite ? {} : null), projeto: s => prio ? Prioridades.projetoDe(s, prio) : null,
-    ocio: e => window.Orq ? Orq.ocio({tam: "p", rotulo: e}) : "", max: 10, nomeDe: nomeDaSessao,   // 07/12 (F1): a central diz "Hokage"
+    // personagens 08/12 (o cético): o Naruto do repouso só na peça da central; no chip "N em repouso" e nas outras, o de antes
+    ocio: (e, s) => window.Orq ? Orq.ocio({tam: "p", rotulo: e, central: repousoDaCentral(s)}) : "", max: 10,
+    nomeDe: s => verDaSessao(s).nome, assuntoDe: s => verDaSessao(s).assunto,   // 07/12 (F1): a central diz o nome dela; 18/12: grande o personagem, menor o assunto
+    retrato: (s, sit) => retratoDe(s, 18, sit),   // personagens 08/12: o retrato do personagem antes do nome (a aura só na central que trabalha, pela situação da peça)
     rodape: lista.map(p => botaoRamCheia(p) + notasDoMaestro(p)).join("") + linhaDesligadas(c, lista)};
 }
 // 07/12: a sessão do Hokage agora (a central do Chat, nav_orq.js; sem ele, a da orquestra do painel), para o bloco de limite
@@ -2983,6 +3142,7 @@ function trfCtx() {   // tarefas
   const ss = todasSessoes();   // tarefas
   let ents = null;   // tarefas
   return {agora: agoraBanco(), nomePc: nomeCurtoPc, online: pc => !!(pcs[pc] && online(pcs[pc])), sessao: it => Tarefas.acharSessao(ss, it._pc, it.sid),   // tarefas
+    personagemDe,   // personagens 08/12: o personagem do item (só para ler)
     temEntrega: id => { if (!ents) ents = new Set(temV24() ? entItens().map(x => x.id) : []); return ents.has(id); }};   // tarefas
 }   // tarefas
 function desenharInicio() {
@@ -3026,7 +3186,7 @@ function desenharInicio() {
   const trfC = window.Tarefas ? trfCtx() : null, trf = trfC ? Tarefas.juntar(lista, trfC) : null;   // tarefas
   if (trfC) Tarefas.pintar($("p-tarefas"), trf, trfC);   // tarefas
   por($("p-andamento"), window.Tarefas && $("p-tarefas") && !Tarefas.escondido($("p-tarefas")) && Tarefas.ativo(trf) ? "" : window.Andamento ? Andamento.bloco({frentes: Workflows.vistaDasFrentes(lista, {agora}).itens, sessoes: ss, pcs: lista},   // tarefas
-    {agora, nomePc: nomeCurtoPc, Workflows, ocio: () => window.Orq ? Orq.ocio({tam: "p"}) : "", nomeDe: nomeDaSessao,
+    {agora, nomePc: nomeCurtoPc, Workflows, ocio: () => window.Orq ? Orq.ocio({tam: "p", central: true}) : "", nomeDe: nomeDaSessao,   // personagens 08/12: "Nada rodando agora" com o Hokage (a central) em repouso
       limite: s => window.Limite ? Limite.daSessao(s, agora, limiteCtx()) : (s.limite ? {} : null)}) : "");   // 07/12: o Andamento (o que roda agora); no limite, "no limite · volta HHhMM"
   const escrevendo = document.activeElement && document.activeElement.matches && document.activeElement.matches("#p-paravoce textarea");
   if (pvDeslizando) pvRedesenhar = true;
@@ -3037,7 +3197,9 @@ function desenharInicio() {
   por($("p-pedidos"), blocoMeusPedidos());
   por($("p-dcfim"), blocoDecisoesFim());
   por($("p-contasia"), window.ContasPc ? ContasPc.resumo(lista, contasIaCtx(lista, agora)) : blocoContasIa(lista, agora));   // 07/12: as Contas em resumo (contas_pc.js); sem o módulo, o cartão de hoje
+  ciFundos($("p-contasia"));   // 09/12: sem o contas_pc.js, o cartão de hoje (.ci) com a vila de cada PC ao fundo
   if (window.CopilotoAgenda) CopilotoAgenda.pintar($("p-copiloto"), CopilotoAgenda.juntar(lista, {agora: agoraBanco(), nomePc: nomeCurtoPc, online: pc => !!(pcs[pc] && online(pcs[pc]))}));   // agenda 08/12: o card Copiloto (as próximas reuniões, copiloto_agenda.js)
+  if (window.Memoria) Memoria.pintar(lista);   // memoria 16/12: o painel «Memória» (memoria.js), do hoje.painel.memoria do PC; sem ele, nada
   if (window.FocoAtualizar) FocoAtualizar.pintar(lista);   // foco_atualizar 10/12: o «↻ Atualizar» logo abaixo do título do Foco (foco_atualizar.js); sem o hoje.painel.foco_atualizar, nada
   por($("p-metricas"), blocoMetricas(lista, paineis));
   por($("p-computadores"), blocoComputadores(lista, agora));
@@ -3071,8 +3233,8 @@ function blocoEsperando(ss, agora) {
 }
 function blocoSessoes(c, lista) {
   const porPc = lista.length > 1 ? lista.map(p => `${esc(nomeCurtoPc(p.pc))} ${c.porPc[p.pc] || 0}`).join(" · ") : "";
-  return `<section class="bloco"><button class="bloco-cab" data-ir="Claude"><h3>💬 Sessões <span class="ir">Abrir ›</span></h3></button>
-    <div class="ses-topo"><span class="grande">${c.total}</span><span class="meta">${c.total === 1 ? "aberta" : "abertas"}${porPc ? " · " + porPc : ""}</span></div>
+  return `<section class="bloco"><button class="bloco-cab" data-ir="Claude"><h3>💬 Ninjas <span class="ir">Abrir ›</span></h3></button>
+    <div class="ses-topo"><span class="grande">${c.total}</span><span class="meta">${c.total === 1 ? "aberto" : "abertos"}${porPc ? " · " + porPc : ""}</span></div>
     <div class="contadores">${Lista.ESTADOS.filter(([k]) => k !== "desligado").map(([k, rot]) => `<button class="contador ${k}" data-ir="Claude" data-filtro="${k}" aria-label="${rot}: ${c[k]}"><b>${c[k]}</b><span>${rot}</span></button>`).join("")}</div>
     ${lista.map(p => botaoRamCheia(p) + notasDoMaestro(p)).join("")}
     ${linhaDesligadas(c, lista)}</section>`;
@@ -3109,20 +3271,149 @@ function hokageDe(lista) {
 }
 // A orquestra de um PC só (a folha de energia dele, as paradas para fechar dele, a central de um PC na lista)
 const orquestraDoPc = pc => orquestraDe(Object.values(pcs).filter(p => p.pc === pc));
+// ---- 18/12 (CONTRATO-raio-no-chat, seção A): o Para você juntado -------------------------------------------------------
+// O cético do passo 1 (a v53): com o orquestraDe na central principal, o Para você do OUTRO PC sumia inteiro (o item do
+// Slack que a Carol mandou ao Suna, o #pv=1 do aviso do iPhone, o Esperando você), e com o WIN 3 min sem publicar o
+// quadro inteiro trocava de PC. Agora o Início lista os itens de TODAS as centrais publicadas (hoje a do WIN e a do Suna),
+// cada um com a central dona em it.central ({pc, sessao, nomeMaestro, principal} do quadro de onde veio): a principal (a
+// do Chat) primeiro; as outras com a vila («do Hokage do Suna»). Nada some, com ou sem a sessão de cada central. Toda ação
+// de um item sai da central DELE (a resposta e o Desfazer, o ✓ Resolvido e as notas, o Enviar no Slack, o ⚡ e o ✓ Rodei);
+// o resto do app (as Revisões, as frentes, Computadores, a energia) continua com a principal (o orquestraDe).
+// As centrais, a principal primeiro e as outras na ordem da lista.
+// 18/12 (o cético 2, lente regressão: com o WIN 3 min sem sinal, a ordem das linhas, a vila de cada uma e a faixa do topo
+// trocavam sozinhas, e de volta quando ele voltava): a principal do Para você é ESTÁVEL, a do Pcs.principal sem olhar o
+// online() (a do WIN com sessão; sem ela, a primeira com sessão; sem nenhuma, a primeira que publica). O Chat, as
+// Revisões e o resto do app continuam com a do orquestraDe (que olha o PC ligado); o Para você não troca com o batimento.
+// 18/12 (passo B, os nomes «Hokage»): com o WIN mais de 150 s sem sinal apareciam DOIS «Hokage» na tela: o do Chat (o
+// hokageDe, que olha o PC ligado: a central do Suna) e o das linhas do WIN no Para você (a principal estável, sem a vila).
+// A REGRA, desde então: a ORDEM é a da principal estável (c.principal, sem o online(): a do WIN primeiro, mesmo sem sinal);
+// o NOME segue o do Chat (c.doChat, a central do hokageDe): ela leva «Hokage», sem a vila, e as outras a vila («do Hokage
+// do Suna», «do Hokage do Konoha»). Um «Hokage» só na tela, sempre o mesmo do Chat, e a ordem não troca com o batimento.
+// Sem o hokageDe dentro da lista (o pcs.js de antes no cache), o nome fica com a principal, como era.
+function pvCentrais(lista = Object.values(pcs)) {
+  const todos = Array.isArray(lista) ? lista : [];
+  const com = todos.filter(p => p && p.pc && (painelDe(p) || {}).orquestra);
+  if (!com.length) return [];
+  const pe = Pcs.principal ? Pcs.principal(com) : null, pr = pe ? pe.pc : (orquestraDe(com) || {}).pc;
+  const h = hokageDe(todos), ch = h && com.some(p => p.pc === h.pc) ? h.pc : pr;
+  const cs = com.map(p => ({...orquestraDe([p]), principal: p.pc === pr, doChat: p.pc === ch}));
+  return [...cs.filter(c => c.principal), ...cs.filter(c => !c.principal)];
+}
+// 18/12 (o cético 2, lente regressão): o topo do Para você (a faixa «N você», os chips, o resumo) e o rodapé (as antigas,
+// as delegações de hoje) de TODAS as centrais, não só os da principal: o contador soma os quadros (o «N você» bate com a lista
+// juntada) e os chips vêm da principal primeiro, sem repetir. Com uma central só, é o quadro dela como era.
+function pvJunto(cs) {
+  const o = cs[0] || {}, num = v => Math.max(0, Math.floor(Number(v) || 0));
+  const comQuadro = cs.filter(c => Array.isArray(c.chips) && c.contador && typeof c.contador === "object");
+  const contador = {};
+  for (const c of comQuadro) for (const k of Object.keys(c.contador)) contador[k] = (contador[k] || 0) + num(c.contador[k]);
+  const vistos = new Set(), chips = [];
+  for (const c of comQuadro) for (const x of c.chips) {
+    const id = `${x && x.icone}|${x && x.texto}`;
+    if (x && !vistos.has(id)) { vistos.add(id); chips.push(x); }
+  }
+  const soma = k => cs.reduce((t, c) => t + num(c[k]), 0);
+  return {visual: comQuadro.length > 0, contador, chips, resumo: (cs.find(c => c.resumo) || {}).resumo || "",
+          em_andamento: soma("em_andamento"), esperando: soma("esperando"), delegacoes_hoje: soma("delegacoes_hoje"), atualizado: o.atualizado};
+}
+// 18/12: a ordem dos grupos da lista juntada: a central (a principal do Para você primeiro, a mesma da vila e da faixa),
+// depois a prioridade alta e a ordem do quadro dela. O PvLista.agrupar põe a prioridade alta de QUALQUER central antes, e a
+// fila antiga do Suna passava dos itens novos do WIN.
+function pvOrdemEstavel(grupos, cs) {
+  const ordem = Object.fromEntries(cs.map((c, k) => [c.pc, k])), alta = it => (PvLista.alta(it, pvCardDe(it)) ? 0 : 1);
+  return grupos.map(g => ({...g, itens: g.itens.map((it, n) => ({it, n}))
+    .sort((x, y) => (ordem[x.it.central.pc] - ordem[y.it.central.pc]) || (alta(x.it) - alta(y.it)) || (x.it.i - y.it.i) || (x.n - y.n))
+    .map(x => x.it)}));
+}
+// O nome de uma central nos textos do Para você: o do maestro ("Hokage") para a central do Chat (o doChat do pvCentrais,
+// a do hokageDe); as outras com a vila ("Hokage do Suna"). meio: no meio da frase ("ao maestro" sem nome próprio).
+// 18/12 (passo B): antes era a principal estável, e com o WIN sem sinal o Chat e o Para você tinham cada um o seu «Hokage».
+function nomeCentralPv(c, meio = false) {
+  const n = (c && c.nomeMaestro) || "Maestro", base = meio && n === "Maestro" ? "maestro" : n;
+  if (!c || !Pcs.nomeDaCentral) return base;
+  const ch = pvCentrais().find(x => x.doChat);
+  return ch && ch.pc !== c.pc ? Pcs.nomeDaCentral(base, c.pc, false) : base;
+}
+// O nome da central de um PC (a nota já mandada guarda só o PC do maestro dela)
+const nomeDoPcCentral = (pc, meio = false) => { const c = pc && orquestraDoPc(pc); return c ? nomeCentralPv(c, meio) : nomeMaestro(meio); };
+// ---- 18/12 (passo C): a central de quadro parado ---------------------------------------------------------------------
+// Com os dados de 18/12, entravam no Para você os 30 itens do quadro do Suna (no publicado das 06h40, o "atualizado" dele
+// era de 17/12 15h30; às 14h, de 07h16, e os mesmos 30), com o «41 você» da faixa e o Esperando você cheios de coisa
+// velha. A REGRA: a central que NÃO é a principal estável (c.principal) e cujo
+// quadro tem o "atualizado" de mais de 6 h vai para um grupo recolhido no fim do Para você («do Hokage do Suna · parado
+// desde 17/12 15h30 (30)»), com o estado (aberto ou recolhido) guardado no aparelho como o dos outros grupos. Nada some:
+// aberto, os itens têm as ações de sempre (as da central do item). Eles não entram no «N você» da faixa (o pvJunto só com
+// as centrais vivas) nem no Esperando você; a faixa ganha a linha discreta «+30 parados do Hokage do Suna». O ./#pv=1
+// do aviso do iPhone abre o grupo quando o Slack do aviso está lá. A principal nunca vai para esse grupo; sem o
+// "atualizado", a central fica à vista (não se sabe a hora).
+// 18/12 (cético 3, achado 2): a central do Chat (c.doChat, a do hokageDe) também nunca vai para esse grupo. Com o WIN sem
+// sinal, o Chat passa ao Suna; com o quadro dele de mais de 6 h, os itens do Hokage com quem o Chat fala ficavam recolhidos
+// em «do Hokage · parado desde…», e à vista só o WIN desligado. Quando o WIN volta, o Suna volta ao grupo parado.
+const PV_PARADO_MS = 6 * 3600e3;
+// o "atualizado" do quadro em ms: o número do agente (segundos; ms se já vier assim) ou uma data ISO; 0 sem ele
+const pvMsDe = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e12 ? n * 1000 : n) : (v ? Date.parse(v) || 0 : 0); };
+function pvParada(c, agora = Date.now()) {
+  if (!c || c.principal || c.doChat) return false;
+  const t = pvMsDe(c.atualizado);
+  return t > 0 && agora - t > PV_PARADO_MS;
+}
+// o item de uma central parada (o it.central de pvTodos)
+const pvItemParado = (it, agora) => !!(it && pvParada(it.central, agora));
+// o grupo da central parada (o data-pv-grupo, o data-pv-recolher e a chave do estado guardado)
+const pvTipoParado = c => "parado-" + c.pc;
+const pvDesde = c => {
+  const d = new Date(pvMsDe(c.atualizado)), z = x => String(x).padStart(2, "0");
+  return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}h${z(d.getMinutes())}`;
+};
+// Todos os itens, com {i (no quadro da central), chave, base, central}. A chave do item é a de sempre (chavePv: "id:<id>",
+// a do Slack ou o fnv do texto); só quando a MESMA chave existe em mais de uma central (os ids fixos dos crons, como o
+// pv-resumo-manha e o pv-faixa-diaria) ela leva o PC na frente: "<pc>|id:<id>", em todas as que colidem. Assim o que o
+// aparelho guardou pela chave (o ✓ Resolvido, a resposta, o ⚡, o rascunho) continua valendo no caso de sempre. O
+// rodar_comando e a nota do "✓ Rodei" levam a base (a chave que o agente entende, rodar_pc.chave_do_item), sem o PC.
+// 18/12 (o cético 2, lente regressão): o que o APARELHO guarda de cada item (o ✓ Resolvido, a resposta, o Enviar no
+// Slack, o rascunho, o adiado, o ⚡ que rodou e o ✓ Rodei) vai pela chave do estado, it.ke = "<pc da central>|<base>",
+// SEMPRE com o PC (antes, pela chave da tela, que só ganhava o PC na colisão: o ✓ Resolvido do pv-resumo-manha do Suna
+// escondia o pv-resumo-manha que o WIN publicava depois, e o ⚡ que rodou num aparecia no outro). A chave da tela (it.chave,
+// a dos data-* e dos testes) continua a de sempre; a base vai ao agente (rodar_comando, o card "pv:…").
+// O Slack (pedido do mesmo cético): a mesma mensagem nos dois quadros (o mesmo canal, a mesma thread e o mesmo texto) é
+// uma linha só, a da central que vem primeiro; as outras ficam em it.irmaos (as chaves do estado delas), e o Enviar no
+// Slack e o «Já respondi» marcam todas: a mesma resposta não sai duas vezes em nome do Arthur.
+const pvSlackId = x => x && x.slack && x.slack.canal
+  ? fnv("slack:" + x.slack.canal + ":" + (x.slack.thread_ts || "") + ":" + (x.slack.texto || x.link || x.texto || "")) : "";
+function pvTodos(cs = pvCentrais()) {
+  if (cs.length && !pvChavesMigradas) pvMigrarChaves();
+  const onde = {};
+  for (const c of cs) for (const b of new Set((c.para_voce || []).map(chavePv))) onde[b] = (onde[b] || 0) + 1;
+  const out = [], slack = {};
+  for (const c of cs) (c.para_voce || []).forEach((x, i) => {
+    const base = chavePv(x), chave = onde[base] > 1 ? `${c.pc}|${base}` : base, ke = `${c.pc}|${base}`;
+    migrarPv(x, ke, c.pc);
+    const sid = pvSlackId(x), rep = sid && slack[sid];
+    if (rep && rep.central.pc !== c.pc) { rep.irmaos.push({ke, pc: c.pc, texto: x.texto}); return; }
+    const it = {...x, i, chave, base, ke, central: c, irmaos: []};
+    if (sid && !rep) slack[sid] = it;
+    out.push(it);
+  });
+  return out;
+}
 // meio: no meio da frase ("ao Hokage"; sem nome próprio, "ao maestro"). 14/12: o nome da central do orquestraDe (o Para
-// você, as frentes, o "Mandar pelo …"); quando ela não é a do Hokage do app, com a vila: "Hokage do Suna"
+// você, as frentes, o "Mandar pelo …"). 17/12 (a junção dos personagens): pelo PC (Pcs.nomeDaCentral): a de Suna é o
+// Kazekage, seja ou não a do Chat, como no PC
 const nomeMaestro = (meio = false) => {
   const lista = Object.values(pcs), o = orquestraDe(lista), n = (o && o.nomeMaestro) || "Maestro";
   const base = meio && n === "Maestro" ? "maestro" : n, h = o && Pcs.nomeDaCentral ? hokageDe(lista) : null;
-  return h && h.pc !== o.pc ? Pcs.nomeDaCentral(base, o.pc, false) : base;
+  return o && o.pc && Pcs.nomeDaCentral ? Pcs.nomeDaCentral(base, o.pc, !h || h.pc === o.pc) : base;
 };
-// 14/12: o nome do Hokage do app (o do Chat): o da central principal, sem a vila
+// 14/12: o nome do Hokage do app (o do Chat): o da central principal. 17/12: pelo PC dela (o Kazekage quando o Chat abre a
+// de Suna, com o WIN desligado)
 const nomeHokage = (meio = false) => {
   const o = hokageDe(Object.values(pcs)), n = (o && o.nomeMaestro) || "Maestro";
-  return meio && n === "Maestro" ? "maestro" : n;
+  const base = meio && n === "Maestro" ? "maestro" : n;
+  return o && o.pc && Pcs.nomeDaCentral ? Pcs.nomeDaCentral(base, o.pc, true) : base;
 };
 // 14/12: as centrais da seção Hokage do Menu (NavOrq.secoes, secaoHokage): só as com a sessão na lista, com o nome da tela
-// ("Hokage", "Hokage do Suna") e a nota (a vila, "o do Chat" na principal, o estado). Com uma só, o Menu não mostra.
+// (17/12: o rótulo do personagem, «Naruto - Hokage» e «Gaara - Kazekage (Suna)», como na galeria; sem ele, o do PC: "Hokage",
+// "Kazekage") e a nota (a vila, "o do Chat" na principal, o estado). Com uma só, o Menu não mostra.
 function centraisDoMenu() {
   if (!Pcs.centrais || !window.NavOrq || !NavOrq.acharSessao) return [];
   const ss = todasSessoes();
@@ -3131,7 +3422,7 @@ function centraisDoMenu() {
     if (!s) return null;
     const p = pcs[c.pc], est = !p || !online(p) ? "PC desligado" : s.estado === "perguntando" ? "espera você"
       : s.estado === "trabalhando" ? "trabalhando" : "";
-    return {pc: c.pc, id: String(s.id), nome: c.nome, principal: c.principal,
+    return {pc: c.pc, id: String(s.id), nome: rotuloDaSessao(s) || c.nome, principal: c.principal,
             nota: [Pcs.vilaDe(c.pc) || nomeCurtoPc(c.pc), c.principal ? "o do Chat" : "", est].filter(Boolean).join(" · ")};
   }).filter(Boolean);
 }
@@ -3139,15 +3430,12 @@ const linkSeguro = u => /^https:\/\//.test(String(u || "")) ? String(u) : "";
 // pro-105: o Para você premium (paravoce.js + pvlista.js); a casca velha, sem eles, desenha como era
 function blocoParaVoce(lista) { return pvPremium() ? blocoParaVocePremium(lista) : blocoParaVoceAntigo(lista); }
 function blocoParaVoceAntigo(lista) {
-  const o = orquestraDe(lista);
-  if (!o) return "";
-  const itens = itensParaVoce(o), mostrar = paraVoceTodos ? itens : itens.slice(0, 3);
-  const maestro = !!(o.sessao && pcs[o.pc] && online(pcs[o.pc]));
-  const notas = !!(pcs[o.pc] && Lista.compararVersao(pcs[o.pc].versao, AGENTE_NOTA) >= 0);   // o ✓ Resolvido avisa o maestro
-  const slack = !notas ? `Enviar no Slack (precisa do agente ${AGENTE_NOTA} no ${nomeCurtoPc(o.pc)})`
-    : !online(pcs[o.pc]) ? `${nomeCurtoPc(o.pc)} desligado` : "";   // "" = pode enviar
+  // 18/12: os itens de todas as centrais; o quadro visual, o resumo e as contas de baixo também (pvJunto)
+  const cs = pvCentrais(lista), o = pvJunto(cs);
+  if (!cs.length) return "";
+  const itens = itensParaVoce(null, cs), mostrar = paraVoceTodos ? itens : itens.slice(0, 3);
   // 11/11, o quadro visual: com os chips e o contador do quadro novo, eles no lugar do parágrafo do resumo
-  const visual = Array.isArray(o.chips) && o.contador && typeof o.contador === "object";
+  const visual = o.visual;
   const n = k => Math.max(0, Math.floor(Number(visual && o.contador[k]) || 0));   // só número (o contador vem da rede)
   const topo = visual ? `${o.chips.length ? `<div class="pv-chips">${o.chips.map(c => `<span class="pv-chip">${esc(c.icone)} ${esc(c.texto)}</span>`).join("")}</div>` : ""}
     <div class="pv-cont" aria-label="Esperam você, rodando, prontos, esperando"><span>🟡 ${n("voce")}</span><span>🔵 ${n("rodando")}</span><span>🟢 ${n("pronto")}</span><span>⚪ ${n("esperando")}</span></div>`
@@ -3157,7 +3445,7 @@ function blocoParaVoceAntigo(lista) {
     : `Em andamento ${o.em_andamento || 0} · Esperando ${o.esperando || 0} · `;
   return `<section class="bloco"><h3>🎼 Para você <span class="n3">${itens.length ? itens.length + (itens.length === 1 ? " item" : " itens") : ""}</span></h3>
     ${topo}
-    ${mostrar.map(it => itemParaVoce(it, maestro, notas, slack)).join("") || `<p class="note">Nada esperando decisão sua agora.</p>`}
+    ${mostrar.map(it => { const c = pvCtx(it.central); return itemParaVoce(it, c.maestro, c.notas, c.slack); }).join("") || `<p class="note">Nada esperando decisão sua agora.</p>`}
     ${itens.length > mostrar.length ? `<button class="pv-mais" data-pv-todos>Ver todos (${itens.length})</button>` : ""}
     <div class="rodape">${contas}${o.delegacoes_hoje || 0} ${o.delegacoes_hoje === 1 ? "delegação" : "delegações"} hoje</div></section>`;
 }
@@ -3184,8 +3472,9 @@ let pvFolha = null;                                  // {chave, conf (a frase tr
 let pvGestoFim = 0;
 // o dedo no meio do deslize de uma linha: a lista não se refaz por baixo dele (a volta seguinte redesenha ao soltar)
 let pvDeslizando = false, pvRedesenhar = false;
+// 18/12 (passo C): o grupo da central parada ("parado-<pc>") também começa recolhido
 const pvRecolhido = g => pvAbertoPeloAviso[g] ? false
-  : Object.prototype.hasOwnProperty.call(pvRecolhidos, g) ? !!pvRecolhidos[g] : g === "feitos";
+  : Object.prototype.hasOwnProperty.call(pvRecolhidos, g) ? !!pvRecolhidos[g] : g === "feitos" || String(g).startsWith("parado-");
 function salvarPvPrefs() {
   const agora = Date.now();
   pvAdiados = Object.fromEntries(Object.entries(pvAdiados).filter(([, t]) => t > agora));
@@ -3194,27 +3483,36 @@ function salvarPvPrefs() {
 }
 const pvCalmo = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 const pvHora = s => s ? hm(new Date(Number(s) * 1000).toISOString()) : "";
-// O item do quadro de agora pela chave (com o índice e a chave), ou null.
+// O item de agora pela chave, em qualquer central (com o índice no quadro dela, a chave, a base e a central), ou null.
+// 18/12: antes, só no quadro do orquestraDe (o item do Suna, com o WIN principal, não existia para os toques).
 function pvItemAgora(chave) {
-  const o = orquestraDe(Object.values(pcs));
-  const i = ((o && o.para_voce) || []).findIndex(it => chavePv(it) === chave);
-  return i < 0 ? null : {...o.para_voce[i], i, chave};
+  return pvTodos().find(it => it.chave === chave) || null;
 }
+// O item da central de um PC pela chave sem o PC (base): o Desfazer acha o item da central gravada no toque, mesmo que a
+// chave tenha ganhado o PC nesses 5 s (a mesma chave apareceu na outra central).
+const pvItemDaCentral = (pc, base) => pvTodos().find(it => it.central.pc === pc && it.base === base) || null;
+// 18/12: a chave do estado (it.ke, "<pc>|<base>") do item de uma chave da tela (o data-* de um botão ou de uma caixa); ""
+// sem o item.
+const pvKe = chave => { const it = pvItemAgora(chave); return it ? it.ke : ""; };
+// O contexto de uma central (o o é a central do item, it.central): ela está aberta e ligada (maestro), o agente dela leva as
+// notas, o nome dela nos textos ("Hokage", "Hokage do Suna") e o motivo de o Enviar no Slack não sair agora.
 function pvCtx(o) {
   const m = pcs[o.pc], notas = !!(m && Lista.compararVersao(m.versao, AGENTE_NOTA) >= 0);
-  return {o, notas, maestro: !!(o.sessao && m && online(m)), nomeM: nomeMaestro(), meio: nomeMaestro(true),
+  return {o, notas, maestro: !!(o.sessao && m && online(m)), nomeM: nomeCentralPv(o), meio: nomeCentralPv(o, true),
           slack: !notas ? `Enviar no Slack (precisa do agente ${AGENTE_NOTA} no ${nomeCurtoPc(o.pc)})` : !online(m) ? `${nomeCurtoPc(o.pc)} desligado` : ""};
 }
+// O contexto da central do item (o item de antes, sem a central, fica com a principal)
+const pvCtxDe = it => pvCtx((it && it.central) || orquestraDe(Object.values(pcs)));
 // Para onde vai a resposta do item (a frase pronta, o deslize, a caixa da folha): a sessão que perguntou, aberta no PC
 // dela, ou a sessão do maestro, com a mesma citação do "↩ Responder" (responderParaVoce). pode: dá para mandar agora.
 function pvDestino(ctx, it) {
   const {o} = ctx, a = pvAlvo(it), hora = horaDe(o.atualizado);
   if (a && a.achou) return {pc: a.pc, sessao: a.sessao, nome: a.nome, pode: a.ligado, porque: a.ligado ? "" : `o ${nomeCurtoPc(a.pc)} está desligado`,
     cita: Chat.citacao({nome: `${ctx.nomeM} · Para você`, hora, texto: it.texto}),
-    pv: {chave: it.chave, item: it.texto, pc: a.pc, sessao: a.sessao, nome: a.nome, maestro: o.pc}};
+    pv: {chave: it.ke, item: it.texto, pc: a.pc, sessao: a.sessao, nome: a.nome, maestro: o.pc}};
   return {pc: o.pc, sessao: o.sessao || "", nome: ctx.nomeM, pode: ctx.maestro, porque: ctx.maestro ? "" : `o ${ctx.nomeM} está fechado`,
     cita: Chat.citacao({nome: "Para você", hora, texto: it.texto}),
-    pv: {chave: it.chave, item: it.texto, pc: o.pc, sessao: o.sessao || "", nome: ctx.nomeM, maestro: o.pc, direto: true}};
+    pv: {chave: it.ke, item: it.texto, pc: o.pc, sessao: o.sessao || "", nome: ctx.nomeM, maestro: o.pc, direto: true}};
 }
 const pvDesesc = s => String(s || "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 // A pílula principal da ação sua com comando: o "⚡ Rodar no …" quando a caixa do item oferece o ⚡ ligado (abre a folha
@@ -3250,7 +3548,7 @@ const pvShell = it => PvLista.ehShell(pvComando(it));
 // No Slack: "Enviar" (abre a folha com o rascunho: nunca envia da linha) e "Já respondi".
 function pvPilulas(ctx, it, tipo) {
   const k = it.chave;
-  if (it.slack) return [{rotulo: estadoSlack(k).fase === "erro" ? "Tentar de novo" : "Enviar", principal: true,
+  if (it.slack) return [{rotulo: estadoSlack(it.ke).fase === "erro" ? "Tentar de novo" : "Enviar", principal: true,
                          attrs: {"data-pv-abrir": k, "data-pv-foco": "rasc"}, aria: "Enviar no Slack: conferir o rascunho"},
                         {rotulo: "Já respondi", attrs: {"data-pv-ja": k}, aria: `Já respondi no Slack: ${it.texto || ""}`}];
   const frases = pvFrases(it), rd = pvShell(it) ? pvPilulaRodar(it) : null;
@@ -3283,9 +3581,9 @@ function pvLinhaSlack(k) {
   return ParaVoce.FASE_SLACK[st.fase] ? {fase: ParaVoce.FASE_SLACK[st.fase], html, classe: "pv-feito"} : null;
 }
 // A linha da ação do item (🕓 enviado · ✓ chegou · ✓✓ visto): a resposta, o envio no Slack, o ✓ Resolvido, o ✓ Rodei e
-// o ⚡ que rodou. null sem nada.
+// o ⚡ que rodou. null sem nada. 18/12: o que o aparelho guardou vai pela chave do estado (it.ke, com o PC da central).
 function pvLinhaDaAcao(ctx, it) {
-  const k = it.chave, r = pvRespondidos[k];
+  const k = it.ke, r = pvRespondidos[k];
   if (it.slack && pvSlack[k]) return pvLinhaSlack(k);
   const nf = !r && pvNaFila(k);
   if (nf) return {fase: "enviado", passos: false, texto: nf.fila ? "🕓 Sem internet: sai sozinha quando a rede voltar" : "🕓 Mandando…"};
@@ -3311,7 +3609,7 @@ function pvLinhaDaAcao(ctx, it) {
 }
 // Já foi respondido daqui (vai para "✓ Respondidos agora")? A resposta que deu erro volta para o grupo dele.
 function pvFeito(it) {
-  const k = it.chave;
+  const k = it.ke;
   return Date.now() - (pvResolvidos[k] || 0) < PV_GUARDA_MS || respondidoPv(k) || !!rdRodei[k] || !!pvNaFila(k);
 }
 // A resposta deste item que saiu pelo caminho do chat e ainda não tem o pedido (saindo, ou na fila sem rede), ou null.
@@ -3319,7 +3617,7 @@ const pvNaFila = k => (typeof locais !== "undefined" ? locais : []).find(l => l.
 // A linha do "✓ Respondidos agora": uma só (PvLista.linhaFeito, igual no Monitor): “fiz” · 13:33 · ✓✓ visto, no tom
 // suave (só o ✓✓ no azul). O erro fica como era (em vermelho, com o porquê).
 function pvLinhaFeito(ctx, it) {
-  const l = pvLinhaDaAcao(ctx, it), k = it.chave, r = pvRespondidos[k], nf = !r && pvNaFila(k);
+  const l = pvLinhaDaAcao(ctx, it), k = it.ke, r = pvRespondidos[k], nf = !r && pvNaFila(k);
   if (!l || l.fase === "erro") return l;
   const h = t => t ? hm(new Date(t).toISOString()) : "";
   const fase = l.fase === "visto" ? "visto" : l.fase === "chegou" ? "chegou" : "enviado";
@@ -3343,47 +3641,70 @@ function pvResponderIcone(ctx, it) {
   if (it.slack) return null;
   return {icone: "↩", attrs: {"data-pv": k}, aria: ctx.maestro ? `Responder ao ${ctx.nomeM}` : `${ctx.nomeM} fechado`, desligado: !ctx.maestro};
 }
-function pvLinha(ctx, it, tipo, velha, feito = false) {
+// semVila (18/12, passo C): no grupo da central parada, o cabeçalho já diz «do Hokage do Suna»: a linha não repete
+function pvLinha(ctx, it, tipo, velha, feito = false, semVila = false) {
   const {titulo, sub} = PvLista.tituloESub(it, pvCardDe(it)), a = pvAlvo(it);
   const l = feito ? pvLinhaFeito(ctx, it) : pvLinhaDaAcao(ctx, it), pc = rdPcDoItem(it) || (a ? a.pc : ctx.o.pc);
   // o chip do PC só quando o item é de outro PC que não o do maestro (12 de 12 diziam "S192"); a folha diz sempre
   return ParaVoce.linha({chave: it.chave, tipo, titulo, sub, pc: PvLista.mostraPc(pc, ctx.o.pc) ? pc : "", alta: PvLista.alta(it),
     pilulas: feito ? [] : pvPilulas(ctx, it, tipo), link: linkSeguro(it.link), responder: pvResponderIcone(ctx, it),
     resolver: !it.slack && ctx.notas, linha: l, velha, feito,
-    deslize: feito ? null : {dir: pvAcaoLado(ctx, it, "dir").rotulo, esq: pvAcaoLado(ctx, it, "esq").rotulo}});
+    deslize: feito ? null : {dir: pvAcaoLado(ctx, it, "dir").rotulo, esq: pvAcaoLado(ctx, it, "esq").rotulo},
+    central: !semVila && it.central && !it.central.doChat ? `do ${ctx.nomeM}` : ""});   // 18/12: a vila do item de outra central que não a do Chat
 }
 function blocoParaVocePremium(lista) {
-  const o = orquestraDe(lista);
+  // 18/12 (seção A): os itens de todas as centrais, a principal primeiro; cada linha com o contexto da central dela. O
+  // cético 2: a faixa e o rodapé de todas as centrais (pvJunto) e a ordem estável dentro de cada grupo (pvOrdemEstavel).
+  const cs = pvCentrais(lista), o = cs[0];
   if (!o) return "";
-  const ctx = pvCtx(o), agora = Date.now(), abertos = [], feitos = [];
+  const ctxs = Object.fromEntries(cs.map(c => [c.pc, pvCtx(c)])), ctxDe = it => ctxs[it.central.pc];
+  const agora = Date.now(), abertos = [], feitos = [];
   let adiados = 0;
-  for (const [i, x] of (o.para_voce || []).entries()) {
-    const chave = chavePv(x);
-    migrarPv(x, chave);
-    const it = {...x, i, chave};
+  for (const it of pvTodos(cs)) {
+    const chave = it.chave;
     if (pvPend[chave]) continue;                                      // nos 5 s do Desfazer
     if (pvFeito(it)) { feitos.push(it); continue; }
-    if ((pvAdiados[chave] || 0) > agora) { adiados++; continue; }
+    if ((pvAdiados[it.ke] || 0) > agora) { adiados++; continue; }
     abertos.push(it);
   }
-  const m = pcs[o.pc], ligado = !!(m && online(m));
+  // a lista de uma central é antiga com o PC dela desligado (a linha fica apagada) ou sem rede (todas)
+  const fora = cs.filter(c => !(pcs[c.pc] && online(pcs[c.pc]))), velhaDe = it => rede.ok === false || fora.some(c => c.pc === it.central.pc);
+  // o aviso: o PC da central desligado (com duas, só o da que tem item na lista: sem item de lá, nada a avisar)
+  const desligadas = fora.filter(c => cs.length === 1 || abertos.some(a => a.central.pc === c.pc));
   const aviso = rede.ok === false ? {texto: `Sem conexão: a lista é a das ${hm(new Date(corte.inteiroEm || rede.em || agora).toISOString())}.`, tentar: true}
-    : !ligado ? {texto: `O ${nomeCurtoPc(o.pc)}, o PC do ${ctx.meio}, está desligado${m && m.visto_em ? " desde " + hm(m.visto_em) : ""}: a lista é a de lá dessa hora.`} : null;
-  const velha = !!aviso;
-  const grupos = PvLista.agrupar(abertos, pvCardDe).map(g => {
+    : desligadas.length ? {texto: desligadas.map(c => { const m = pcs[c.pc];
+        return `O ${nomeCurtoPc(c.pc)}, o PC do ${ctxs[c.pc].meio}, está desligado${m && m.visto_em ? " desde " + hm(m.visto_em) : ""}: ${cs.length > 1 ? "os itens de lá são" : "a lista é a de lá"} dessa hora.`; }).join(" ")} : null;
+  // 18/12 (passo C): os itens da central de quadro parado (mais de 6 h, nunca a principal) saem dos grupos de cima e vão
+  // para o grupo recolhido dela, no fim; o «N você» do título e da faixa conta só os vivos
+  const paradas = cs.filter(c => pvParada(c, agora)), vivos = abertos.filter(it => !pvItemParado(it, agora));
+  const grupos = pvOrdemEstavel(PvLista.agrupar(vivos, pvCardDe), cs).map(g => {
     const todos = !!pvMais[g.tipo], vis = g.itens.slice(0, PvLista.quantosAVista(g.itens.length, todos));
     return ParaVoce.grupo({tipo: g.tipo, icone: g.icone, rotulo: g.rotulo, n: g.itens.length, recolhido: pvRecolhido(g.tipo),
-      linhas: pvRecolhido(g.tipo) ? [] : vis.map(it => pvLinha(ctx, it, g.tipo, velha)), mais: g.itens.length - vis.length});
+      linhas: pvRecolhido(g.tipo) ? [] : vis.map(it => pvLinha(ctxDe(it), it, g.tipo, velhaDe(it))), mais: g.itens.length - vis.length});
   }).join("");
   const respondidos = feitos.length ? ParaVoce.grupo({tipo: "feitos", icone: "✓", rotulo: "Respondidos agora", n: feitos.length, recolhido: pvRecolhido("feitos"),
-    linhas: pvRecolhido("feitos") ? [] : feitos.map(it => pvLinha(ctx, it, pvTipo(it), false, true))}) : "";
-  const visual = Array.isArray(o.chips) && o.contador && typeof o.contador === "object";
-  const topo = visual ? ParaVoce.faixa(o.contador, o.chips) : o.resumo ? `<p class="pv-resumo">${esc(o.resumo)}</p>` : "";
-  const n = k => Math.max(0, Math.floor(Number(visual && o.contador[k]) || 0));
-  const contas = visual ? (n("antigas") ? `🗄 ${n("antigas")} antigas · ` : "") : `Em andamento ${o.em_andamento || 0} · Esperando ${o.esperando || 0} · `;
-  return `<section class="bloco pv-bloco"><h3 class="pv-h">Para você ${abertos.length ? `<span class="n3">${abertos.length}</span>` : ""}</h3>
-    ${topo}${ParaVoce.aviso(aviso)}${abertos.length ? grupos : ParaVoce.vazio(pvHora(o.atualizado))}${respondidos}
-    <div class="rodape">${contas}${o.delegacoes_hoje || 0} ${o.delegacoes_hoje === 1 ? "delegação" : "delegações"} hoje${adiados
+    linhas: pvRecolhido("feitos") ? [] : feitos.map(it => pvLinha(ctxDe(it), it, pvTipo(it), false, true))}) : "";
+  const doParado = paradas.map(c => ({c, tipo: pvTipoParado(c), nome: nomeCentralPv(c), itens: abertos.filter(it => it.central.pc === c.pc)}))
+    .filter(p => p.itens.length);
+  const gruposParados = doParado.map(p => {
+    const rec = pvRecolhido(p.tipo), vis = p.itens.slice(0, PvLista.quantosAVista(p.itens.length, !!pvMais[p.tipo]));
+    return ParaVoce.grupo({tipo: p.tipo, parado: true, rotulo: `do ${p.nome} · parado desde ${pvDesde(p.c)} (${p.itens.length})`, n: p.itens.length,
+      recolhido: rec, linhas: rec ? [] : vis.map(it => pvLinha(ctxDe(it), it, pvTipo(it), velhaDe(it), false, true)), mais: p.itens.length - vis.length});
+  }).join("");
+  // 18/12 (o cético 2): a faixa, as antigas e as delegações de TODAS as centrais (antes, só as do quadro da principal: o
+  // «N você» não batia com a lista juntada, e com o WIN sem sinal a faixa inteira virava a do Suna)
+  // O «N você» é a soma dos contadores dos quadros (o que cada maestro conta, como na pro-105: pode passar das linhas, que
+  // o agente corta no teto da lista publicada; às 07h10, 13 + 41 = 54 para 43 linhas)
+  // 18/12 (passo C): sem os quadros parados (o contador, os chips, as antigas e as delegações velhas deles); no lugar, a
+  // linha discreta «+N parados do Hokage do Suna» logo abaixo da faixa
+  const j = pvJunto(cs.filter(c => !pvParada(c, agora))), visual = j.visual;
+  const topo = (visual ? ParaVoce.faixa(j.contador, j.chips) : j.resumo ? `<p class="pv-resumo">${esc(j.resumo)}</p>` : "")
+    + (ParaVoce.parados ? ParaVoce.parados(doParado.map(p => ({tipo: p.tipo, n: p.itens.length, nome: p.nome}))) : "");
+  const n = k => Math.max(0, Math.floor(Number(visual && j.contador[k]) || 0));
+  const contas = visual ? (n("antigas") ? `🗄 ${n("antigas")} antigas · ` : "") : `Em andamento ${j.em_andamento} · Esperando ${j.esperando} · `;
+  return `<section class="bloco pv-bloco"><h3 class="pv-h">Para você ${vivos.length ? `<span class="n3">${vivos.length}</span>` : ""}</h3>
+    ${topo}${ParaVoce.aviso(aviso)}${vivos.length ? grupos : ParaVoce.vazio(pvHora(j.atualizado))}${respondidos}${gruposParados}
+    <div class="rodape">${contas}${j.delegacoes_hoje} ${j.delegacoes_hoje === 1 ? "delegação" : "delegações"} hoje${adiados
       ? ` · <button type="button" class="pv-adiados" data-pv-adiados>⏸ ${plural(adiados, "adiado", "adiados")} · mostrar</button>` : ""}</div></section>`;
 }
 // O bloco antes do primeiro dado (as 3 linhas-esqueleto) e sem rede e sem nada guardado.
@@ -3422,18 +3743,21 @@ function pvSumir(chave, mudar) {
   vao.style.height = "0px";
   setTimeout(() => vao.remove(), 300);
 }
+// 18/12 (seção A): o destino (a sessão e a central do item) fica gravado na hora do toque, e é para ele que a resposta vai
+// depois dos 5 s, mesmo que a principal mude nesse meio (o WIN sem sinal por um instante): nunca relido depois.
 function pvAgendarMandar(chave, frase, {livre = false} = {}) {
-  const o = orquestraDe(Object.values(pcs)), it = pvItemAgora(chave);
-  if (!o || !it) return pvIndice(chave);
-  const d = pvDestino(pvCtx(o), it);
-  if (!d.pode || !d.sessao) return avisar("appAviso", `Para responder agora: ${d.porque || "a sessão não está aberta"}.`, {erro: true});
+  const it = pvItemAgora(chave);
+  if (!it) return pvIndice(chave);
+  const d = pvDestino(pvCtxDe(it), it);
+  if (!d.pode || !d.sessao) return avisar("appAviso", `Para responder agora: ${d.porque || "o ninja não está aberto"}.`, {erro: true});
   const ant = pvPend[chave];
   if (ant) clearTimeout(ant.timer);
-  const p = pvPend[chave] = {frase, livre, msg: `Mandando “${curtoTxt(frase, 48)}” a ${curtoTxt(d.nome, 30)}`};
+  const p = pvPend[chave] = {frase, livre, d, pc: it.central ? it.central.pc : "", base: it.base || chave,
+                             msg: `Mandando “${curtoTxt(frase, 48)}” a ${curtoTxt(d.nome, 30)}`};
   p.timer = setTimeout(() => {
     if (pvPend[chave] !== p) return;
     delete pvPend[chave];
-    pvMandarAgora(chave, frase, livre);
+    pvMandarAgora(chave, frase, livre, p);
   }, PV_MANDAR_MS);
   if (pvFolha && pvFolha.chave === chave) fecharPvFolha();
   pvAvisoDesfazer(p.msg, () => pvDesfazer(chave, p));
@@ -3451,18 +3775,19 @@ function pvMandarPendentes() {
   for (const [chave, p] of Object.entries(pvPend)) {
     clearTimeout(p.timer);
     delete pvPend[chave];
-    pvMandarAgora(chave, p.frase, p.livre);
+    pvMandarAgora(chave, p.frase, p.livre, p);
   }
 }
 addEventListener("pagehide", pvMandarPendentes);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") pvMandarPendentes(); });
 // Passados os 5 s: a resposta vai à sessão (o mesmo pedido "claude" da conversa, com a citação do item) e o item passa
 // para "✓ Respondidos agora", com a linha da ação; a sessão que perguntou (não o maestro) avisa o maestro quando entrar.
-async function pvMandarAgora(chave, frase, livre) {
-  const o = orquestraDe(Object.values(pcs)), it = pvItemAgora(chave);
-  if (!o || !it) { desenharInicio(); return avisar("appAviso", `Não mandei “${curtoTxt(frase, 60)}”: o item saiu do Para você.`, {erro: true}); }
-  const d = pvDestino(pvCtx(o), it);
-  if (!d.pode || !d.sessao) { desenharInicio(); return avisar("appAviso", `Não mandei “${curtoTxt(frase, 60)}”: ${d.porque || "a sessão não está aberta"}. O item voltou à lista.`, {erro: true}); }
+// pend: o que o toque gravou ({d, pc, base}): o item é achado na central gravada e a resposta vai ao destino gravado.
+async function pvMandarAgora(chave, frase, livre, pend) {
+  const it = pend && pend.pc ? pvItemDaCentral(pend.pc, pend.base) : pvItemAgora(chave);
+  if (!it) { desenharInicio(); return avisar("appAviso", `Não mandei “${curtoTxt(frase, 60)}”: o item saiu do Para você.`, {erro: true}); }
+  const d = (pend && pend.d) || pvDestino(pvCtxDe(it), it);
+  if (!d.pode || !d.sessao) { desenharInicio(); return avisar("appAviso", `Não mandei “${curtoTxt(frase, 60)}”: ${d.porque || "o ninja não está aberto"}. O item voltou à lista.`, {erro: true}); }
   const corpo = Chat.comCitacao(d.cita, frase);
   if (corpo.length > 4000) { desenharInicio(); return avisar("appAviso", `A resposta tem ${corpo.length.toLocaleString("pt-BR")} letras com a citação; o PC entrega até 4.000.`, {erro: true}); }
   const s = ((pcs[d.pc] && pcs[d.pc].sessoes) || []).find(x => x.id === d.sessao);
@@ -3472,13 +3797,15 @@ async function pvMandarAgora(chave, frase, livre) {
   // mandado de novo; o enviarLocal chama o registrarResposta (a nota ao maestro, uma vez) quando o banco aceita.
   const local = {id: idLocal(), sessao: d.sessao, de: "eu", texto: corpo, t: Math.floor(Date.now() / 1000), mini: "", grande: "", mime: "", pv: d.pv};
   enviarLocal(local, {pc: d.pc, sessao: d.sessao, titulo: s ? s.titulo : "", texto: corpo, direto: true});
-  if (livre) { delete pvRascunhos["livre:" + chave]; salvarPv(); }
+  if (livre) { delete pvRascunhos["livre:" + it.ke]; salvarPv(); }
   desenharInicio(); desenharSessoes();
 }
 function pvAdiar(chave) {
-  pvAdiados[chave] = Date.now() + PV_ADIAR_MS;
+  const it = pvItemAgora(chave), ke = it && it.ke;   // 18/12: o adiado vai pela chave do estado (com o PC da central)
+  if (!ke) return pvIndice(chave);
+  pvAdiados[ke] = Date.now() + PV_ADIAR_MS;
   salvarPvPrefs();
-  pvAvisoDesfazer("Adiado por 4 h neste aparelho", () => { delete pvAdiados[chave]; salvarPvPrefs(); desenharInicio(); });
+  pvAvisoDesfazer("Adiado por 4 h neste aparelho", () => { delete pvAdiados[ke]; salvarPvPrefs(); desenharInicio(); });
   pvSumir(chave, () => { desenharInicio(); desenharSessoes(); });
 }
 // O toque numa frase (na linha ou na folha). A travada: da linha, abre a folha com o "✓ Confirmar"; na folha, vira o
@@ -3489,7 +3816,7 @@ function pvTocarFrase(chave, n, daFolha) {
   const frase = pvFrases(it)[n];
   if (!frase) return;
   if (it.slack) return daFolha ? null : abrirPvFolha(chave);
-  const d = pvDestino(pvCtx(orquestraDe(Object.values(pcs))), it);
+  const d = pvDestino(pvCtxDe(it), it);
   if (ParaVoce.trava(it, frase)) return daFolha ? pvPedirConf(chave, n) : abrirPvFolha(chave, {conf: n});
   if (!d.pode) return daFolha ? avisar("appAviso", `Para responder agora: ${d.porque}.`, {erro: true}) : abrirPvFolha(chave);
   pvAgendarMandar(chave, frase);
@@ -3574,7 +3901,7 @@ function fecharPvFolha({voltar = true} = {}) {
 function desenharPvFolha() {
   const el = $("pvFolha");
   if (!pvFolha || !pvPremium()) return;
-  const o = orquestraDe(Object.values(pcs)), it = pvItemAgora(pvFolha.chave);
+  const it = pvItemAgora(pvFolha.chave), o = it && it.central;   // 18/12: a central do item
   if (!o || !it) { fecharPvFolha(); return avisar("appAviso", `Esse item saiu do Para você: o ${nomeMaestro(true)} atualizou a lista.`, {}); }
   if (el.contains(document.activeElement) && document.activeElement.matches("textarea")) return;   // escrevendo: não refaz
   const ctx = pvCtx(o), k = it.chave, tipo = pvTipo(it), a = pvAlvo(it), d = pvDestino(ctx, it);
@@ -3583,22 +3910,22 @@ function desenharPvFolha() {
   // que é uma frase para o chat ("Instala o código novo… e retoma os vigias.") vai na caixa "Frase para o chat do …",
   // só com o Copiar, e a principal volta a ser a resposta recomendada ("digitei")
   const shell = pvShell(it), cmd = pvComando(it), rodar = shell ? caixaRodar(it) : "",
-        frase = !shell && cmd ? ParaVoce.caixaFrase(cmd, ctx.nomeM) : "", st = it.slack ? estadoSlack(k) : null;
+        frase = !shell && cmd ? ParaVoce.caixaFrase(cmd, ctx.nomeM) : "", st = it.slack ? estadoSlack(it.ke) : null;
   const responder = a && a.achou
     ? {attrs: {"data-pv": k}, rotulo: a.ligado ? `↩ Responder a ${curtoTxt(a.nome, 24)}` : `${nomeCurtoPc(a.pc)} desligado`, desligado: !a.ligado,
        aria: `Abrir a conversa com ${a.nome}, com o item citado`}
     : it.slack ? null : {attrs: {"data-pv": k}, rotulo: ctx.maestro ? `↩ Responder ao ${ctx.nomeM}` : `${ctx.nomeM} fechado`, desligado: !ctx.maestro,
        aria: `Abrir a conversa com o ${ctx.nomeM}, com o item citado`};
   const html = ParaVoce.folha({chave: k, tipo, titulo: PvLista.tituloESub(it, pvCardDe(it)).titulo,
-    de: a ? {nome: a.nome, pc: Cards.chipCurto(a.pc), aviso: a.achou ? (a.ligado ? "" : `o ${nomeCurtoPc(a.pc)} está desligado`) : `a sessão não está aberta: a resposta vai ao ${ctx.meio}`}
+    de: a ? {nome: a.nome, pc: Cards.chipCurto(a.pc), aviso: a.achou ? (a.ligado ? "" : `o ${nomeCurtoPc(a.pc)} está desligado`) : `o ninja não está aberto: a resposta vai ao ${ctx.meio}`}
       : it.slack ? {nome: `Slack${it.slack.de ? " · " + it.slack.de : ""}`, pc: ""} : {nome: ctx.nomeM, pc: Cards.chipCurto(o.pc), aviso: ctx.maestro ? "" : `o ${ctx.nomeM} está fechado`},
     texto: it.inteiro || it.texto, sem: rodar && typeof Rodar !== "undefined" ? Rodar.comandoDoItem(it) : (frase ? cmd : ""),
     link: linkSeguro(it.link), rodar: rodar + frase,
     // um principal só na folha: com a caixa do ⚡ (o comando de terminal), ela é o destaque e as frases ficam discretas
     frases: it.slack ? [] : frases.map((f, n) => ({rotulo: f, n, principal: !rodar && n === principal, trava: ParaVoce.trava(it, f)})),
     conf: pvFolha.conf, mandar: {pode: d.pode, porque: d.porque},
-    slack: it.slack ? {slack: it.slack, texto: it.texto, estado: st, rascunho: pvRascunhos[k] ? pvRascunhos[k].v : (it.slack.rascunho || ""), bloqueio: ctx.slack} : null,
-    livre: it.slack ? null : {nome: d.nome, rascunho: (pvRascunhos["livre:" + k] || {}).v || "", pode: d.pode, conf: pvFolha.confLivre || ""},
+    slack: it.slack ? {slack: it.slack, texto: it.texto, estado: st, rascunho: pvRascunhos[it.ke] ? pvRascunhos[it.ke].v : (it.slack.rascunho || ""), bloqueio: ctx.slack} : null,
+    livre: it.slack ? null : {nome: d.nome, rascunho: (pvRascunhos["livre:" + it.ke] || {}).v || "", pode: d.pode, conf: pvFolha.confLivre || ""},
     responder, resolver: !it.slack && ctx.notas,
     linha: pvLinhaDaAcao(ctx, it), entrando: pvFolha.entrando,
     // o anexo do card (a revisão de 17/11): o nome e o tipo; a imagem fica no PC do maestro (abrir no Monitor)
@@ -3615,7 +3942,8 @@ function desenharPvFolha() {
 const curtoTxt = (t, n) => (t = String(t || "")).length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
 // 13/11 (entrega 1 do Monitor no celular): cada item no card comum (paravoce.js + cards.js); a casca velha, sem eles, como era
 const cardsPv = () => typeof ParaVoce !== "undefined" && typeof Cards !== "undefined";
-const pcMaestroPv = () => (orquestraDe(Object.values(pcs)) || {}).pc || "";
+// 18/12: o PC da central do item (o item de antes, sem a central, fica com a principal)
+const pcMaestroPv = it => ((it && it.central) || orquestraDe(Object.values(pcs)) || {}).pc || "";
 // O card do item (quadro visual): o título curto em cima, o texto inteiro no "ver mais" e as frases como botões grandes
 // (a recomendada dourada); o toque na frase abre a resposta com ela escrita, para você conferir e mandar.
 function cartaoPv(it, corpo) {
@@ -3628,14 +3956,14 @@ function frasesPv(it) {
 }
 function itemParaVoce(it, maestro, notas, slack) {
   if (it.slack) return itemSlack(it, slack);
-  const a = pvAlvo(it), r = pvRespondidos[it.chave];
-  if (cardsPv()) return ParaVoce.item(it, {alvo: a, maestro, notas, nomeMaestro: nomeMaestro(), maestroMeio: nomeMaestro(true), pcMaestro: pcMaestroPv(),
+  const a = pvAlvo(it), r = pvRespondidos[it.ke], nm = it.central ? nomeCentralPv(it.central) : nomeMaestro(), nmMeio = it.central ? nomeCentralPv(it.central, true) : nomeMaestro(true);
+  if (cardsPv()) return ParaVoce.item(it, {alvo: a, maestro, notas, nomeMaestro: nm, maestroMeio: nmMeio, pcMaestro: pcMaestroPv(it),
     pcCurto: nomeCurtoPc, frases: frasesPv(it), rodar: caixaRodar(it), resposta: r ? {r, p: pedidos.find(x => x.id === r.pedido), html: estadoRespostaPv(r)} : null,
     pcItem: rdPcDoItem(it)});   // 14/11: o chip do PC é o do item (o mesmo do ⚡)
   const botao = a && a.achou
-    ? `<button data-pv="${esc(it.chave)}" ${a.ligado ? "" : "disabled"} aria-label="Responder à sessão ${esc(a.nome)} sobre: ${esc(it.texto)}">${a.ligado ? "↩ Responder a " + esc(curtoTxt(a.nome, 24)) : esc(nomeCurtoPc(a.pc)) + " desligado"}</button>`
-    : `<button data-pv="${esc(it.chave)}" ${maestro ? "" : "disabled"} aria-label="Responder ao ${esc(nomeMaestro())} sobre: ${esc(it.texto)}">${maestro ? "↩ Responder ao " + esc(nomeMaestro()) : esc(nomeMaestro()) + " fechado"}</button>`;
-  const de = a ? `<div class="pv-de">💬 ${esc(a.nome)} · ${esc(nomeCurtoPc(a.pc))}${a.achou ? "" : ` · <span class="alerta">a sessão não está aberta: a resposta vai ao ${esc(nomeMaestro(true))}</span>`}</div>` : "";
+    ? `<button data-pv="${esc(it.chave)}" ${a.ligado ? "" : "disabled"} aria-label="Responder ao ninja ${esc(a.nome)} sobre: ${esc(it.texto)}">${a.ligado ? "↩ Responder a " + esc(curtoTxt(a.nome, 24)) : esc(nomeCurtoPc(a.pc)) + " desligado"}</button>`
+    : `<button data-pv="${esc(it.chave)}" ${maestro ? "" : "disabled"} aria-label="Responder ao ${esc(nm)} sobre: ${esc(it.texto)}">${maestro ? "↩ Responder ao " + esc(nm) : esc(nm) + " fechado"}</button>`;
+  const de = a ? `<div class="pv-de">💬 ${esc(a.nome)} · ${esc(nomeCurtoPc(a.pc))}${a.achou ? "" : ` · <span class="alerta">o ninja não está aberto: a resposta vai ao ${esc(nmMeio)}</span>`}</div>` : "";
   return `<div class="pv-item${it.titulo ? " pv-card" : ""}${it.alta ? " alta" : ""}" data-pv-item="${esc(it.chave)}">${cartaoPv(it, `${de}<div class="pv-t">${esc(it.texto)}</div>`)}${r ? `<div class="pv-feito">${estadoRespostaPv(r)}</div>` : ""}${frasesPv(it)}${caixaRodar(it)}
     <div class="pv-acoes">${botao}
       ${notas ? `<button class="pv-ok" data-pv-ok="${esc(it.chave)}" aria-label="Marcar como resolvido: ${esc(it.texto)}">✓ Resolvido</button>` : ""}
@@ -3643,10 +3971,10 @@ function itemParaVoce(it, maestro, notas, slack) {
 }
 // O item do Slack: quem pediu e a mensagem, o rascunho para editar e os botões. Enviado, fica o link da mensagem.
 function itemSlack(it, bloqueio) {
-  const sl = it.slack, a = pvAlvo(it), st = estadoSlack(it.chave);
-  const rasc = pvRascunhos[it.chave] ? pvRascunhos[it.chave].v : (sl.rascunho || "");
+  const sl = it.slack, a = pvAlvo(it), st = estadoSlack(it.ke);
+  const rasc = pvRascunhos[it.ke] ? pvRascunhos[it.ke].v : (sl.rascunho || "");
   if (cardsPv()) return ParaVoce.slack(it, {alvo: a, estado: st, hora: st.t ? hm(new Date(st.t).toISOString()) : "", rascunho: rasc, bloqueio,
-    pcMaestro: pcMaestroPv(), pcCurto: nomeCurtoPc});
+    pcMaestro: pcMaestroPv(it), pcCurto: nomeCurtoPc});
   const corpo = st.fase === "ok"
     ? `<div class="pv-feito">✓ Enviado no Slack às ${hm(new Date(st.t).toISOString())}${st.link ? ` · <a href="${esc(st.link)}" target="_blank" rel="noopener">Ver a mensagem</a>` : ""}</div>`
     : `<label class="pv-rot" for="rasc-${esc(it.chave)}">Sua resposta${sl.thread_ts ? " (na thread)" : ""}</label>
@@ -3662,7 +3990,7 @@ function itemSlack(it, bloqueio) {
   return `<div class="pv-item pv-slack${it.titulo ? " pv-card" : ""}${it.alta ? " alta" : ""}" data-pv-item="${esc(it.chave)}">${it.titulo ? `<div class="pv-tit">💬 ${esc(it.titulo)}</div>` : ""}<div class="pv-de">💬 Slack${sl.de ? " · " + esc(sl.de) : ""}</div>
     ${it.titulo ? "" : `<div class="pv-t">${esc(it.texto)}</div>`}${msg}${corpo}
     <div class="pv-acoes">${botoes}
-      ${a && a.achou ? `<button class="pv-sec" data-pv="${esc(it.chave)}" ${a.ligado ? "" : "disabled"} aria-label="Responder à sessão ${esc(a.nome)} sobre: ${esc(it.texto)}">↩ Responder a ${esc(curtoTxt(a.nome, 22))}</button>` : ""}
+      ${a && a.achou ? `<button class="pv-sec" data-pv="${esc(it.chave)}" ${a.ligado ? "" : "disabled"} aria-label="Responder ao ninja ${esc(a.nome)} sobre: ${esc(it.texto)}">↩ Responder a ${esc(curtoTxt(a.nome, 22))}</button>` : ""}
       ${linkSeguro(it.link) ? `<a href="${esc(linkSeguro(it.link))}" target="_blank" rel="noopener">Abrir no Slack</a>` : ""}</div></div>`;
 }
 // Onde está o envio: "" (não mandou), "enviando", "ok" (com o link) ou "erro" (o motivo).
@@ -3685,19 +4013,22 @@ function estadoSlack(chave) {
   if (!p && Date.now() - e.t > 10 * 60e3) return {fase: "erro", erro: "o PC não respondeu. Confira no Slack antes de mandar de novo."};
   return {fase: "enviando"};
 }
-async function enviarSlack(i) {
-  const o = orquestraDe(Object.values(pcs)), it = o && (o.para_voce || [])[i];
-  if (!it || !it.slack) return;
-  const chave = chavePv(it), sl = it.slack, campo = document.querySelector(`[data-pv-rasc="${CSS.escape(chave)}"]`);   // a chave pode ter aspas
-  const texto = String(campo ? campo.value : (pvRascunhos[chave] ? pvRascunhos[chave].v : sl.rascunho) || "").trim();
+// 18/12: pela chave do item (ou, como antes, o índice no quadro da principal); o pedido vai ao PC da central DELE
+async function enviarSlack(k) {
+  const it = pvItemDe(k), o = it && it.central;
+  if (!it || !it.slack || !o) return;
+  const chave = it.chave, ke = it.ke, sl = it.slack, campo = document.querySelector(`[data-pv-rasc="${CSS.escape(chave)}"]`);   // a chave pode ter aspas
+  const texto = String(campo ? campo.value : (pvRascunhos[ke] ? pvRascunhos[ke].v : sl.rascunho) || "").trim();
   if (!texto) return avisar("appAviso", "Escreva a resposta antes de enviar.", {erro: true});
   if (texto.length > 4000) return avisar("appAviso", `A resposta tem ${texto.length} caracteres; o limite é 4000.`, {erro: true});
   // 0.8.9: depois de um erro, a nova tentativa leva o MESMO ref: se a anterior chegou ao PC e postou, o agente não posta
   // de novo (antes, cada toque levava um ref novo e a resposta podia sair duas vezes)
-  const antes = pvSlack[chave], st0 = estadoSlack(chave), repete = !!(antes && st0.fase === "erro");
+  const antes = pvSlack[ke], st0 = estadoSlack(ke), repete = !!(antes && st0.fase === "erro");
   const incerto = repete && /confir|não respondeu|demorou/i.test(st0.erro || "");
   if (!confirm(`${incerto ? `⚠ A tentativa anterior pode ter saído (${st0.erro}). Confira no Slack antes.\n\n` : ""}Enviar no Slack como você${sl.de ? `, para ${sl.de}` : ""}${sl.thread_ts ? " (na thread)" : ""}?\n\n${texto.length > 400 ? texto.slice(0, 399) + "…" : texto}`)) return;
-  const e = pvSlack[chave] = {t: Date.now(), ref: repete && antes.ref ? antes.ref : novoId(), pedido: "", texto};
+  const e = pvSlack[ke] = {t: Date.now(), ref: repete && antes.ref ? antes.ref : novoId(), pedido: "", texto};
+  // 18/12: a mesma mensagem no quadro da outra central (it.irmaos) fica com o mesmo envio: não volta a oferecer o Enviar
+  for (const x of it.irmaos || []) pvSlack[x.ke] = e;
   salvarPv(); desenharInicio(); desenharSessoes();
   try {
     e.pedido = await rpc("cel_pedir", {pc: o.pc, tipo: "acao", texto: JSON.stringify({acao: "slack_responder", ref: e.ref, canal: sl.canal,
@@ -3709,11 +4040,9 @@ async function enviarSlack(i) {
     salvarPv(); desenharInicio(); desenharSessoes();
   }
 }
-// Os itens do Slack que esperam você e não têm sessão (os com sessão contam pela sessão).
+// Os itens do Slack que esperam você e não têm sessão (os com sessão contam pela sessão). 18/12: de todas as centrais.
 function slackSoltos() {
-  const o = orquestraDe(Object.values(pcs));
-  if (!o) return [];
-  return itensParaVoce(o).filter(it => it.slack && !respondidoPv(it.chave) && !(pvAlvo(it) || {}).achou);
+  return itensParaVoce().filter(it => !pvItemParado(it, Date.now()) && it.slack && !respondidoPv(it.ke) && !(pvAlvo(it) || {}).achou);
 }
 // As contas da lista com o que espera você no Slack.
 function contarSessoes(ss, agora) {
@@ -3742,8 +4071,9 @@ function estadoRespostaPv(r) {
     return r.chegou ? `✓ ${esc(r.nome)} recebeu a resposta às ${h}` : `✓ Resposta a caminho de ${esc(r.nome)} (${h})`;
   }
   if (!r.nota && (!p || p.estado !== "entregue")) return `✓ Resposta a caminho de ${esc(r.nome)} (${h})`;
-  const nota = r.nota === "antigo" ? ` · o ${esc(nomeMaestro(true))} não foi avisado (o agente do ${esc(nomeCurtoPc(r.maestro))} precisa da ${AGENTE_NOTA})`
-    : r.nota ? ` · ${esc(nomeMaestro(true))} avisado` : ` · avisando o ${esc(nomeMaestro(true))}…`;
+  const nm = nomeDoPcCentral(r.maestro, true);   // 18/12: a central do item (a nota foi ao PC dela)
+  const nota = r.nota === "antigo" ? ` · o ${esc(nm)} não foi avisado (o agente do ${esc(nomeCurtoPc(r.maestro))} precisa da ${AGENTE_NOTA})`
+    : r.nota ? ` · ${esc(nm)} avisado` : ` · avisando o ${esc(nm)}…`;
   return `✓✓ Você respondeu a ${esc(r.nome)} às ${h}${nota}`;
 }
 
@@ -3756,18 +4086,69 @@ function chavePv(it) {
   if (it.slack && it.slack.canal) return fnv("slack:" + it.slack.canal + ":" + (it.slack.thread_ts || "") + ":" + (it.slack.texto || it.link || it.texto || ""));
   return fnv(String(it.texto || ""));
 }
-// O que estava guardado pela chave velha (o texto) passa para a nova, uma vez.
-function migrarPv(it, nova) {
-  const velha = fnv(String((it && it.texto) || ""));
+// O que estava guardado pela chave velha (o texto) passa para a nova, uma vez (o maestro pôs um id num item que não tinha).
+// 18/12: as duas com o PC da central do item (it.ke): o de uma central nunca passa ao item da outra.
+function migrarPv(it, nova, pc) {
+  const velha = `${pc}|${fnv(String((it && it.texto) || ""))}`;
   if (velha === nova) return;
-  for (const m of [pvResolvidos, pvRespondidos, pvSlack, pvRascunhos]) if (m[velha] && !m[nova]) m[nova] = m[velha];
+  for (const m of [pvResolvidos, pvRespondidos, pvSlack, pvRascunhos])
+    if (m[velha] && !m[nova]) m[nova] = m[velha];
 }
-// O índice do item no quadro de agora, pela chave (-1: saiu da lista).
+// 18/12: a migração ÚNICA do que o aparelho guardou pela chave sem o PC (a página de antes, com uma central só na tela)
+// para a chave do estado "<pc>|<chave>". A central certa: a que o próprio registro diz (a resposta e a nota levam o PC do
+// maestro, o envio no Slack o PC do pedido); sem isso, a única central com um item dessa chave agora; sem nenhuma, ou com
+// as duas, a principal da hora (a do Para você, pvCentrais). Roda uma vez (a marca "seaninho.pvChaves"), na primeira
+// volta com uma central à vista; o que já tem o PC de uma central fica como está.
+let pvChavesMigradas = store.get("seaninho.pvChaves") === "2";
+function pvMigrarChaves() {
+  const cs = pvCentrais();
+  if (!cs.length) return;
+  pvChavesMigradas = true;
+  const pr = cs[0].pc, temPc = k => cs.some(c => String(k).startsWith(c.pc + "|"));
+  const pcDe = (k, dica) => {
+    if (dica && cs.some(c => c.pc === dica)) return dica;
+    const donos = cs.filter(c => (c.para_voce || []).some(x => chavePv(x) === k));
+    return donos.length === 1 ? donos[0].pc : pr;
+  };
+  const dicaDe = k => {
+    const r = pvRespondidos[k], n = notasMaestro.find(x => x.chave === k), s = pvSlack[k];
+    const p = s && s.pedido && pedidos.find(x => x.id === s.pedido);
+    return (r && r.maestro) || (n && n.maestro) || (p && p.pc) || "";
+  };
+  const mover = (m, livre) => {
+    const out = {};
+    for (const [k, v] of Object.entries(m || {})) {
+      const pre = livre && k.startsWith("livre:") ? "livre:" : "", b = k.slice(pre.length);
+      out[temPc(b) ? k : `${pre}${pcDe(b, dicaDe(b))}|${b}`] = v;
+    }
+    return out;
+  };
+  pvResolvidos = mover(pvResolvidos); pvRespondidos = mover(pvRespondidos); pvSlack = mover(pvSlack);
+  pvRascunhos = mover(pvRascunhos, true); pvAdiados = mover(pvAdiados); rdPedidos = mover(rdPedidos); rdRodei = mover(rdRodei);
+  for (const n of notasMaestro) if (n && n.chave && !temPc(n.chave)) n.chave = `${pcDe(n.chave, n.maestro)}|${n.chave}`;
+  for (const l of typeof locais !== "undefined" ? locais : [])
+    if (l && l.pv && l.pv.chave && !temPc(l.pv.chave)) l.pv.chave = `${pcDe(l.pv.chave, l.pv.maestro)}|${l.pv.chave}`;
+  salvarPv(); salvarPvPrefs(); salvarRd();
+  if (typeof guardarFila === "function") guardarFila();
+  store.set("seaninho.pvChaves", "2");
+}
+// O índice do item no quadro da central dele, pela chave (-1: saiu da lista, com o aviso).
 function pvIndice(chave) {
-  const o = orquestraDe(Object.values(pcs));
-  const i = ((o && o.para_voce) || []).findIndex(it => chavePv(it) === chave);
-  if (i < 0) avisar("appAviso", `Esse item saiu do Para você: o ${nomeMaestro(true)} atualizou a lista.`, {});
-  return i;
+  const it = pvItemAgora(chave);
+  if (!it) avisar("appAviso", `Esse item saiu do Para você: o ${nomeMaestro(true)} atualizou a lista.`, {});
+  return it ? it.i : -1;
+}
+// 18/12: o item de um toque: pela chave (texto, em qualquer central; sem ele, o aviso de que saiu) ou, como antes, pelo
+// índice no quadro da principal (número; -1 = nenhum).
+function pvItemDe(k) {
+  if (typeof k === "number") {
+    const cs = pvCentrais();
+    return k >= 0 && cs.length ? pvTodos(cs).find(it => it.central.pc === cs[0].pc && it.i === k) || null : null;
+  }
+  if (k == null || k === "") return null;
+  const it = pvItemAgora(String(k));
+  if (!it) avisar("appAviso", `Esse item saiu do Para você: o ${nomeMaestro(true)} atualizou a lista.`, {});
+  return it;
 }
 function salvarPv() {
   const agora = Date.now(), vivo = t => agora - t < PV_GUARDA_MS;
@@ -3781,11 +4162,11 @@ function salvarPv() {
   store.set("seaninho.pvRespondidos", JSON.stringify(pvRespondidos));
   store.set("seaninho.notasMaestro", JSON.stringify(notasMaestro));
 }
-// Os itens que aparecem (o resolvido aqui some até o maestro tirar), com o índice no quadro e a chave.
-function itensParaVoce(o) {
+// Os itens que aparecem (o resolvido aqui some até o maestro tirar), com o índice no quadro e a chave. 18/12: de todas
+// as centrais (o: só os da central desse PC, com as mesmas chaves; cs: as centrais já lidas).
+function itensParaVoce(o, cs) {
   const agora = Date.now();
-  return ((o && o.para_voce) || []).map((it, i) => { const chave = chavePv(it); migrarPv(it, chave); return {...it, i, chave}; })
-    .filter(it => !(agora - (pvResolvidos[it.chave] || 0) < PV_GUARDA_MS));
+  return pvTodos(cs || pvCentrais()).filter(it => (!o || it.central.pc === o.pc) && !(agora - (pvResolvidos[it.ke] || 0) < PV_GUARDA_MS));
 }
 // A sessão de um item que veio de uma (responder_para): a que o agente do maestro achou ou, pelo começo do id, uma das
 // que o celular tem do PC dela.
@@ -3807,24 +4188,27 @@ function respondidoPv(chave) {
   return !(p && ["erro", "cancelado"].includes(p.estado));
 }
 function marcarParaVoce(ss) {
-  const o = orquestraDe(Object.values(pcs));
-  if (!o) return;
-  for (const it of itensParaVoce(o)) {
-    if (respondidoPv(it.chave)) continue;
+  const agora = Date.now();
+  for (const it of itensParaVoce()) {   // 18/12: os itens de todas as centrais
+    // 18/12 (cético 3, achado 1): o item de uma central parada fica só no grupo recolhido (passo C), nunca no Esperando
+    // você pela sessão que perguntou (como o Slack parado no slackSoltos)
+    if (respondidoPv(it.ke) || pvItemParado(it, agora)) continue;
     const a = pvAlvo(it), s = a && a.achou && ss.find(x => x.pc === a.pc && x.id === a.sessao);
     if (s && !s.paraVoce) Object.assign(s, {paraVoce: it.texto, paraVoceI: it.i, paraVoceK: it.chave});
   }
 }
 
-function responderParaVoce(i, frase) {
-  const o = orquestraDe(Object.values(pcs)), it = o && (o.para_voce || [])[i];
-  if (!it) return;
-  const a = pvAlvo(it);
+// 18/12: k = a chave do item (ou, como antes, o índice no quadro da principal); a resposta vai à sessão que perguntou ou
+// à central DELE (a do quadro de onde ele veio), e a nota ao maestro, ao PC dessa central
+function responderParaVoce(k, frase) {
+  const it = pvItemDe(k), o = it && it.central;
+  if (!it || !o) return;
+  const a = pvAlvo(it), i = it.i;
   if (a && a.achou) {   // a sessão que perguntou, no PC dela; a resposta leva o item citado
     abrir(a.pc, a.sessao);
-    citando = {id: "pv:" + i, nome: `Para você (${nomeMaestro(true)})`, texto: it.texto, mini: "",
-               cita: Chat.citacao({nome: `${nomeMaestro()} · Para você`, hora: horaDe(o.atualizado), texto: it.texto}),
-               pv: {chave: chavePv(it), item: it.texto, pc: a.pc, sessao: a.sessao, nome: a.nome, maestro: o.pc}};
+    citando = {id: "pv:" + i, nome: `Para você (${nomeCentralPv(o, true)})`, texto: it.texto, mini: "",
+               cita: Chat.citacao({nome: `${nomeCentralPv(o)} · Para você`, hora: horaDe(o.atualizado), texto: it.texto}),
+               pv: {chave: it.ke, item: it.texto, pc: a.pc, sessao: a.sessao, nome: a.nome, maestro: o.pc}};
   } else {
     if (!o.sessao) return;
     abrir(o.pc, o.sessao);
@@ -3851,16 +4235,18 @@ function registrarResposta(pv, pedido, texto) {
                                      sessao: pv.sessao, maestro: pv.maestro, resposta: Chat.separarCitacao(texto).texto.slice(0, 600), t: Date.now()});
   salvarPv();
 }
-function resolverParaVoce(i, tipo = "resolvido") {
-  const o = orquestraDe(Object.values(pcs)), it = o && (o.para_voce || [])[i];
-  if (!it) return;
-  const agora = Date.now(), nota = {tipo, ref: novoId(), chave: chavePv(it), item: it.texto, maestro: o.pc,
+// 18/12: k = a chave do item (ou o índice no quadro da principal); a nota vai ao PC da central do item
+function resolverParaVoce(k, tipo = "resolvido") {
+  const it = pvItemDe(k), o = it && it.central;
+  if (!it || !o) return;
+  const agora = Date.now(), nota = {tipo, ref: novoId(), chave: it.ke, item: it.texto, maestro: o.pc,
                                     de: (it.slack && it.slack.de) || "", t: agora, depois: agora + PV_DESFAZER_MS};
-  pvResolvidos[nota.chave] = agora;
-  notasMaestro.push(nota);
+  // 18/12: a mesma mensagem do Slack no quadro da outra central (it.irmaos) sai das duas, com a nota a cada maestro
+  const notas = [nota, ...(it.irmaos || []).map(x => ({...nota, ref: novoId(), chave: x.ke, item: x.texto || nota.item, maestro: x.pc}))];
+  for (const n of notas) { pvResolvidos[n.chave] = agora; notasMaestro.push(n); }
   salvarPv(); desenharInicio(); desenharSessoes();
-  avisar("appAviso", tipo === "slack_ja" ? `Marcado como respondido no Slack: o ${nomeMaestro(true)} tira da lista.` : `Marcado como resolvido: o ${nomeMaestro(true)} tira da lista.`,
-         {ok: true, rotulo: "Desfazer", passa: true, acao: () => desfazerResolvido(nota)});
+  avisar("appAviso", tipo === "slack_ja" ? `Marcado como respondido no Slack: o ${nomeCentralPv(o, true)} tira da lista.` : `Marcado como resolvido: o ${nomeCentralPv(o, true)} tira da lista.`,
+         {ok: true, rotulo: "Desfazer", passa: true, acao: () => notas.forEach(desfazerResolvido)});
   setTimeout(() => processarNotas().then(m => m && desenharInicio()), PV_DESFAZER_MS + 300);
 }
 function desfazerResolvido(nota) {
@@ -3868,7 +4254,7 @@ function desfazerResolvido(nota) {
   delete pvResolvidos[nota.chave];
   notasMaestro = notasMaestro.filter(n => n !== nota);
   salvarPv(); desenharInicio(); desenharSessoes();
-  if (!ainda) avisar("appAviso", `O ${nomeMaestro(true)} já tinha sido avisado de que está resolvido; o item volta aqui.`, {});
+  if (!ainda) avisar("appAviso", `O ${nomeDoPcCentral(nota.maestro, true)} já tinha sido avisado de que está resolvido; o item volta aqui.`, {});
 }
 // Manda ao PC do maestro os avisos que já podem ir: o "respondido" quando a resposta entrou na sessão, o "resolvido"
 // depois do tempo do "Desfazer". Falhou (sem internet): tenta de novo em 30 s. Devolve se mudou algo.
@@ -4110,8 +4496,8 @@ function cartaoPc(p, {o, viz, falhas, ss, agora}) {
   const minhas = ss.filter(s => s.pc === pc && !s.desligado);
   const trab = minhas.filter(s => s.estado === "trabalhando").length, esp = minhas.filter(s => Lista.estadoDe(s, agora) === "esperando").length;
   const fundo = minhas.filter(s => s.fundo).length;   // 0.9.0.15: as de segundo plano também vêm na lista
-  const sessoes = `<button class="pc-ses" data-pcs-sessoes="${esc(pc)}"><span>💬 ${minhas.length ? plural(minhas.length, "sessão", "sessões")
-    : desligadoHa(p) ? "Sessões guardadas (PC desligado)" : "Nenhuma sessão aberta"}${trab ? ` · ${trab} trabalhando` : ""}${esp ? ` · ${esp} esperando você` : ""}${
+  const sessoes = `<button class="pc-ses" data-pcs-sessoes="${esc(pc)}"><span>💬 ${minhas.length ? plural(minhas.length, "ninja", "ninjas")
+    : desligadoHa(p) ? "Ninjas guardados (PC desligado)" : "Nenhum ninja aberto"}${trab ? ` · ${trab} trabalhando` : ""}${esp ? ` · ${esp} esperando você` : ""}${
     fundo ? ` · ${fundo} em segundo plano` : ""}</span><span class="ir">Ver ›</span></button>`;
   const conta = p.hoje && p.hoje.conta && p.hoje.conta.email ? `<div class="pc-sec pc-cc"><h4>Conta do Claude</h4>${contaCartao(p, false)}</div>` : "";
   const lig = Pcs.podeLigar(p), placa = (e.placas || []).find(x => x && x.tipo === "cabo");
@@ -4140,7 +4526,7 @@ function cartaoPc(p, {o, viz, falhas, ss, agora}) {
 function blocoMaestro(o, agora) {
   if (!o) return "";
   const parado = o.atualizado && agora / 1000 - o.atualizado > 45 * 60;
-  // o cético de 14/12: o loop da orquestra do Suna, com a vila no nome quando o Hokage do app é o do WIN
+  // o cético de 14/12: o loop da orquestra do Suna; 17/12: com o nome do PC (o Kazekage)
   const nome = o.pc ? nomeDaCentralDoPc(o.pc) : (o.nomeMaestro || "Maestro");
   return `<section class="pcc"><div class="pc-topo"><span class="ico" aria-hidden="true">🎼</span><div class="nome"><b>${esc(nome)}</b><small>no ${esc(nomeCurtoPc(o.pc))}</small></div></div>
     <div class="pc-linhas" style="margin-top:8px">vigia ${o.vigia === true ? "ligada" : o.vigia === false ? `<span class="alerta critico">desligada</span>` : "sem leitura"} · última volta ${
@@ -4411,7 +4797,7 @@ function contasIaCtx(lista, agora) {
     if (ContasIa.mudouConta(contaVista[p.pc], nome)) contaAnim[p.pc] = agora;
     contaVista[p.pc] = nome;
   }
-  return {agora, online, nome: p => nomeCurtoPc(p.pc), bloco: miaBloco,
+  return {agora, online, nome: p => (window.Kages && Kages.vila(p.pc) ? Kages.curto(p.pc) : nomeCurtoPc(p.pc)), bloco: miaBloco,   // kages 15/12: Konoha, Suna
     antigo: p => miaTem() && Lista.compararVersao(p.versao, ModoIa.AGENTE) < 0,
     por: p => {
       const info = miaTem() ? miaInfo(p.pc) : {bloco: null}, st = statusTrocaConta(p), res = miaRes[p.pc];
@@ -4421,8 +4807,90 @@ function contasIaCtx(lista, agora) {
     },
     sessoes: pc => todasSessoes().filter(s => s.pc === pc), estado: s => Lista.estadoDe(s, agora),
     limite: s => window.Limite ? Limite.daSessao(s, agora) : (s.limite ? {} : null),
-    agenteAtual: AGENTE_ATUAL, vps: maquinas().filter(p => online(p)).map(p => p.pc), escolhida: store.get("seaninho.contas.aba")};
+    agenteAtual: AGENTE_ATUAL, vps: maquinas().filter(p => online(p)).map(p => p.pc), escolhida: store.get("seaninho.contas.aba"),
+    kumo: window.Kages ? kageMaquina() : null, kage: window.Kages ? kageInfo : null, pcsMapa: pcs};   // kages 15/12: a aba da Kumo e o Kage de cada PC
 }
+// kages 15/12: o Kage de cada PC é a central que o PC publica (Pcs.centrais, a mesma do Menu e do Chat), achada entre as
+// kages: sessões abertas dele; o Raikage é a máquina da VPS (a linha que o celular já recebe). O Falar sai pelos envios de sempre
+function kageInfo(p) {   // kages
+  const c = Pcs.centrais ? Pcs.centrais(Object.values(pcs), {online}).find(x => x.pc === p.pc) : null;   // kages
+  const s = c && c.sessao && window.NavOrq && NavOrq.acharSessao ? NavOrq.acharSessao(todasSessoes(), c.pc, c.sessao) : null;   // kages
+  return {publicou: !!c, sessao: s ? String(s.id) : (c && c.sessao) || "", achada: !!s, ligado: online(p),   // kages
+    titulo: s ? s.titulo || "" : "", estado: s ? ESTADO_ROT[Lista.estadoDe(s, agoraRede())] || "" : ""};   // kages
+}   // kages
+const kageMaquina = () => maquinas().find(p => window.Kages && Kages.vila(p.pc) === "kumo") || null;   // kages: só a VPS (outra máquina da fila não vira a Kumo)
+const kageAlvo = v => { const p = pcsDeVerdade().find(x => Kages.vila(x.pc) === v); return p ? Kages.kageDoPc(p, kageInfo(p)) : null; };   // kages
+// kages_chat 18/12 (o pedido do Arthur às 13h0x: «na aba chat… escolher entre as 3 opções Hokage, kazekage e Raikage»; o
+// kages_chat: contrato seletor-kages, A1): o Kage escolhido fica no aparelho (KagesChat.escolha) e é o que o Chat abre; sem
+// kages_chat: escolha, a principal de hoje (hokageDe, pelo NavOrq.centralParaChat de sempre). Hokage e Kazekage: a central
+// kages_chat: do PC deles (o kageInfo: Pcs.centrais + NavOrq.acharSessao), também com o PC desligado (só para ler); sem
+// kages_chat: central, o «Chat vazio» do NavOrq daquele PC. O Raikage: a conversa da fila da VPS no #tabChat e a caixa
+// kages_chat: dele no #tabChatKumo (passo A2: o envio pela ação maquina/enviar, o recibo pelo Maquinas.lerPedido)
+const kcTem = () => !!(window.KagesChat && window.Kages);   // kages_chat: a casca sem o kages_chat.js fica no Chat de sempre
+const kcEscolha = () => kcTem() ? KagesChat.escolha() : "";   // kages_chat
+const kcPc = v => (v === "konoha" || v === "suna") ? pcsDeVerdade().find(x => Kages.vila(x.pc) === v) || null : null;   // kages_chat
+function kcCentral() {   // kages_chat: undefined = sem escolha (a regra de sempre); null = o #tabChat; senão {pc, id}
+  const v = kcEscolha();   // kages_chat
+  if (!v) return undefined;   // kages_chat
+  const p = kcPc(v), i = p ? kageInfo(p) : null;   // kages_chat
+  return i && i.achada ? {pc: p.pc, id: i.sessao} : null;   // kages_chat
+}   // kages_chat
+function kcUltimo() {   // kages_chat: o «Chat vazio» do PC escolhido (o «Reabrir» dele); null = o ultimoParaChat de sempre
+  const v = kcEscolha(), p = kcPc(v);   // kages_chat
+  // kages_chat: 18/12 (o cético do A2): Hokage ou Kazekage escolhido e o PC dele fora da lista: um «Chat vazio» sem PC (nunca o
+  // ultimoParaChat, que pode ser a central do outro PC, com o «Reabrir» e o nome errados)
+  if (!p) return v === "konoha" || v === "suna" ? {pc: "", sessao: ""} : null;   // kages_chat
+  return ultimoDoPc(p.pc) || {pc: p.pc, sessao: ""};   // kages_chat
+}   // kages_chat
+// kages_chat: o nome do Kage escolhido, também com o PC fora da lista (18/12, o cético do A2)
+const kcNome = () => { const v = kcEscolha(); return v === "konoha" || v === "suna" ? KagesChat.NOMES[v].titulo : ""; };   // kages_chat: «O Kazekage não está aberto agora»
+const kcDados = () => ({pcs: pcsDeVerdade(), info: kageInfo, sessoes: todasSessoes(), estadoDe: s => Lista.estadoDe(s, agoraRede()),   // kages_chat
+  maquina: kageMaquina(), agora: agoraRede(), pcsMapa: pcs, pedidos});   // kages_chat: os pedidos (A2: a conversa do Raikage)
+// kages_chat: a faixa na conversa de uma central (#dKages), acesa a do PC dela (o Menu > Hokage também acende), e a última fala vista
+function kcDetalhe(s, cen) {   // kages_chat
+  const el = $("dKages");   // kages_chat
+  if (!el) return;   // kages_chat
+  const v = cen && s && kcTem() ? Kages.vila(s.pc) : "";   // kages_chat
+  if (v === "konoha" || v === "suna") KagesChat.marcarVisto(v, s);   // kages_chat
+  por(el, v ? KagesChat.faixa(v) : "");   // kages_chat
+  el.classList.toggle("hidden", !v);   // kages_chat
+}   // kages_chat
+// kages_chat: a faixa no alto do #tabChat (o «Chat vazio»); com o Raikage, a conversa da fila da VPS no lugar do vazio e a
+// kages_chat: caixa dele no #tabChatKumo (o HTML só muda com o estado da VPS: o texto e o tipo voltam do aparelho).
+// kages_chat: entrando (o toque no Kage, o Chat do rodapé), a conversa rola até o fim
+function kcTabChat(entrando) {   // kages_chat
+  const el = $("tabChatKages"), corpo = $("tabChatCorpo"), cx = $("tabChatKumo");   // kages_chat
+  if (!el || !kcTem()) return;   // kages_chat
+  const o = hokageDe(Object.values(pcs)), v = KagesChat.acesa(kcEscolha(), o && o.pc);   // kages_chat
+  por(el, KagesChat.faixa(v) + (v === "kumo" ? KagesChat.painelKumo() : ""));   // kages_chat
+  const caixa = v === "kumo" && cx && typeof KagesChat.caixaKumo === "function";   // kages_chat: A2
+  if (caixa) { por(cx, KagesChat.caixaKumo()); KagesChat.pintarCaixa(cx, !!entrando); }   // kages_chat
+  if (cx) cx.classList.toggle("hidden", !caixa);   // kages_chat
+  if (corpo) corpo.classList.toggle("hidden", v === "kumo");   // kages_chat
+}   // kages_chat
+// kages_chat: o toque num Kage (a escolha já guardada): a central dele abre por cima; sem central (ou o Raikage), o #tabChat
+function kcEscolher(v, k) {   // kages_chat
+  if (v !== "kumo" && k && k.sessao && k.pc) return abrir(k.pc, k.sessao);   // kages_chat
+  if (aberta) fechar();   // kages_chat
+  mostrarAba("Chat");   // kages_chat
+  kcTabChat(true);   // kages_chat
+}   // kages_chat
+// kages: ao Kage de um PC, o enviarLocal de sempre (o balão na conversa da central, a fila sem rede, o ✓ e o ✓✓), direto
+async function kageEnviarPc(alvo, corpo) {   // kages
+  const local = {id: idLocal(), sessao: alvo.sessao, de: "eu", texto: corpo, t: Math.floor(Date.now() / 1000), mini: "", grande: "", mime: ""};   // kages
+  await enviarLocal(local, {pc: alvo.pc, sessao: alvo.sessao, titulo: alvo.sessaoTitulo || "", texto: corpo, direto: true});   // kages
+  // kages: recusado, o balão sai da conversa (como no envio do «Manda»): o «Tentar de novo» é o da folha, e a mesma mensagem não chega duas vezes
+  if (local.sinal === "erro") { locais = locais.filter(x => x !== local); guardarFila(); desenharDetalhe(); }   // kages
+  return local;   // kages
+}   // kages
+// kages: o erro que chega DEPOIS do envio (a fila que o banco recusa ao drenar, o pedido aceito que vira erro no PC) e
+// kages: aparece na folha: o balão daquele envio sai da conversa (o pedido do banco pelo ocultar, como no reenviarPedido),
+// kages: e o «Tentar de novo» da folha não deixa duas mensagens (15/12, a conferência)
+function kageTirarBalao(local) {   // kages
+  if (!local) return;   // kages
+  if (local.pedidoId) ocultar(local.pedidoId);   // kages
+  locais = locais.filter(x => x !== local); guardarFila(); desenharDetalhe();   // kages
+}   // kages
 function blocoContasIa(lista, agora) {
   if (!window.ContasIa || !lista.length) return "";
   return ContasIa.bloco(lista, contasIaCtx(lista, agora));
@@ -4431,7 +4899,16 @@ function desenharContas() {   // 07/12: a aba Contas (contas_pc.js), uma aba por
   if (aba !== "Contas" || !window.ContasPc) return;
   const agora = agoraRede(), lista = pcsDeVerdade().sort((a, b) => a.pc.localeCompare(b.pc));
   por($("tabContas"), ContasPc.tela(lista, contasIaCtx(lista, agora)));
+  ciFundos($("tabContas"));   // 09/12: a vila de cada PC ao fundo do bloco (contas_ia.js)
 }
+// 09/12: o fundo ilustrado dos blocos .ci (a vila do PC, o Aldeia.retrato) depois que a página põe o HTML; guardado por
+// tamanho, vila e tema no ContasIa.fundos (a volta de 4 s não repinta). O fundo trocado (orq:fundo) e a tela girada refazem.
+function ciFundos(caixa) {
+  try { if (window.ContasIa && ContasIa.fundos) ContasIa.fundos(caixa); } catch (e) { /* o fundo é enfeite: nunca derruba a página */ }
+}
+function ciFundosTodos() { ciFundos($("tabContas")); ciFundos($("p-contasia")); }
+document.addEventListener("orq:fundo", ciFundosTodos);
+addEventListener("resize", () => { clearTimeout(ciFundosTodos.t); ciFundosTodos.t = setTimeout(ciFundosTodos, 300); });
 // os toques do painel: o ⇄ (a folha do Modo da IA com o ensaio), o ↻ (a confirmação), o × do resultado, a Saúde do PC, a
 // VPS e a conversa da sessão parada no limite. A troca de aba (toque, setas e deslize) é do ContasPc.ligar.
 $("tabContas").addEventListener("click", e => {
@@ -4577,13 +5054,12 @@ function ultimoParaChat() {
   if (ultimoMaestro && ultimoMaestro.pc && ligado(ultimoMaestro.pc)) return ultimoMaestro;
   return Object.values(ultimosMaestros).find(m => m && m.pc && m.sessao && ligado(m.pc)) || ultimoMaestro;
 }
-// O nome da central de um PC no "Reabrir": o da principal (o Hokage do app) sem a vila; o de outro PC, com a vila
-// ("Reabrir o Hokage do Suna"), quando a principal agora é a de outro PC com sessão
+// O nome da central de um PC no "Reabrir". 17/12: pelo PC (Pcs.nomeDaCentral): "Reabrir o Kazekage" no Suna, como no PC
 function nomeDaCentralDoPc(pc, meio = false) {
   const um = ultimoDoPc(pc), o = orquestraDoPc(pc);
   const n = (um && um.nome) || (o && o.nomeMaestro !== "Maestro" && o.nomeMaestro) || nomeHokage();
   const base = meio && n === "Maestro" ? "maestro" : n, h = hokageDe(Object.values(pcs));
-  return h && h.pc !== pc && h.sessao && Pcs.nomeDaCentral ? Pcs.nomeDaCentral(base, pc, false) : base;
+  return Pcs.nomeDaCentral && pc ? Pcs.nomeDaCentral(base, pc, !(h && h.pc !== pc && h.sessao)) : base;
 }
 // O 🎼 no cartão do PC (o cético de 14/12): o de antes (o PC da orquestra da aba, `o`) e cada PC que publica a orquestra
 // com a central aberta agora ou já conhecida (o WIN também, não só o primeiro da lista)
@@ -4614,7 +5090,7 @@ function menuDoPc(pc, ancora) {
     if (aceita.includes("bloquear")) itens.push(["🔒 Bloquear agora", () => enviarEnergia(pc, "bloquear")]);
     itens.push(["⏻ Hibernar, reiniciar ou desligar…", () => abrirFolhaEnergia(pc)]);
   }
-  itens.push(["💬 Ver as sessões deste PC", () => verSessoesDoPc(pc)]);
+  itens.push(["💬 Ver os ninjas deste PC", () => verSessoesDoPc(pc)]);
   itens.push([avisosLigados(pc) ? "🔕 Não avisar quando cair ou voltar" : "🔔 Avisar quando cair ou voltar", () => alternarAvisoPc(pc, !avisosLigados(pc))]);
   abrirMenu(itens, ancora);
 }
@@ -4638,7 +5114,7 @@ function abrirFolhaEnergia(pc) {
   folhaEnergia = {pc};
   $("folha").innerHTML = `<div class="pega"></div><h4 class="en-titulo">Desligar o ${esc(pc)}?</h4>
     ${avisos.length ? `<ul class="en-avisos">${avisos.map(a => `<li class="${a.forte ? "forte" : ""}"><span aria-hidden="true">${a.ico}</span><span>${esc(a.texto)}</span></li>`).join("")}</ul>` : ""}
-    ${trab ? `<label class="en-esperar"><input type="checkbox" id="enEsperar" checked> Esperar as sessões terminarem (até 2 h)</label>` : ""}
+    ${trab ? `<label class="en-esperar"><input type="checkbox" id="enEsperar" checked> Esperar os ninjas terminarem (até 2 h)</label>` : ""}
     <p class="en-dica">Segure o botão por 1,5 s. Depois o PC conta 60 s: dá para cancelar aqui ou no próprio PC, e mexer nele cancela.</p>
     ${op("hibernar")}${op("reiniciar")}${op("desligar")}
     <button class="op en-nao" data-nf-fechar>Cancelar</button>`;
@@ -4696,7 +5172,7 @@ async function enviarEnergia(pc, acao, esperar = false) {
                               pedido_em: new Date(Date.now() + relogio).toISOString()});
       await voltaJa();
       return avisar("appAviso", acao === "bloquear" ? `✓ Bloqueando o ${nomeCurtoPc(pc)}.` : acao === "forcar" ? `✓ Forçando no ${nomeCurtoPc(pc)}.`
-        : `✓ O ${nomeCurtoPc(pc)} ${A.verbo} em 60 s${esperar ? ", depois que as sessões terminarem" : ""}, se ninguém cancelar.`, {ok: true});
+        : `✓ O ${nomeCurtoPc(pc)} ${A.verbo} em 60 s${esperar ? ", depois que os ninjas terminarem" : ""}, se ninguém cancelar.`, {ok: true});
     } catch (e) {
       if (!ehRede(e) || i === 2) return avisar("appAviso", `Não pedi: ${ehRede(e) ? "sem internet (nada vai acontecer no PC)" : motivoRede(e)}`, {erro: true, fica: true});
       await new Promise(r => setTimeout(r, 1500));
@@ -4847,7 +5323,7 @@ function acoesDe(pc) { return ((pcs[pc] && pcs[pc].hoje && pcs[pc].hoje.acoes) |
 function pedirAcao(pc, id, acao) {
   const s = todasSessoes().find(x => x.id === id && x.pc === pc);
   if (!s) return;
-  if (!confirm(`Pedir à sessão “${s.titulo}”: ${acao.rotulo}?${acao.dica ? "\n\n" + acao.dica : ""}`)) return;
+  if (!confirm(`Pedir ao ninja “${s.titulo}”: ${acao.rotulo}?${acao.dica ? "\n\n" + acao.dica : ""}`)) return;
   const texto = acao.texto.replaceAll("{sessao}", s.id).replaceAll("{titulo}", s.titulo || "");
   if (!aberta || aberta.id !== id) abrir(pc, id);
   const local = {id: idLocal(), sessao: id, de: "eu", texto, t: Math.floor(Date.now() / 1000), mini: "", grande: "", mime: ""};
@@ -5047,7 +5523,10 @@ function cartaoVidro(p, c, {status, ocupado}) {
     const card = [...document.querySelectorAll(".cg-celular")].find(x => x.dataset.pc === p.pc);
     if (card) ContaGlass.fx(document, window, card.querySelector(".cg-card"), fx, {para: vm.modo, corpo: `ninja/${quem}-corpo-${cor}.webp`});
   }, 60);
-  return `<div class="cg cg-celular" data-pc="${esc(p.pc)}" data-modo="${vm.modo === "proxy" ? "proxy" : "pool"}" data-tema="noite" data-fase="${esc(vm.fase)}">`
+  // 09/12: a vila do PC ao fundo do vidro (Konoha no WIN, a Vila da Areia no notebook), como no .ci: o data-vila aqui e o
+  // retrato no .cg-card pelo ContasIa.fundos (o conta_glass.js, igual ao do Pro, não muda)
+  const vila = window.ContasIa && typeof window.ContasIa.vilaDe === "function" ? window.ContasIa.vilaDe(p.pc) : "";
+  return `<div class="cg cg-celular" data-pc="${esc(p.pc)}"${vila ? ` data-vila="${esc(vila)}"` : ""} data-modo="${vm.modo === "proxy" ? "proxy" : "pool"}" data-tema="noite" data-fase="${esc(vm.fase)}">`
     + `<div class="cg-pagina"><i class="cg-orb o1"></i><i class="cg-orb o2"></i><i class="cg-orb o3"></i><div class="cg-card">${h}</div></div></div>${status}`;
 }
 
@@ -5055,7 +5534,7 @@ async function trocarConta(pc, botao) {
   const p = pcs[pc];
   if (!p || !online(p) || (miaBloco(p) || {}).modo === "proxy") return;
   if (modoTrocando(p)) return avisar("appAviso", "Trocando o modo agora: a conta fica para depois.", {erro: true});
-  if (!confirm(`Trocar a conta do Claude no ${pc}?\n\nO switcher escolhe a conta do pool com mais folga. As sessões abertas continuam, já na conta nova.`)) return;
+  if (!confirm(`Trocar a conta do Claude no ${pc}?\n\nO switcher escolhe a conta do pool com mais folga. Os ninjas abertos continuam, já na conta nova.`)) return;
   botao.disabled = true;
   try {
     trocas[pc] = await rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify({acao: "trocar_conta"})});
@@ -5756,8 +6235,8 @@ const ondeResponde = s => s && s.herdr ? "no Herdr" : "na aba do PC";
 const respondeHerdr = s => !s || !s.herdr || agenteNovo(s.pc, AGENTE_HERDR_QUADRO);
 const CLIPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>';
 const SETA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.5-7.5a1 1 0 0 0 0-1.8L3.4 3.6a.9.9 0 0 0-1.3 1L4 11l9 1-9 1-1.9 6.4a.9.9 0 0 0 1.3 1z"/></svg>';
-const NOME_SINAL = {mandando: "mandando", enviado: "enviado", entregue: "entregue", lido: "a sessão respondeu", erro: "não foi",
-                    esperando: "esperando para entrar", fila: "com o maestro: ainda não chegou à sessão"};
+const NOME_SINAL = {mandando: "mandando", enviado: "enviado", entregue: "entregue", lido: "o ninja respondeu", erro: "não foi",
+                    esperando: "esperando para entrar", fila: "com o maestro: ainda não chegou ao ninja"};
 // 0.9.0.15: o selo de por onde a mensagem foi, no rodapé do balão (Chat.SELO), e a frase inteira para o leitor de tela
 const NOME_SELO = {digitada: "digitada na aba do PC", maestro: "entregue pelo maestro", fundo: "retomada de fundo com a mensagem"};
 // As mensagens com erro que saíram do chat (Tentar de novo, Editar, Apagar), lembradas no aparelho por 3 dias: depois
@@ -5775,6 +6254,7 @@ let nLocal = 0;
 const reenviados = new Set();       // pedidos com erro que o toque mandou de novo: o balão velho sai
 const escolhas = {};                // id da enquete -> [{opcoes, outraMarcada, outra}]: o que está marcado na tela
 const abertos = new Set();          // balões longos abertos ("Ler mais")
+let vivoChat = null;                // vivo 18/12: o bloco vivo no chat (vivo_chat.js); null na casca velha (a cerca fica caixa de código)
 const errosAbertos = new Set();     // 07/12: os motivos de "Não entregue" abertos pelo toque (ficam abertos nas voltas)
 const vistas = {};                  // id da sessão -> a última sessão vista (o chat continua depois que ela fecha)
 let anexos = [];                    // [{id, b64, mime, mini}]: as imagens que vão no próximo envio (até 10)
@@ -5817,7 +6297,7 @@ function guardarMiniatura(id, urls) {   // as imagens mandadas daqui aparecem no
 const agenteNovo = (pc, minimo = AGENTE_CHAT) => !!(pcs[pc] && Chat.versaoMin(pcs[pc].versao, minimo));
 // A pergunta com opções e a permissão que o PC não responde daqui (respondivel falso). 0.9.0.15: a sessão do terminal,
 // do app e de segundo plano também recebe mensagem (pelo maestro ou de fundo), mas a mensagem não aperta o quadro dela
-const soNoPc = s => `Esta só se responde no PC${s.onde && s.onde !== "VS Code" ? ` (a sessão está no ${s.onde})` : ""}.`;
+const soNoPc = s => `Esta só se responde no PC${s.onde && s.onde !== "VS Code" ? ` (o ninja está no ${s.onde})` : ""}.`;
 const dentro = el => !!(document.activeElement && el.contains(document.activeElement) && document.activeElement !== el);
 const escrevendoEm = el => dentro(el) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 const horaDe = t => t ? new Date(t * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}) : "";
@@ -5888,14 +6368,16 @@ function desenharDetalhe(paraOFim = false) {
   const base = s || vistas[aberta.id] || {id: aberta.id, pc: aberta.pc, conversa: []};
   // 07/12 (o cético do pedido, F1): a central diz "Hokage", não o título automático do Claude Code ("Continuar aquí")
   const cr = window.ChatReserva ? ChatReserva.pintar(s) : null;   // chat_reserva 11/12: a faixa (o lado, o modelo, o Hub, a causa); null fora dele
+  if (window.ModeloCentral) ModeloCentral.pintar($("dModelo"), {central: !!s && ehCentral(s), painel: painelDe(pcs[aberta.pc]), conversa: s ? Chat.conversaDe(s) : []});   // 16/12: o modelo da central embaixo da caixa (só na central)
   micDoChat();   // chat_reserva 11/12 (o cético): o 🎤 some na conversa pessoal do chat reserva (e volta nas outras)
-  $("dTitulo").textContent = (silencioDe(aberta.pc, aberta.id) ? "🔕 " : "") + ((cr && cr.titulo) || (s && nomeDeCentral(s)) || base.titulo || (ped.find(p => p.titulo) || {}).titulo || "Sessão");
+  $("dTitulo").textContent = (silencioDe(aberta.pc, aberta.id) ? "🔕 " : "") + ((cr && cr.titulo) || (s && (rotuloDaSessao(s) || nomeDeCentral(s))) || base.titulo || (ped.find(p => p.titulo) || {}).titulo || "Sessão");   // personagens 08/12: o rótulo
+  { const av = $("dAvatar"), h = s && !cr ? retratoDe(s, 34) : ""; if (av) { por(av, h); av.classList.toggle("hidden", !h); } }   // personagens 08/12 (no chat reserva, sem retrato)
   const varios = pcsDeVerdade().length > 1;
   // 07/12: o #dChip só é reescrito quando muda (o por(), nos dois ramos, para o _html guardado nunca ficar velho): reescrito a
   // cada volta (~4 s), o Hokage em repouso recomeçava a respiração e o pisca (aos 6 s) nunca chegava
   if (!s) {
-    por($("dChip"), "Fechada"); $("dChip").className = "chip";
-    $("dSub").textContent = "A sessão não está mais aberta no PC"; $("dSub").className = "sub";
+    por($("dChip"), "Fechado"); $("dChip").className = "chip";
+    $("dSub").textContent = "O ninja não está mais aberto no PC"; $("dSub").className = "sub";
   } else {
     // 07/12 (a conferência dos prints): parada no limite (o aviso de limite é a última fala, o mesmo critério do cartão), o
     // topo diz "no limite · volta HHhMM", como a galeria e o Andamento, e nunca "Trabalhando"
@@ -5904,7 +6386,7 @@ function desenharDetalhe(paraOFim = false) {
       por($("dChip"), lim.tipo === "login" ? "Login vencido" : "No limite"); $("dChip").className = "chip limite";
       $("dSub").textContent = lim.rotulo || "no limite"; $("dSub").className = "sub lim";
     } else {
-      por($("dChip"), emRepouso(s) ? chipRepouso(s.estado) : esc(ESTADO[s.estado] || s.estado));
+      por($("dChip"), emRepouso(s) ? chipRepouso(s.estado, s) : esc(ESTADO[s.estado] || s.estado));
       $("dChip").className = "chip " + s.estado + (emRepouso(s) ? " orq" : "");
       $("dSub").textContent = s.estado === "trabalhando" ? "trabalhando…" : `${s.pasta} · ${s.onde}${varios ? " · " + s.pc : ""}`;
       $("dSub").className = "sub" + (s.estado === "trabalhando" ? " ativo" : "");
@@ -5922,7 +6404,7 @@ function desenharDetalhe(paraOFim = false) {
   const naFila = !!(s && s.na_fila && (enquete || respondePerm));
   let motivo = "";
   envioBloqueado = "";
-  if (!s) motivo = "A sessão não está mais aberta no PC.";
+  if (!s) motivo = "O ninja não está mais aberto no PC.";
   else if (!ligado) envioBloqueado = `O ${nomeCurtoPc(s.pc)} está desligado (visto ${ha(new Date(pcs[s.pc] ? pcs[s.pc].visto_em : 0).getTime())}). Pode escrever: a mensagem fica na caixa até ele ligar.`;
   else if (enquete || respondePerm) motivo = "";
   // 0.9.0.15: não existe mais "só entrego no VS Code". Com o agente 0.9.0.15 no PC da sessão vale o "entregavel" dele
@@ -5992,6 +6474,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   // 0.8.9: com o dedo num balão (arrastar para responder, toque longo) ou um menu aberto, espera a próxima volta
   if (!forcar && !paraOFim && (gestoBalao || !$("dMenuBalao").classList.contains("hidden") || !$("tabMenu").classList.contains("hidden")
       || (window.Reacoes && Reacoes.aberto()))) return;   // 12/11: a fileira solta, a grade do "+" ou a hora do chip abertas
+  if (!forcar && vivoChat && vivoChat.ocupado()) return;   // vivo 18/12: o dedo arrastando um widget do bloco vivo (a divisão, a ordem, as colunas)
   const meus = locais.filter(l => l.sessao === s.id);
   const linhas0 = Chat.montar(s, pedidos.filter(p => !reenviados.has(p.id) && !ocultos[p.id]), meus, Date.now());
   // 04/12: o @ (arroba.js): o balão do Arthur sem a marca e com o "Para @…" e, logo depois dele, a resposta de cada sessão
@@ -6003,6 +6486,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   if (window.FixadasMsg) FixadasMsg.pintar(s, window.Arroba ? Arroba.paraReacoes(linhas) : linhas);   // 07/12: as fixadas da central, os selos e a faixa (sem as respostas do @, como as reações)
   // /fixar
   if (window.Manda) Manda.preparar(s, linhas);   // manda 14/12: as respostas da conversa e os pedidos de «Manda?» (só na central); o par já na tela se repinta
+  if (vivoChat) vivoChat.preparar(s, linhas);   // vivo 18/12: os blocos vivos das falas do Claude, a versão que vale de cada id e as decisões já mandadas
   const viva = sessaoAberta();
   if (viva && viva.id === s.id && viva.permissao && !viva.enquete)   // o pedido de permissão que espera: no fim
     linhas.push({tipo: "msg", id: "perm:" + viva.permissao.id, de: "claude", texto: "", t: viva.permissao.t || 0, permissao: viva.permissao});
@@ -6039,6 +6523,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   caixa.innerHTML = html;
   if (window.Links) Links.enfeitarDom(caixa); if (window.Lapis) Lapis.enfeitarDom(caixa);   // 04/12: links como botão e o lápis nas fotos
   if (window.Manda) Manda.enfeitarDom(caixa);   // manda 14/12: «Manda / Não manda» embaixo do balão do Hokage que pede
+  if (vivoChat) vivoChat.enfeitarDom(caixa);   // vivo 18/12: cada lugar de bloco vivo vira o bloco (o mesmo nó entre os desenhos: o que ele mexeu fica)
   assinaturaChat = html;
   for (const [k, [x, y]] of Object.entries(rolos)) {
     const [id, i] = [k.slice(0, k.lastIndexOf("#")), Number(k.slice(k.lastIndexOf("#") + 1))];
@@ -6156,6 +6641,17 @@ async function buscarAlta(f) {
   throw new Error("ainda não chegou ao banco");
 }
 
+// 16/12: a linha «hora · Hokage · ● modelo» de cada fala do Claude (a central) e «hora · Chat reserva · ● modelo» (o chat
+// reserva); sem a marca de quem falou, nenhuma linha. Nome do modelo: o da fala (modelo_central.js; o do reserva, o rótulo
+// do chat_reserva.js). Fora dessas duas conversas, nada.
+function pePorModelo(l, s) {
+  if (!window.ModeloCentral) return window.ChatReserva ? ChatReserva.pe(l, s) : "";
+  if (window.ChatReserva && ChatReserva.ladoDe(s)) return ModeloCentral.pe(l, {quem: "Chat reserva", nome: ChatReserva.rotuloDoBalao(l, s)});
+  // 18/12 (a junção dos personagens): o «quem» da central pelo PC, como o nome dela (Pcs.nomeDaCentral: «Kazekage» em Suna)
+  if (ehCentral(s)) return ModeloCentral.pe(l, {quem: Pcs.nomeDaCentral ? Pcs.nomeDaCentral("Hokage", s.pc, true) : "Hokage",
+    nome: ModeloCentral.nomeDoModelo(l.modelo)});
+  return "";
+}
 function desenharLinha(l, ant, s) {
   if (l.tipo === "dia") return `<div class="dia"><span>${esc(l.rotulo)}</span></div>`;
   if (l.de === "aviso") {
@@ -6211,10 +6707,18 @@ function desenharLinha(l, ant, s) {
   if (citada.cita) corpo = `<button class="cita-balao" data-cita-hora="${esc(citada.cita.hora)}" data-cita-trecho="${esc(citada.cita.trecho)}">`
     + `<b>${esc(citada.cita.nome === "minha mensagem" ? "Você" : citada.cita.nome)}</b><span>${esc(citada.cita.trecho)}</span></button>` + corpo;
   const texto = citada.texto;
+  // vivo 18/12: a fala do Claude com bloco vivo (o HTML com o lugar de cada bloco; ela não recolhe no «Ler mais», o bloco
+  // fica à vista) e a minha decisão [Decisão …] como o selo curto do Konoha
+  const vivoHtml = !eu && texto && vivoChat ? vivoChat.html(l) : "", decisao = eu && texto && vivoChat ? vivoChat.decisao(texto) : "";   // vivo
   if (texto) {
-    const longo = texto.length > 700 || texto.split("\n").length > 14;
+    const mostrado = decisao || texto;   // vivo
+    const longo = !vivoHtml && (mostrado.length > 700 || mostrado.split("\n").length > 14);   // vivo: com bloco vivo, não recolhe
     const aberto = abertos.has(l.id);
-    corpo += `<div class="txt${eu ? "" : " md"}${longo && !aberto ? " longo" : ""}">${eu ? esc(texto) : Chat.marcacao(texto)}</div>`
+    // 18/12: a fala do Claude com os encaixes do ⚡ (o ```acao e o comando de PowerShell; o botão só na central: balaoComRaio)
+    // e, na release v55, também com o lugar de cada bloco vivo: com bloco vivo na fala, o balaoComRaio parte pelo
+    // Markdown.partirVivoComAcoes (os lugares do vivo e os encaixes do ⚡ no mesmo HTML), sem bloco vivo, como antes
+    const md = eu ? "" : l.de === "claude" && Chat.marcacaoComAcoes ? balaoComRaio(texto, s, l, !!vivoHtml) : vivoHtml || Chat.marcacao(texto);
+    corpo += `<div class="txt${eu ? "" : " md"}${longo && !aberto ? " longo" : ""}">${eu ? esc(mostrado) : md}</div>`   // vivo
       + (longo ? `<button class="mais" data-mais="${esc(l.id)}">${aberto ? "Mostrar menos" : "Ler mais"}</button>` : "");
   }
   if (l.nota) corpo += `<div class="nota"><span class="spin"></span>${esc(l.nota)}</div>`;
@@ -6228,7 +6732,7 @@ function desenharLinha(l, ant, s) {
     ? `<button class="erro-linha ${l.sinal}${erroAb ? " aberta" : ""}${erroLongo ? " longa" : ""}" data-erro="${esc(l.id)}" aria-expanded="${erroAb}" title="${esc(erroTx)}"><span class="erro-txt">${esc(erroTx)}</span>${erroLongo ? `<i class="erro-mais" aria-hidden="true">ler tudo</i>` : ""}</button>${acoesDaMsg(l)}`
     : eu && l.fila ? acoesDaMsg(l) : "";
   return `<div class="linha-msg ${eu ? "eu" : "ele"}${seguida ? " seguida" : ""}" data-id="${esc(l.id)}">${icone}`
-    + `<div class="bolha${l.enquete ? " enq" : ""}${!eu && !l.texto && !l.enquete ? " so-foto" : ""}">${corpo}<span class="hora">${selo}${horaDe(l.t)}${window.ChatReserva ? ChatReserva.pe(l, s) : ""}${sinal}</span></div>${erro}</div>`;   // chat_reserva 11/12: «hora · modelo» no chat reserva
+    + `<div class="bolha${l.enquete ? " enq" : ""}${!eu && !l.texto && !l.enquete ? " so-foto" : ""}${vivoHtml ? " tem-vivo" : ""}${decisao ? " vv-decisao" : ""}">${corpo}<span class="hora">${selo}${horaDe(l.t)}${pePorModelo(l, s)}${sinal}</span></div>${erro}</div>`;   // chat_reserva 11/12 e 16/12: «hora · quem · ● modelo» (pePorModelo); vivo 18/12: tem-vivo e vv-decisao
 }
 
 // ---- Enquete (a pergunta com opções do Claude) ------------------------------------------------------------
@@ -6333,7 +6837,7 @@ function desenharPermissao(perm, s) {
   const pode = s.respondivel && agenteNovo(s.pc, AGENTE_PERMISSAO) && respondeHerdr(s) && !!pcs[s.pc] && online(pcs[s.pc]) && !enviando && !fechado;
   // 20/11: o quadro que só está na tela do Herdr (sem o pedido na conversa) vem com o texto inteiro e as opções da tela
   const topo = perm.so_tela ? (perm.trava ? "🔒 Trava de segredos" : perm.tipo_tela === "confianca" ? "📁 Pergunta da pasta"
-      : perm.tipo_tela === "recado" ? "📨 Recado de outra sessão" : perm.modelo ? "🔄 Trocar de modelo" : "❓ Pergunta na tela do Herdr")
+      : perm.tipo_tela === "recado" ? "📨 Recado de outro ninja" : perm.modelo ? "🔄 Trocar de modelo" : "❓ Pergunta na tela do Herdr")
     : perm.plano ? "📋 Plano para aprovar" : (perm.trava ? "🔒 Trava de segredos" : "🔐 Pedido de permissão") + (perm.ferramenta ? " · " + esc(perm.ferramenta) : "");
   let h = `<div class="enq-topo">${topo}</div>`
     + `<div class="enq-q">${esc(Chat.tituloDaTela(perm.titulo))}</div>`;
@@ -6440,7 +6944,8 @@ function responderA(id) {
   const resumo = texto || (l.enquete ? "Enquete: " + l.enquete.perguntas[0].pergunta : l.permissao ? l.permissao.titulo : "");
   const doc = (l.docs || [])[0];
   const foto = fotos[0] ? fotos[0].nome : doc ? doc.nome : minis.length ? "enviada" : "";
-  citando = {id, nome: l.grupo ? l.grupo.nome : l.de === "sessao" ? (l.nome || "Sessão") : eu ? "Você" : "Claude", texto: resumo || (doc && !fotos[0] ? "📄 " + doc.nome : foto ? "📷 Foto" : ""),
+  // 18/12 (o contrato dos nomes): o chip mostra o personagem (grupo.ver, só na tela); a citação que vai leva o nome de verdade
+  citando = {id, nome: l.grupo ? (l.grupo.ver || l.grupo.nome) : l.de === "sessao" ? (l.nome || "Sessão") : eu ? "Você" : "Claude", texto: resumo || (doc && !fotos[0] ? "📄 " + doc.nome : foto ? "📷 Foto" : ""),
              mini: (fotos.find(f => f.src) || {}).src || minis[0] || "",
              cita: Chat.citacao({nome: nomeDe(l), hora: horaDe(l.t), texto: resumo, foto})};
   desenharCitando();
@@ -6481,7 +6986,7 @@ function abrirMenuBalao(linha) {
 function fecharMenuBalao() { $("dMenuBalao").classList.add("hidden"); }
 function pegarBalao(e) {
   const linha = e.target.closest(".linha-msg");
-  if (!linha || (e.button || 0) > 0 || e.target.closest("input, textarea, button, a, .opc, .md-rolo, .md-codigo pre")) return;
+  if (!linha || (e.button || 0) > 0 || e.target.closest("input, textarea, button, a, .opc, .md-rolo, .md-codigo pre, .vv, .vv-antigo")) return;   // vivo 18/12: o bloco vivo tem os gestos dele
   const g = gestoBalao = {linha, id: e.pointerId, x0: e.clientX, y0: e.clientY, modo: "", passou: false};
   g.longo = setTimeout(() => { if (gestoBalao === g && !g.modo) { g.modo = "longo"; abrirMenuBalao(linha); } }, 500);
 }
@@ -6622,6 +7127,19 @@ function enviarMensagem(corpo, im, pv = null, direto = !melhorar || semIa(sessao
   return enviarLocal(local, {pc: aberta.pc, sessao: aberta.id, titulo: s ? s.titulo : "", texto: corpo, direto,
                              ...(im ? {audio: im.b64, mime: im.mime} : {})});
 }
+// vivo 18/12: o «Enviar decisão» do bloco vivo no chat: a mensagem [Decisão …] do Konoha à sessão da conversa, pelo caminho
+// de sempre do chat (o enviarLocal: a fila e o «sem rede»), direto (sem o ✨ Melhorar: o texto vai como o Konoha manda)
+async function mandarVivo(texto, s) {   // vivo
+  if (!s || !s.pc || !s.id) return {ok: false, msg: "a conversa não está aberta"};   // vivo
+  const local = {id: idLocal(), sessao: s.id, de: "eu", texto, t: Math.floor(Date.now() / 1000), mini: "", grande: "", mime: ""};   // vivo
+  await enviarLocal(local, {pc: s.pc, sessao: s.id, titulo: s.titulo || "", texto, direto: true});   // vivo
+  if (local.sinal !== "erro") return {ok: true, fila: !!local.fila};   // vivo: sem rede, ela sai sozinha quando a rede voltar
+  locais = locais.filter(x => x !== local); guardarFila(); desenharDetalhe();   // vivo
+  return {ok: false, msg: String(local.erro || "").replace(/^Não saiu do celular: /, "")};   // vivo
+}   // vivo
+// vivo: por que não dá para mandar na conversa aberta (o PC sem caminho, a caixa fechada pela enquete ou pela prévia); "" = dá
+const semEnvioVivo = s => !aberta || !s || s.id !== aberta.id || s.pc !== aberta.pc ? ""   // vivo
+  : envioBloqueado.replace(/\s*Pode escrever:.*$/, "") || ($("dCompor").classList.contains("hidden") ? ($("dBloqueio").textContent || "a caixa desta conversa está fechada") : "");   // vivo
 // manda 14/12: o toque no «Manda / Não manda» (manda.js) sai pela resposta citada de sempre, o enviarLocal, direto (sem o
 // manda: ✨ Melhorar, que reescreveria a citação), na central em que ele tocou. O que o banco recusou sai do chat e o par volta.
 async function mandarManda(corpo, s) {   // manda
@@ -7075,7 +7593,7 @@ async function marcar(f) {
       $("texto").value = legenda; store.set("seaninho.rascunho." + sessao, legenda); ajustarCaixa();
     },
     aoEnviar: async (tela, legenda) => {
-      if (!aberta || aberta.id !== sessao || !podeMandar()) throw new Error("a sessão não está recebendo agora.");
+      if (!aberta || aberta.id !== sessao || !podeMandar()) throw new Error("o ninja não está recebendo agora.");
       const im = imagemDe(tela);
       let corpo = legenda.trim() || "Marquei na imagem o que precisa ajustar.";
       if (f.caminho) corpo += `\n(As marcações estão em cima de ${f.caminho})`;
@@ -7576,6 +8094,7 @@ async function desenharTudo(voltou) {
   desenharVpsAtividade();                  // pro-103: o painel aberto se refaz, com o cartão aberto
   desenharContas();   // 07/12: a aba Contas (contas_pc.js); o ponto do rodapé é do NavOrq.pintarSelos (tarefa 1)
   if (window.NavOrq) NavOrq.pintarSelos();   // 07/12: #nChat (falas novas do Hokage) e o ponto do #nContas
+  if (aba === "Chat") kcTabChat();   // kages_chat 18/12: o estado dos 3 Kages no alto do #tabChat
   desenharWorkflows(); desenharFrente();   // 0.9.0.4
   desenharTela24(); vigiarMinis();         // v24: as telas cheias (Decisões, Entregas, Meus pedidos) e as miniaturas
   rdConferirFolha();                       // v24: a folha do Rodar aberta confere se o comando do item mudou
@@ -8133,12 +8652,12 @@ function marcarNaFrente(it) {
     Marcar.editar({src: f.src, nome: f.arquivo || f.nome, legenda: "",
       aoEnviar: async (tela, legenda) => {
         const d = destinoDaMarcacao(it);   // de novo na hora de mandar (a sessão pode ter parado de receber)
-        if (!d) throw new Error("a sessão desta frente não está recebendo agora.");
+        if (!d) throw new Error("o ninja desta frente não está recebendo agora.");
         const im = imagemDe(tela), corpo = Workflows.textoDaMarcacao(it, f.arquivo || f.nome, legenda, d.maestro);
         const local = {id: idLocal(), sessao: d.id, de: "eu", texto: corpo, t: Math.floor(Date.now() / 1000), mini: im.mini,
           grande: urlAnexo(im), mime: im.mime};
         enviarLocal(local, {pc: d.pc, sessao: d.id, titulo: d.titulo, texto: corpo, direto: true, audio: im.b64, mime: im.mime});
-        avisar("appAviso", d.maestro ? `Mandei a marcação ao ${nomeMaestro(true)}.` : "Mandei a marcação para a sessão.", {ok: true});
+        avisar("appAviso", d.maestro ? `Mandei a marcação ao ${nomeMaestro(true)}.` : "Mandei a marcação para o ninja.", {ok: true});
       },
       aoEnviado: () => Marcar.fecharVisor()});
   };
@@ -8307,7 +8826,7 @@ function desenharFrente() {
   const agoraTxt = Workflows.agoraDaFrente(it), fasesTxt = Workflows.textoDasFases(Workflows.fasesDaFrente(it));
   por($("frProg"), `<section class="fr-sec" aria-label="Progresso"><h4>Progresso${dst && compacto ? `<span class="fr-compacto" role="button" data-fr-compacto="${esc(it.chave)}" aria-label="Mostrar a imagem em destaque" style="margin-left:auto">▣ Destaque</span>` : ""}</h4>${
       dst && !compacto ? destaqueHtml(it, {...dst, agora: "", textoFases: ""}, agora) : ""}${it.barra ? `<div class="fr-barra-g">${barraFrHtml(it.barra)}</div>`
-      : `<p class="fr-nota">${it.wf ? "O workflow desta sessão começou antes da frente." : "Nenhum workflow nesta frente agora: a barra aparece quando um Workflow roda na sessão."}</p>`}
+      : `<p class="fr-nota">${it.wf ? "O workflow deste ninja começou antes da frente." : "Nenhum workflow nesta frente agora: a barra aparece quando um Workflow roda no ninja."}</p>`}
     ${agoraTxt ? `<p class="fr-agora"><b>Agora:</b> ${esc(agoraTxt)}</p>` : ""}${fasesTxt ? `<p class="fr-agora">${esc(fasesTxt)}</p>` : ""}${agentesFrHtml(it)}
     ${rodando.length ? `<p class="fr-agora"><b>${agoraTxt ? "Rodando" : "Agora"}:</b> ${esc(rodando.join(", "))}</p>` : ""}${det.run ? runFrHtml(det.run) : ""}</section>`);
   observarDestaques();   // pro-95
@@ -8476,6 +8995,8 @@ const temV24 = () => typeof Decisoes !== "undefined" && typeof Entregas !== "und
 $("estiloV24").textContent = [window.Cards, window.Decisoes, window.Entregas, window.MeusPedidos, window.Rodar, window.Reacoes, window.ParaVoce].map(m => (m && m.CSS) || "").join("\n");
 $("estiloV24").textContent += " " + (window.Batelada ? Batelada.CSS : "");   // 02/12: a Batelada (Konoha)
 $("estiloV24").textContent += " " + [window.NavOrq, window.GaleriaSessoes, window.Andamento, window.ContasPc, window.Limite, window.InicioOrq].map(m => (m && m.CSS) || "").join("\n");   // 07/12: a navegação nova, a home e as Contas (especificação B)
+$("estiloV24").textContent += " " + (window.Kages ? Kages.CSS : "");   // kages 15/12: os Kages e a Kumogakure no Contas e IA
+$("estiloV24").textContent += " " + (window.KagesChat ? KagesChat.CSS : "");   // kages_chat 18/12: o seletor dos Kages no Chat
 
 // ---- as fotos e os lotes (CONTRATO seção 1): memória + aparelho ---------------------------------------------------
 // No aparelho (localStorage "sf:<id>:<tamanho>") só a miniatura pequena (até 40 KB), com teto de 2 MB (sai a mais
@@ -8776,6 +9297,7 @@ function desenharAldeiaDoChat() {
   const s = aberta ? sessaoAberta() : null, cen = ehCentral(s) && !!window.Aldeia && !!window.Batelada;
   $("detalhe").classList.toggle("aldeia", cen);
   $("dBatelada").classList.toggle("hidden", !cen || !temV24());
+  kcDetalhe(s, ehCentral(s));   // kages_chat 18/12: o seletor dos Kages só na conversa de uma central
   // fixar
   if (window.EmDia) EmDia.mostrarNoChat(cen);   // 07/12: o "Em dia N" só na conversa central
   // /fixar
@@ -8801,7 +9323,7 @@ function desenharLote() {
   const pv = $("dLotePv");
   pv.classList.toggle("hidden", !liga);
   if (liga) pv.innerHTML = Batelada.htmlPrevia(Batelada.previa($("texto").value));
-  $("texto").placeholder = liga ? "Um pedido por linha: cada linha vira uma sessão nova" : "Mensagem";
+  $("texto").placeholder = liga ? "Um pedido por linha: cada linha vira um ninja novo" : "Mensagem";
   if (window.Arroba) Arroba.lote(liga);   // 04/12: Lote e @ não se misturam (arroba.js)
   $("dLoteChip").classList.toggle("hidden", !liga);   // caixa 12/12: o Lote mora no «+»; ligado, o chip na caixa diz e desliga
   $("texto").closest(".caixa").classList.toggle("lote-on", liga);
@@ -8816,7 +9338,7 @@ $("texto").addEventListener("input", () => { if (loteLigado) desenharLote(); });
 // (sem a central, sem as pessoais, sem PC desligado; a que não entrega vem apagada com o porquê); a escolhida vira um chip
 // "Para". Cada cópia sai por um cel_pedir com id fixo (o banco não duplica na repetição; sem internet, sai de novo com o
 // mesmo id quando a rede volta) e a resposta de cada sessão volta ao chat, logo depois da pergunta
-if (window.Arroba) Arroba.ligar({doc: document, campo: $("texto"), lista: $("dArrobaLista"), chips: $("dArrobaChips"), botao: $("dArroba"),
+if (window.Arroba) Arroba.ligar({doc: document, campo: $("texto"), lista: $("dArrobaLista"), chips: $("dArrobaChips"), botao: $("dArroba"), personagemDe,   // personagens 08/12
   msgs: $("dMsgs"), sessoes: todasSessoes, aberta: sessaoAberta, ehCentral, pedidos: () => pedidos, versaoDe: pc => (pcs[pc] || {}).versao,
   rpc, acompanhar: tomar, store, horaDe, avisar: avisoChat, tirarAviso: msg => tirarAviso("dAviso", msg),   // 07/12: o "responda no PC" sai com a marca seguinte ou o envio
   redesenhar: () => { if (aberta) desenharDetalhe(); }, abrir, ajustar: ajustarCaixa, arrastouHa: () => Date.now() - arrastouBalao});
@@ -8903,7 +9425,7 @@ function desenharDecisoes(forcar = false) {
   const estados = {};
   for (const [k, v] of Object.entries(dcEstados)) if (!k.includes("#")) estados[k] = v.estado;
   let meio;
-  if (!item) meio = `<div class="dc24-vazio"><b>Nada esperando decisão agora 🎉</b>Quando uma sessão mandar um lote, ele aparece aqui (e chega um aviso).</div>`;
+  if (!item) meio = `<div class="dc24-vazio"><b>Nada esperando decisão agora 🎉</b>Quando um ninja mandar um lote, ele aparece aqui (e chega um aviso).</div>`;
   else if (!lote) meio = Decisoes.htmlSemConteudo(item);   // grande, só o índice ou pessoal: a frase, sem botões
   else meio = (modo ? `<div class="dc24-corr"><span>✎ Corrigindo o que você mandou${substitui ? ` em ${esc(Decisoes.rotuloData(substitui))}` : ""}</span><button type="button" data-dc24="sair">Sair</button></div>` : dcAndamento(lote))
     // o PC que recebe a resposta com o agente de antes da 0.9.0.14: dá para decidir, mas o Enviar não vai (diz já aqui)
@@ -9261,9 +9783,9 @@ function salvarRd() {
   store.set("seaninho.rd.pedidos", Object.keys(rdPedidos).length ? JSON.stringify(rdPedidos) : "");
   store.set("seaninho.rd.rodei", Object.keys(rdRodei).length ? JSON.stringify(rdRodei) : "");
 }
+// 18/12: o item de qualquer central (o pcCentral do ⚡ é o PC do quadro do item: it.central)
 function rdItem(chaveItem) {
-  const o = orquestraDe(Object.values(pcs));
-  return (o && itensParaVoce(o).find(it => it.chave === chaveItem)) || null;
+  return itensParaVoce().find(it => it.chave === chaveItem) || null;
 }
 // O sinal do "⚡ Rodar no PC" que o agente publica (hoje.painel.rodar = {ligado, motivo}; corretor de 12/11): ligado só
 // com as colunas da v9 pedidas ao banco e um celular aprovado. O bancoV9 da energia NÃO serve: com a v9 no banco e o
@@ -9319,18 +9841,72 @@ function rdPorQueNaoPc(pc) {
   if (Lista.compararVersao(p.versao, AGENTE_RODAR) < 0) return `rodar pelo celular pede o agente ${AGENTE_RODAR} no ${nomeCurtoPc(pc)}`;
   return sinalRodar(p).motivo || "o agente ainda não disse se pode rodar pelo celular";
 }
+// As opções do rodar.js para um item (a caixa do Para você e o ⚡ do balão da central, 18/12): o pcCentral é o PC do
+// quadro do item (it.central; o item de antes, sem ela, fica com a principal)
+function rdOpcoes(it) {
+  const o = (it && it.central) || orquestraDe(Object.values(pcs));
+  if (!o) return null;
+  // 18/12: o ⚡ que rodou e o ✓ Rodei pela chave do estado (com o PC da central): o de uma central nunca aparece na outra
+  const {lig, podem} = rdPcs(), r = rdPedidos[it.ke], rodei = rdRodei[it.ke], pcItem = rdPcDoItem(it);
+  const bloqueio = rede.ok === false ? "Sem internet" : "";
+  return {pcCentral: o.pc, pcs: podem, online: lig, conhecidos: rdConhecidos(), pcItem, pedido: r ? rdLinha(r, it.ke) : null, bloqueio,
+    ...(podem.length ? {} : {desligado: rdPorQueNao(pcItem || o.pc)}), ...(rodei ? {rodei: false} : {})};
+}
 function caixaRodar(it) {
   if (!temV24() || !it || it.slack) return "";
-  const o = orquestraDe(Object.values(pcs));
   // (o item com senha ou chave, "segredo", com o bloco mascarado no texto: a caixa só com a frase e o ✓ Rodei; sem o
   // bloco, o texto do agente já diz para ver no PC)
-  if (!o || !Rodar.comandoDoItem(it)) return "";
-  const {lig, podem} = rdPcs(), r = rdPedidos[it.chave], rodei = rdRodei[it.chave], pcItem = rdPcDoItem(it);
-  const bloqueio = rede.ok === false ? "Sem internet" : "";
-  return Rodar.htmlCaixa(it, {pcCentral: o.pc, pcs: podem, online: lig, conhecidos: rdConhecidos(), pcItem, pedido: r ? rdLinha(r, it.chave) : null, bloqueio,
-    ...(podem.length ? {} : {desligado: rdPorQueNao(pcItem || o.pc)}), ...(rodei ? {rodei: false} : {})})
-    + (rodei ? `<div class="pv-feito">✓ Você avisou o ${esc(nomeMaestro(true))} que rodou (${hm(new Date(rodei).toISOString())})</div>` : "");
+  const op = Rodar.comandoDoItem(it) ? rdOpcoes(it) : null;
+  if (!op) return "";
+  const rodei = rdRodei[it.ke], nm = it.central ? nomeCentralPv(it.central, true) : nomeMaestro(true);
+  return Rodar.htmlCaixa(it, op)
+    + (rodei ? `<div class="pv-feito">✓ Você avisou o ${esc(nm)} que rodou (${hm(new Date(rodei).toISOString())})</div>` : "");
 }
+// ---- 18/12 (CONTRATO-raio-no-chat, seção D): o ⚡ no balão da central ----------------------------------------------------
+// O Arthur, 18/12 06h34–06h35, pelo celular: «Não apareceu o ⚡️» e «Nas próximas coloca na própria mensagem do chat.». Na
+// fala do Claude da sessão da CENTRAL de um PC (a que a orquestra do PC publica: Pcs.sessaoDoMaestro), o bloco de comando
+// do nível de cima (o ```acao, ou o de PowerShell ou sem etiqueta: Markdown.comAcoes) ganha, ao lado do Copiar, o
+// «⚡ Rodar no <PC do item>» só quando um item rodável do Para você DESSA central tem o MESMO sha256 do comando
+// (Rodar.itemDoBloco). O toque abre a mesma folha do Para você (rdFolha) com a chave do item, e o pedido é o mesmo
+// rodar_comando {chave, sha} ao PC do item: nada do texto do balão vai ao PC. Sem o item (ainda não chegou, saiu, ou a fala
+// é de outra sessão): só o Copiar e, no ```acao, a linha «⚡ aparece quando a Ação sua chegar ao Para você». O comando de
+// administrador fica com a frase, o com senha com o cadeado, e o resultado (✓ Rodou · saída N) e o "Rodar de novo"
+// aparecem também no balão. Nunca na fala do Arthur, de outra sessão, nem dentro de citação ou de item de lista.
+const centralDoBalao = s => { const o = s && s.pc && s.id ? orquestraDoPc(s.pc) : null; return o && o.sessao && String(o.sessao) === String(s.id) ? o : null; };
+// comVivo (a release v55): a fala tem bloco vivo (o vivoChat.html dela não é vazio). Aí o HTML vem do
+// Markdown.partirVivoComAcoes, com o lugar de cada bloco vivo (o vivoChat troca a caixa pelo bloco depois) e os encaixes do
+// ⚡ nos mesmos índices do comAcoes; sem bloco vivo, o de sempre.
+function balaoComRaio(texto, s, l, comVivo) {
+  const Md = window.Markdown;
+  const r = comVivo && Md && typeof Md.partirVivoComAcoes === "function" ? Md.partirVivoComAcoes(texto) : Chat.marcacaoComAcoes(texto);
+  if (!r.blocos.length) return r.html;
+  const cen = temV24() && Rodar.itemDoBloco ? centralDoBalao(s) : null;
+  // 18/12: a hora da fala (a do 1º e a do último bloco juntado) e os blocos dela, para o item com senha da Konoha
+  const fala = {t: l && typeof l.t === "number" ? l.t : 0, tf: l && typeof l.tf === "number" ? l.tf : 0, blocos: r.blocos};
+  const itens = cen ? itensParaVoce(cen) : [], partes = r.blocos.map(b => raioDoBloco(b, itens, !!cen, fala));
+  return r.html.replace(/<!--rd:(\d+):(bt|pe)-->/g, (_, n, onde) => (partes[Number(n)] || {})[onde] || "");
+}
+function raioDoBloco(b, itens, central, fala) {
+  // 18/12 (o cético 2, lente igualdade): no ```acao, o que já se sabe sem o item, como no chat do PC. O comando com senha
+  // ou chave: o cadeado direto (a régua do rodar.js é a da Konoha, com a do agente do celular desde o passo A). O que nunca
+  // vira item (mais de 2.000 letras, letra invisível, espaço raro, ``` dentro): o porquê, nunca a promessa do ⚡.
+  if (b.acao && Rodar.temSegredo && Rodar.temSegredo(b.comando)) return Rodar.htmlBalao({segredo: true}, {});
+  const pq = b.acao && Rodar.porqueSemRaio ? Rodar.porqueSemRaio(b.comando) : "";
+  if (pq) return {pe: `<p class="rd-bal-pq">${esc(Rodar.FRASE_SEM_RAIO[pq])}</p>`};
+  // 18/12 (passo A): o item com senha que a Konoha publicou leva o id da fala, que o balão não tem: o itemDoBloco o acha
+  // pelo PC, pelo título e pela hora da fala (Rodar.itemComSegredoDaFala) e o balão mostra o 🔒
+  const achado = itens.length ? Rodar.itemDoBloco(b, itens, fala) : null;
+  // a frase para o chat (o "comando" sem cara de terminal) não tem ⚡ nem no Para você
+  const shell = it => typeof PvLista === "undefined" || pvShell(it);
+  const sem = (typeof Rodar !== "undefined" && Rodar.SEM_ITEM) || "⚡ aparece quando a Ação sua chegar ao Para você";
+  if (!achado || (!achado.segredo && !shell(achado.it))) return b.acao ? {pe: `<p class="rd-bal-pq">${esc(sem)}</p>`} : {};
+  if (achado.segredo) return Rodar.htmlBalao({...achado.it, segredo: true}, {});
+  if (achado.vencido) return Rodar.htmlBalao(achado.it, {});   // 18/12: passou das 24 h da fala: o porquê, sem ⚡
+  const op = central && rdOpcoes(achado.it);
+  return op ? Rodar.htmlBalao(achado.it, op) : {};
+}
+// O que mudou no ⚡ (o pedido saiu, o resultado chegou, o "ver tudo"): o Início e, com a conversa aberta, o balão
+function rdRedesenhar() { desenharInicio(); if (aberta) desenharDetalhe(); }
 // A folha mostra o comando guardado ao abrir (rdFolha.cmd), e só ele vai no sha. O crítico viu a folha mostrar um
 // comando e o "Rodar agora" mandar o sha de outro: a chave do item com id não muda quando o texto muda, e a folha só
 // era desenhada ao abrir. Agora, a cada volta do banco com a folha aberta (rdConferirFolha), o comando que mudou
@@ -9380,35 +9956,37 @@ async function rdRodar(pc) {
   if (!rdPcs().podem.includes(pc)) { desenharRdFolha(); return avisar("appAviso", `O ${nomeCurtoPc(pc)} não está rodando pelo celular agora: ${rdPorQueNao(pc)}.`, {erro: true}); }
   const visto = rdFolha.cmd;
   let ped;
-  try { ped = await Rodar.pedidoRodar(it.chave, visto); }
+  // 18/12: a chave que o agente entende (rodar_pc.chave_do_item: "id:<id>" ou o fnv), sem o "<pc>|" da colisão
+  try { ped = await Rodar.pedidoRodar(it.base || it.chave, visto); }
   catch (e) { fecharRdFolha(); return avisar("appAviso", "Não montei o pedido: " + ((e && e.message) || e), {erro: true}); }
   fecharRdFolha();
-  const r = rdPedidos[it.chave] = {t: Date.now(), pc, id: ""};
-  rdEmVoo.add(it.chave);
-  salvarRd(); desenharInicio();
+  const ke = it.ke, r = rdPedidos[ke] = {t: Date.now(), pc, id: ""};
+  rdEmVoo.add(ke);
+  salvarRd(); rdRedesenhar();   // 18/12: o resultado aparece também no balão da central
   try { r.id = await rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify(ped)}); }
   catch (e) { r.erroLocal = motivoRede(e); }
-  finally { rdEmVoo.delete(it.chave); }
-  salvarRd(); desenharInicio();
+  finally { rdEmVoo.delete(ke); }
+  salvarRd(); rdRedesenhar();
   voltaJa();
 }
 // O "✓ Rodei": a nota ao maestro (a "card" do quadro visual no agente que a leva; no de antes, a "respondido").
 function rdAvisarRodei(chaveItem) {
-  const o = orquestraDe(Object.values(pcs)), it = rdItem(chaveItem);
+  const it = rdItem(chaveItem), o = it && (it.central || orquestraDe(Object.values(pcs)));   // 18/12: a central do item
   if (!o || !it) return;
   // o item com senha ou chave não traz o comando (só o texto mascarado): a frase vai sem ele
   const frase = Rodar.notaRodei(it.segredo === true ? "" : Rodar.comandoDoItem(it), it.respostas);
   if (!frase) return;
-  const m = pcs[o.pc], k = String(chaveItem).replace(/[^0-9A-Za-z_.:/-]/g, "").slice(0, 77) || fnv(it.texto || "");
+  // 18/12: a chave sem o PC (it.base): o card "pv:<chave>" é o do quadro da central do item, que não conhece o "<pc>|"
+  const m = pcs[o.pc], k = String(it.base || chaveItem).replace(/[^0-9A-Za-z_.:/-]/g, "").slice(0, 77) || fnv(it.texto || "");
   const nota = m && Lista.compararVersao(m.versao, AGENTE_CARD) >= 0
     ? {tipo: "card", ref: novoId(), item: `[card pv:${k}] ${frase}`, maestro: o.pc, t: Date.now(),
        card: {id: `pv:${k}`, acao: "responder", titulo: curtoTxt(it.titulo || it.texto, 80), texto: frase}}
-    : {tipo: "respondido", ref: novoId(), chave: chaveItem, item: curtoTxt(it.titulo || it.texto, 240), nome: nomeMaestro(), sessao: o.sessao || "",
+    : {tipo: "respondido", ref: novoId(), chave: it.ke || chaveItem, item: curtoTxt(it.titulo || it.texto, 240), nome: nomeCentralPv(o), sessao: o.sessao || "",
        pc_sessao: o.pc, resposta: frase, maestro: o.pc, t: Date.now()};
   notasMaestro.push(nota);
-  rdRodei[chaveItem] = Date.now();
+  rdRodei[it.ke || chaveItem] = Date.now();   // 18/12: pela chave do estado (com o PC da central)
   salvarRd(); salvarPv(); desenharInicio();
-  avisar("appAviso", `✓ O ${nomeMaestro(true)} vai saber: ${frase}`, {ok: true});
+  avisar("appAviso", `✓ O ${nomeCentralPv(o, true)} vai saber: ${frase}`, {ok: true});
   processarNotas().then(x => { if (x) desenharInicio(); });
 }
 async function acaoRodar(a) {
@@ -9421,7 +9999,7 @@ async function acaoRodar(a) {
   }
   if (a.acao === "rodar") { const it = rdItem(a.chave); rdFolha = {chave: a.chave, pc: a.pc, cmd: it ? Rodar.comandoDoItem(it) : ""}; return desenharRdFolha(); }
   if (a.acao === "rodei") return rdAvisarRodei(a.chave);
-  if (a.acao === "tudo") { Rodar.alternar(a.id); return desenharInicio(); }
+  if (a.acao === "tudo") { Rodar.alternar(a.id); return rdRedesenhar(); }   // 18/12: e o balão da central
   if (a.acao === "pc" && rdFolha) { rdFolha.pc = a.pc; return desenharRdFolha(); }
   if (a.acao === "confirmar") return rdRodar(a.pc);
   if (a.acao === "cancelar") return fecharRdFolha();
@@ -9447,19 +10025,22 @@ $("pvFolha").addEventListener("click", e => {
   const lm = e.target.closest("[data-pv-livre-mandar]");
   if (lm) return lm.disabled ? null : pvMandarLivre(lm.dataset.pvLivreMandar);
   const sk = e.target.closest("[data-pv-slack]");
-  if (sk) return sk.disabled ? null : enviarSlack(pvIndice(sk.dataset.pvSlack));
+  if (sk) return sk.disabled ? null : enviarSlack(sk.dataset.pvSlack);   // 18/12: pela chave, na central do item
   const ok = e.target.closest("[data-pv-ok]");
-  if (ok) { const k = ok.dataset.pvOk; fecharPvFolha(); return pvSumir(k, () => resolverParaVoce(pvIndice(k))); }
+  if (ok) { const k = ok.dataset.pvOk; fecharPvFolha(); return pvSumir(k, () => resolverParaVoce(k)); }
   const ja = e.target.closest("[data-pv-ja]");
-  if (ja) { const k = ja.dataset.pvJa; fecharPvFolha(); return pvSumir(k, () => resolverParaVoce(pvIndice(k), "slack_ja")); }
+  if (ja) { const k = ja.dataset.pvJa; fecharPvFolha(); return pvSumir(k, () => resolverParaVoce(k, "slack_ja")); }
   const pv = e.target.closest("[data-pv]");   // o "↩ Responder a …" de sempre: a conversa com o item citado
-  if (pv) { if (pv.disabled) return; const k = pv.dataset.pv; fecharPvFolha(); return responderParaVoce(pvIndice(k)); }
+  if (pv) { if (pv.disabled) return; const k = pv.dataset.pv; fecharPvFolha(); return responderParaVoce(k); }
 });
 // Os rascunhos da folha (o do Slack e o da "Outra resposta") ficam no aparelho enquanto são escritos.
 $("pvFolha").addEventListener("input", e => {
   const t = e.target.closest("[data-pv-rasc], [data-pv-livre]");
   if (!t) return;
-  pvRascunhos[t.dataset.pvRasc !== undefined ? t.dataset.pvRasc : "livre:" + t.dataset.pvLivre] = {v: t.value, t: Date.now()};
+  // 18/12: pela chave do estado do item (com o PC da central), achada pela chave da tela da caixa
+  const k = pvKe(t.dataset.pvRasc !== undefined ? t.dataset.pvRasc : t.dataset.pvLivre);
+  if (!k) return;
+  pvRascunhos[t.dataset.pvRasc !== undefined ? k : "livre:" + k] = {v: t.value, t: Date.now()};
   store.set("seaninho.pvRascunhos", JSON.stringify(pvRascunhos));
 });
 // A folha desce com o dedo (da alça e do topo sempre; do resto, com ela rolada até o alto): passou de 90 px, fecha.
@@ -9488,8 +10069,8 @@ function pvSoltarFolha() {
 document.addEventListener("touchend", pvSoltarFolha, {passive: true});   // no documento: a folha refeita no meio não prende
 document.addEventListener("touchcancel", pvSoltarFolha, {passive: true});
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !pvFolha) return;
-  if (rdFolha) return fecharRdFolha();   // a do ⚡ por cima fecha primeiro
+  if (e.key !== "Escape" || !(pvFolha || rdFolha)) return;
+  if (rdFolha) return fecharRdFolha();   // a do ⚡ por cima fecha primeiro (18/12: também a aberta pelo balão do chat)
   fecharPvFolha();
 });
 addEventListener("popstate", e => { if (pvFolha && !(e.state && e.state.pvFolha)) fecharPvFolha({voltar: false}); });   // o voltar do iPhone
@@ -9530,7 +10111,7 @@ function pvSoltarLinha(cancelou) {
   pvGestoFim = Date.now();
   pvDeslizando = false;
   if (pvRedesenhar) { pvRedesenhar = false; setTimeout(desenharInicio, 280); }   // o que chegou durante o deslize
-  const r = ParaVoce.gesto(g.dx, g.w), k = g.el.dataset.pvItem, o = orquestraDe(Object.values(pcs)), it = pvItemAgora(k);
+  const r = ParaVoce.gesto(g.dx, g.w), k = g.el.dataset.pvItem, it = pvItemAgora(k), o = it && it.central;   // 18/12: a central do item
   g.el.classList.remove("pv-movendo");
   const voltar = () => { g.frente.style.transform = ""; setTimeout(() => g.el.classList.remove("desl-dir", "desl-esq", "pronto"), 240); };
   if (cancelou || !r.pronto || !o || !it) return voltar();
@@ -9558,6 +10139,7 @@ function mostrarAba(nome) {
   $("gear").classList.toggle("on", nome === "Ajustes");
   // 07/12: + o Contas e o Chat (especificação B); a seção que a casca ainda não tem não quebra o resto
   ["Inicio", "Claude", "Workflows", "Hoje", "Pedir", "Copias", "Feed", "Ajustes", "Contas", "Chat"].forEach(t => { const el = $("tab" + t); if (el) el.classList.toggle("hidden", t !== nome); });
+  if (nome === "Chat") kcTabChat(true);   // kages_chat 18/12: a faixa dos Kages (e a conversa do Raikage, rolada até o fim) no #tabChat
   if (frAberta && nome !== "Workflows") fecharFrente();   // 0.9.0.4
   if (pvFolha && nome !== "Inicio") fecharPvFolha();      // pro-105
   window.scrollTo(0, 0);
@@ -9616,15 +10198,23 @@ $("tabInicio").addEventListener("click", e => {
     if (Date.now() - pvGestoFim < 450 && e.target.closest(".pv-linha")) return;   // o toque que terminou um deslize
     const rc = e.target.closest("[data-pv-recolher]");
     if (rc) { const g = rc.dataset.pvRecolher, era = pvRecolhido(g); delete pvAbertoPeloAviso[g]; pvRecolhidos[g] = !era; salvarPvPrefs(); return desenharInicio(); }
+    // 18/12 (passo C): a linha «+N parados do Hokage do Suna» da faixa abre o grupo dela (guardado) e rola até ele
+    const pp = e.target.closest("[data-pv-parados]");
+    if (pp) {
+      const g = pp.dataset.pvParados; pvRecolhidos[g] = false; salvarPvPrefs(); desenharInicio();
+      const el = [...document.querySelectorAll("#p-paravoce [data-pv-grupo]")].find(x => x.dataset.pvGrupo === g);
+      if (el) el.scrollIntoView({block: "start", behavior: "smooth"});
+      return;
+    }
     const mm = e.target.closest("[data-pv-todos]");
     if (mm && mm.dataset.pvTodos) { pvMais[mm.dataset.pvTodos] = true; return desenharInicio(); }
     if (e.target.closest("[data-pv-adiados]")) { pvAdiados = {}; salvarPvPrefs(); return desenharInicio(); }
     const fr = e.target.closest("[data-pv-frase]");
     if (fr) return fr.disabled ? null : pvTocarFrase(fr.dataset.pvFrase, Number(fr.dataset.n) || 0, false);
     const okl = e.target.closest("[data-pv-ok]");
-    if (okl) { const k = okl.dataset.pvOk; return pvSumir(k, () => resolverParaVoce(pvIndice(k))); }
+    if (okl) { const k = okl.dataset.pvOk; return pvSumir(k, () => resolverParaVoce(k)); }
     const jal = e.target.closest("[data-pv-ja]");
-    if (jal) { const k = jal.dataset.pvJa; return pvSumir(k, () => resolverParaVoce(pvIndice(k), "slack_ja")); }
+    if (jal) { const k = jal.dataset.pvJa; return pvSumir(k, () => resolverParaVoce(k, "slack_ja")); }
     const ab = e.target.closest("[data-pv-abrir]");
     if (ab) return abrirPvFolha(ab.dataset.pvAbrir, {foco: ab.dataset.pvFoco || ""});
     const ln = e.target.closest(".pv-linha");
@@ -9632,19 +10222,20 @@ $("tabInicio").addEventListener("click", e => {
   }
   // 0.8.9: pela chave do item. Pela posição, com a caixa em foco (a lista não se refaz) e o maestro mudando a lista, o
   // "Enviar" mandava o rascunho de outro item, ou o "✓ Resolvido" resolvia outro
+  // 18/12: a chave vale em qualquer central (o índice era só o do quadro da principal)
   const ok = e.target.closest("[data-pv-ok]");
-  if (ok) return resolverParaVoce(pvIndice(ok.dataset.pvOk));
+  if (ok) return resolverParaVoce(ok.dataset.pvOk);
   const ja = e.target.closest("[data-pv-ja]");
-  if (ja) return resolverParaVoce(pvIndice(ja.dataset.pvJa), "slack_ja");
+  if (ja) return resolverParaVoce(ja.dataset.pvJa, "slack_ja");
   const sk = e.target.closest("[data-pv-slack]");
-  if (sk) return sk.disabled ? null : enviarSlack(pvIndice(sk.dataset.pvSlack));
+  if (sk) return sk.disabled ? null : enviarSlack(sk.dataset.pvSlack);
   const vai = e.target.closest("[data-pv-ir]");
   if (vai) return irParaItem(vai.dataset.pvIr);
   const fr = e.target.closest("[data-pv-frase]");   // 11/11: a frase pronta do card abre a resposta com ela escrita
-  if (fr) { const i = pvIndice(fr.dataset.pvFrase), o = orquestraDe(Object.values(pcs)), it = o && (o.para_voce || [])[i];
-    return it ? responderParaVoce(i, (it.respostas || [])[Number(fr.dataset.n) || 0]) : null; }
+  if (fr) { const it = pvItemDe(fr.dataset.pvFrase);
+    return it ? responderParaVoce(it.chave, (it.respostas || [])[Number(fr.dataset.n) || 0]) : null; }
   const pv = e.target.closest("[data-pv]");
-  if (pv) return pv.disabled ? null : responderParaVoce(pvIndice(pv.dataset.pv));
+  if (pv) return pv.disabled ? null : responderParaVoce(pv.dataset.pv);
   if (e.target.closest("[data-pv-todos]")) { paraVoceTodos = true; return desenharInicio(); }
   if (e.target.closest("[data-recarregar-app]")) return location.reload();
   if (e.target.closest("[data-ar-abrir]")) return abrirAiRats();
@@ -9893,9 +10484,9 @@ $("tabCopias").addEventListener("click", e => { const c = e.target.closest(".cop
 $("imgVoltar").addEventListener("click", () => { $("imagem").classList.add("hidden"); $("imgGrande").removeAttribute("src"); });
 // O rascunho da resposta do Slack fica no aparelho enquanto é escrito.
 $("tabInicio").addEventListener("input", e => {
-  const t = e.target.closest("[data-pv-rasc]");
-  if (!t) return;
-  pvRascunhos[t.dataset.pvRasc] = {v: t.value, t: Date.now()};
+  const t = e.target.closest("[data-pv-rasc]"), k = t && pvKe(t.dataset.pvRasc);   // 18/12: a chave do estado
+  if (!k) return;
+  pvRascunhos[k] = {v: t.value, t: Date.now()};
   store.set("seaninho.pvRascunhos", JSON.stringify(pvRascunhos));
 });
 $("tabClaude").addEventListener("click", e => {
@@ -9937,7 +10528,8 @@ $("dMsgs").addEventListener("pointercancel", soltarBalao);
 // "+", do clique direito e do ☺ no PC; a página só diz onde estão as coisas.
 // 04/12: o chat como grupo (grupo.js): o toque no rostinho ou no nome de outra sessão abre a conversa dela (na captura,
 // antes do toque da página e das reações); sem ela aberta, o aviso. O fim de um arrasto de balão não conta como toque
-if (window.Grupo) Grupo.ligar({doc: document, msgs: $("dMsgs"), sessoes: todasSessoes, abrir,
+if (window.Personagens) Personagens.ligar(document);   // personagens 08/12: o CSS da aura e a reserva das imagens novas
+if (window.Grupo) Grupo.ligar({doc: document, msgs: $("dMsgs"), sessoes: todasSessoes, abrir, personagemDe, porNome: personagemPorNome,   // personagens 08/12; 18/12: e pelo "nomes"
   avisar: avisoChat, arrastouHa: () => Date.now() - arrastouBalao});
 if (window.Reacoes) Reacoes.ligar({doc: document, win: window, menu: $("dMenuBalao"), msgs: $("dMsgs"), rpc, store,
   avisar: (msg, o) => avisar("dAviso", msg, {...o, ...chatAviso()}), redesenhar: () => { if (aberta) desenharDetalhe(); },
@@ -9972,6 +10564,10 @@ if (window.EmDia) EmDia.ligar({doc: document, ancora: $("dBatelada"), rpc, store
 // /fixar
 // manda 14/12: «Manda / Não manda» no balão do Hokage (manda.js; o docs/MANDA.md do konoha-local). A página diz onde está o
 // manda: chat, como mandar (mandarManda) e o aviso; o módulo desenha o par e guarda o estado.
+// vivo 18/12: o bloco vivo no chat. Sem o vivo.js / markdown.js / vivo_chat.js novos (a casca velha), fica null e a cerca
+// ```vivo segue a caixa de código de sempre. O "pc" da resposta é «celular» (o navegador do iPhone não diz o nome do aparelho)
+vivoChat = window.VivoChat ? VivoChat.ligar({store, pc: "celular", foto: (id, tam) => celFoto(id, tam).then(urlFoto),   // vivo
+  ampliar: (id, mini, nome) => abrirZoom(id, mini, nome), enviar: mandarVivo, semEnvio: semEnvioVivo}) : null;   // vivo
 if (window.Manda) Manda.ligar({doc: document, msgs: $("dMsgs"), ehCentral, nomeCentral: s => nomeDeCentral(s), horaDe,   // manda
   origemDe: l => window.Grupo ? Grupo.origemDe(l, {central: true}) : null, enviar: mandarManda, semEnvio: semEnvioManda,   // manda
   avisar: avisoChat, tirarAviso: m => tirarAviso("dAviso", m), arrastouHa: () => Date.now() - arrastouBalao,   // manda
@@ -9991,6 +10587,10 @@ document.addEventListener("pointerdown", e => { if (!e.target.closest("#dMenuBal
 $("dBloqueio").addEventListener("click", e => { const rx = e.target.closest("[data-recusar]"); if (rx) recusarEnquete(rx.dataset.recusar); });
 $("dMsgs").addEventListener("click", e => {
   if (Date.now() - arrastouBalao < 350) return;   // o fim do arrasto (ou do toque longo) não é um toque
+  // 18/12: o ⚡ do balão da central (a folha de confirmação de sempre, com a chave do item) e o "ver tudo" da saída
+  const rd = temV24() && e.target.closest(".md-codigo") && Rodar.acaoDe(e.target);
+  if (rd && (rd.acao === "rodar" || rd.acao === "tudo")) return acaoRodar(rd);
+  if (e.target.closest(".md-codigo [data-rd-rodar]")) return;   // o botão apagado (sem internet, rodando) não faz nada
   if (tocarMarkdown(e)) return;
   const cb = e.target.closest(".cita-balao");
   if (cb) return irParaCitada(cb);
@@ -10138,11 +10738,12 @@ if (window.Sobras) Sobras.ligar({aberta: () => aberta, linha: id => linhasNaTela
 // 07/12: o rodapé de 4, a folha do Menu e o Chat do Hokage (nav_orq.js, especificação B 2.1, 2.5 e 2.8). O Chat abre a
 // conversa da central (a orquestra, a central de um PC ligado com o nome hokage/maestro antes, a última conhecida); sem
 // nenhuma, o #tabChat com o "Reabrir". O Menu é a folha com a busca e as seções onde moram as abas que saíram do rodapé.
-if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"), chatVazio: $("tabChat"), store, aba: () => aba, mostrarAba,
+if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"), chatVazio: $("tabChatCorpo") || $("tabChat"), store, aba: () => aba, mostrarAba,
   // 14/12 (o Hokage do WIN): o Chat abre a central principal (hokageDe); a do Suna fica na seção Hokage do Menu (centraisDoMenu)
-  central: () => NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: window.Mosaico ? Mosaico.centrais(todasSessoes(), mzExtras()) : [],
-    sessoes: todasSessoes(), ultimo: ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc]))}),
-  ultimo: () => ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc])), nome: () => nomeHokage(),
+  // kages_chat 18/12: com um Kage escolhido no seletor do Chat, a central dele (ou o #tabChat do PC dele, ou o do Raikage)
+  central: () => { const k = kcCentral(); return k !== undefined ? k : NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: window.Mosaico ? Mosaico.centrais(todasSessoes(), mzExtras()) : [],   // kages_chat
+    sessoes: todasSessoes(), ultimo: ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc]))}); },   // kages_chat
+  ultimo: () => kcUltimo() || ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc])), nome: () => kcNome() || nomeHokage(),   // kages_chat
   abrir: (pc, id) => abrir(pc, id), reabrirHokage: pc => reabrirMaestro(pc), sessoes: () => todasSessoes(), nomeDe: nomeDaSessao,   // 07/12 (F1): a busca acha "hokage"
   alertaContas: () => window.ContasPc && typeof contasIaCtx === "function" ? ContasPc.alerta(pcsDeVerdade(), contasIaCtx(pcsDeVerdade(), agoraRede())) : null,
   dados: () => ({nWf: Number($("nWf").textContent) || 0, nSessoes: todasSessoes().length, nBatelada: temV24() ? btPendentes().length : 0,
@@ -10165,6 +10766,20 @@ if (window.GaleriaSessoes) GaleriaSessoes.ligar({doc: document, todas: $("galeri
 // 07/12: a aba Contas (contas_pc.js): o toque na linha do resumo do Início abre a aba daquele PC; toque, setas e deslize
 // trocam o PC; a aba escolhida fica no aparelho (seaninho.contas.aba)
 if (window.ContasPc) ContasPc.ligar({doc: document, store, mostrarAba, desenhar: () => desenharContas()});
+// kages 15/12: o «💬 Falar com o <Kage>» abre a folha de sempre (#folha); ao Raikage, a ação maquina/enviar (cel_pedir) e o
+// kages: recibo pelo Maquinas.lerPedido; aos Kages dos PCs, o kageEnviarPc e o recibo pelo estado do pedido (Chat.estadoDoPedido)
+if (window.Kages) Kages.ligar({doc: document, folha: () => $("folha"), fundo: () => $("folhaFundo"),   // kages
+  abrir: html => { fecharFolha(); $("folha").innerHTML = html; $("folhaFundo").classList.remove("hidden"); }, fechar: () => fecharFolha(),   // kages
+  store, agora: () => agoraRede(), alvo: kageAlvo, maquina: kageMaquina, pcsMapa: () => pcs, enviarPc: kageEnviarPc,   // kages
+  pedirKumo: (pc, r) => rpc("cel_pedir", {pc, tipo: "acao", titulo: r.titulo, texto: r.texto}), pedido: id => pedidos.find(x => x.id === id) || null,   // kages
+  olhar: id => olharPedido(id), volta: () => voltaJa(), rede: () => rede.ok !== false, tirarBalao: kageTirarBalao,   // kages
+  avisar: (m, erro) => avisar("appAviso", m, erro ? {erro: true} : {})});   // kages
+// kages_chat 18/12: o toque num dos 3 Kages do Chat guarda a escolha (seaninho.chat.kage) e abre a conversa dele (kcEscolher)
+// kages_chat: A2, a caixa do Raikage no Chat: o envio pela ação maquina/enviar (o cel_pedir, como o «Falar com o Raikage» do
+// kages_chat: kages.js) e o recibo pelo Maquinas.lerPedido do pedido na lista de pedidos
+if (kcTem()) KagesChat.ligar({doc: document, store, dados: kcDados, escolher: kcEscolher,   // kages_chat
+  pedirKumo: (pc, r) => rpc("cel_pedir", {pc, tipo: "acao", titulo: r.titulo, texto: r.texto}), pedido: id => pedidos.find(x => x.id === id) || null,   // kages_chat
+  olhar: id => olharPedido(id), volta: () => voltaJa(), rede: () => rede.ok !== false, redesenhar: () => kcTabChat()});   // kages_chat
 // 07/12: o cartão de limite (limite.js): o Continuar vai pelo MESMO caminho da caixa (mzEnviar: a fila sem rede, o 🕓, o ✓✓),
 // um por aviso; o "Ver sessões paradas" fecha a conversa, volta ao Início e pisca as sessões no limite
 if (window.Limite) Limite.ligar({doc: document, store,
@@ -10217,6 +10832,11 @@ function ultimaFalaDeles() {
   for (const l of linhasNaTela.values()) if (l && l.id && (l.de !== "eu" || l.grupo) && (!ult || (l.t || 0) >= (ult.t || 0))) ult = l;
   return ult;
 }
+// memoria 16/12: o ✕ do painel «Memória» pede ao PC que publica o hoje.painel.memoria (cel_pedir "acao" {"acao": "memoria_fechar", "id", ...})
+// memoria: e acompanha a linha do pedido; a confirmação e o «Forçar» são na própria linha (memoria.js)
+if (window.Memoria) Memoria.ligar({doc: document, agora: () => agoraBanco(), nomePc: nomeCurtoPc,   // memoria
+  pedir: (pc, obj) => rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify(obj)}), pedido: id => pedidos.find(x => x.id === id) || null,   // memoria
+  volta: () => voltaJa(), online: pc => !!(pcs[pc] && online(pcs[pc])), motivo: e => motivoRede(e), avisar: (m, o) => avisar("appAviso", m, o)});   // memoria
 if (window.FocoAtualizar) FocoAtualizar.ligar({doc: document, agora: () => agoraBanco(), nomePc: nomeCurtoPc,   // foco_atualizar
   pedir: (pc, obj) => rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify(obj)}), pedido: id => pedidos.find(x => x.id === id) || null,   // foco_atualizar
   volta: () => voltaJa(), online: pc => !!(pcs[pc] && online(pcs[pc])), motivo: e => motivoRede(e), avisar: (m, o) => avisar("appAviso", m, o)});   // foco_atualizar
@@ -10295,9 +10915,21 @@ function abrirPeloAviso(d) {
     if (aberta) fechar();
     // pro-105: a lista premium não lê o paraVoceTodos (é da casca antiga); o grupo Mensagens abre inteiro, só nesta
     // visita (o pvAbertoPeloAviso nunca é gravado: a escolha do aparelho fica), e a tela rola até ele
-    if (pvPremium()) { pvAbertoPeloAviso.slack = true; pvMais.slack = true; }
+    if (pvPremium()) {
+      pvAbertoPeloAviso.slack = true; pvMais.slack = true;
+      // 18/12 (passo C): o Slack do aviso pode estar no grupo recolhido de uma central parada: ele também abre (só nesta
+      // visita, como o slack)
+      try {
+        for (const c of pvCentrais()) {
+          if (pvParada(c) && itensParaVoce().some(it => it.slack && it.central && it.central.pc === c.pc)) {
+            pvAbertoPeloAviso[pvTipoParado(c)] = true; pvMais[pvTipoParado(c)] = true;
+          }
+        }
+      } catch (e) { /* a casca de antes, sem o pvCentrais: como era */ }
+    }
     mostrarAba("Inicio"); paraVoceTodos = true; desenharInicio();
-    const el = document.querySelector('#p-paravoce [data-pv-grupo="slack"]') || $("p-paravoce");
+    const el = document.querySelector('#p-paravoce [data-pv-grupo="slack"]')
+      || document.querySelector('#p-paravoce .pv-grupo.parado:not(.recolhido)') || $("p-paravoce");
     if (el) el.scrollIntoView({block: "start", behavior: "smooth"});
   });
   if (d.okchrome) return atualizar().finally(() => {   // pro-106: o push do OK do Chrome abre o Início no card

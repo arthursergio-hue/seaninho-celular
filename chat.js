@@ -45,10 +45,10 @@ function motivoSemEntrega(s, versaoPc, {nomePc = "", agentePermissao = "0.8.1"} 
   } else if (s.onde && s.onde !== "VS Code")
     return `Para entregar no terminal, no app do Claude e no segundo plano, o ${pc} precisa do Seaninho no celular ${AGENTE_QUALQUER} (esta está no ${s.onde}).`;
   // sem o porquê do agente: os de sempre da aba do VS Code
-  return s.enquete ? "A pergunta com opções desta sessão ainda só se responde no PC."
+  return s.enquete ? "A pergunta com opções deste ninja ainda só se responde no PC."
     : s.permissao ? `Para responder a permissão daqui, o ${pc} precisa do Seaninho no celular ${agentePermissao}.`
-    : s.onde && s.onde !== "VS Code" ? "Agora não há caminho para entregar nesta sessão: mande pelo PC."
-    : "A sessão está esperando uma permissão: isso ainda só se responde no PC.";
+    : s.onde && s.onde !== "VS Code" ? "Agora não há caminho para entregar neste ninja: mande pelo PC."
+    : "O ninja está esperando uma permissão: isso ainda só se responde no PC.";
 }
 
 // Como a entrega compara (entrega.linha_unica + _cmp): sem emoji fora do plano básico, sem invisíveis, espaços juntos.
@@ -268,7 +268,7 @@ function estadoDoPedido(p, enquete) {
       return {sinal: "entregue", texto, via: msg ? viaDaResposta(p.resposta) : "",   // "Apertei “Yes” no PC." / "Respondida pelo plano B: …"
               obs: perm || (resp && p.resposta && p.resposta !== "Respondida.") ? String(p.resposta || "")
                 // 0.8.9: digitada com a sessão trabalhando (entra quando ela terminar o passo), ou pela caixa da orquestra
-                : /^Na fila/.test(p.resposta || "") ? "Na fila da sessão: entra quando ela terminar o passo atual."
+                : /^Na fila/.test(p.resposta || "") ? "Na fila do ninja: entra quando ele terminar o passo atual."
                 : /caixa da orquestra/.test(p.resposta || "") ? pelaCaixa(p.resposta)
                 // 11/11: a entrega digitada não deu (nada escrito) e foi pela caixa de quem repassa (o plano B do PC;
                 // "Pelo plano B: …" desde a revisão, "Entregue pelo plano B: …" no agente de antes)
@@ -398,6 +398,19 @@ function marcacao(texto) {
   memoMd.set(k, h);
   if (memoMd.size > 150) memoMd.delete(memoMd.keys().next().value);
   return h;
+}
+// 18/12 (CONTRATO-raio-no-chat, seção D): a fala do Claude com os encaixes do ⚡ nos blocos de comando do nível de cima
+// (o ```acao e o de PowerShell ou sem etiqueta): {html, blocos} do Markdown.comAcoes, guardado como o marcacao. A página
+// troca os encaixes (<!--rd:n:bt-->, <!--rd:n:pe-->) pelo botão e pelo resultado a cada desenho; sem o markdown.js novo
+// (a casca troca um arquivo por vez), o de sempre, sem encaixe.
+const memoAcoes = new Map();
+function marcacaoComAcoes(texto) {
+  const k = String(texto ?? "");
+  if (memoAcoes.has(k)) return memoAcoes.get(k);
+  const r = typeof Md.comAcoes === "function" ? Md.comAcoes(k) : {html: marcacao(k), blocos: []};
+  memoAcoes.set(k, r);
+  if (memoAcoes.size > 150) memoAcoes.delete(memoAcoes.keys().next().value);
+  return r;
 }
 
 // A enquete respondida: quais opções foram escolhidas e o que foi escrito à mão ("Outra").
@@ -630,7 +643,8 @@ const Chat = {SINAL, normalizar, versaoMin, montar, estadoDoPedido, pelaCaixa, p
   nImagens, mover, marcaTela, citacao, comCitacao, separarCitacao, acharCitada,
   daOrquestra, temAnexo, corpoDaOrquestra, NOME_ORQ, FOTO_LADO, FOTO_QUALIDADE, FOTO_PEQUENA, FOTO_MAX, PC_GUARDA, tipoDosBytes, orientacaoExif,
   ladoReduzido, bytesDoBase64, comoVaiAFoto,
-  rotuloDia, marcacao, escolhidas, completas, acaoResponder, conversaDe, imagemDaColagem, imagemDosItens, esc};
+  rotuloDia, marcacao, escolhidas, completas, acaoResponder, conversaDe, imagemDaColagem, imagemDosItens, esc,
+  marcacaoComAcoes};   // 18/12
 if (typeof module !== "undefined" && module.exports) module.exports = Chat;
 else raiz.Chat = Chat;
 })(typeof window !== "undefined" ? window : globalThis);

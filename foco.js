@@ -67,6 +67,18 @@ function ha(t, agora) {
   return `há ${Math.floor(h / 24)} d`;
 }
 
+// ---- personagens 08/12 (docs/PERSONAGENS.md do konoha-local, §4) ---------------------------------------------------------
+// O personagem da sessão que gravou a vista, SÓ quando a vista o traz (v.personagem, o slug da lista fixa, e v.quem, o
+// rótulo «Personagem - … (Projeto)»): o retrato miúdo no pé do quadro e o rótulo na dica e na voz. Hoje o foco_celular.py
+// não repassa a sessão da vista (o #71 a deixou fora): sem os campos, o quadro é o de sempre. O pers() é o de baixo (o
+// do andamento, da linha viva; a junção de 17/12 tirou a cópia daqui).
+function quemDe(v) {
+  const P = pers();
+  if (!P || !obj(v) || !P.valido(v.personagem)) return null;
+  return {slug: v.personagem, nome: P.nomeDe(v.personagem), rotulo: curto(v.quem, 120) || P.nomeDe(v.personagem),
+    avatar: P.avatar(v.personagem), central: false};
+}
+
 // ---- juntar os PCs ------------------------------------------------------------------------------------------------------
 // Uma versão como veio do agente, conferida campo a campo (o que não é do formato sai); null quando não vale.
 function versao(x) {
@@ -76,8 +88,9 @@ function versao(x) {
   const foto = typeof x.foto === "string" && RX_FOTO.test(x.foto) ? x.foto : null;
   // ruim: o PC tentou e a imagem não abre (corrompida, cortada, grande demais): o quadro diz isso em vez do brilho de
   // «carregando» (o foco_celular.py manda "ruim": true com a foto null; vale até o arquivo mudar)
+  const P = pers(), pn = P && P.valido(x.personagem) ? {personagem: x.personagem, quem: curto(x.quem, 120)} : {};   // personagens 08/12
   return {etapa, rotulo: ROTULOS[etapa], pc: curto(x.pc, 20), quando: seg(x.quando), motivo: curto(x.motivo, 200),
-    nome: curto(x.nome, 120), foto, ruim: !foto && x.ruim === true};
+    nome: curto(x.nome, 120), foto, ruim: !foto && x.ruim === true, ...pn};
 }
 
 // ---- o andamento de cada vista (10/12) ------------------------------------------------------------------------------------
@@ -330,7 +343,7 @@ function juntar(pcs, ctx = {}) {
 // ---- o HTML -------------------------------------------------------------------------------------------------------------
 // A linha de baixo do quadro: «WIN · há 14 min» (o «há N» anda sozinho pelo data-fc-t)
 // semRelogio: o «há N» fica vazio (a tela compara o HTML sem ele, e o contar() escreve)
-const metaDe = (v, agora, semRelogio) => `${v.pc ? `<b class="fc-pc">${esc(v.pc)}</b>` : ""}${v.quando ? `<time class="fc-ha" data-fc-t="${v.quando}" title="${esc(quando(v.quando, agora))}">${semRelogio ? "" : esc(ha(v.quando, agora))}</time>` : ""}`;
+const metaDe = (v, agora, semRelogio) => `${v.pc ? `<b class="fc-pc">${esc(typeof window !== "undefined" && window.KonohaVilas ? window.KonohaVilas.curto(v.pc) : v.pc)}</b>` : ""}${v.quando ? `<time class="fc-ha" data-fc-t="${v.quando}" title="${esc(quando(v.quando, agora))}">${semRelogio ? "" : esc(ha(v.quando, agora))}</time>` : ""}`;
 // Cada quadro é um item da lista com o botão dentro (<div role="listitem"><button>): o leitor de tela anuncia «botão» e a
 // posição na lista. Copia a grade das skills do Estoque daqui (estoque.js, o .es-sk-item com o botão dentro); o
 // role="listitem" no próprio <button> trocava o papel de botão pelo de item (o papel explícito vence o do elemento).
@@ -352,16 +365,19 @@ function htmlQuadro(v, ctx = {}) {
     // andamento, ele vai embaixo no lugar da linha vazia
     const falta = umaLinha(v.falta);
     return ITEM(`<div class="fc-q sem${falta ? " fc-falta" : ""}" data-fc-vista="${esc(v.vista)}"><span class="fc-foto"><span class="fc-vista">${rotuloVista(v.vista)}</span>`
-      + `<span class="fc-vazio">${esc(falta || "ainda sem imagem")}</span></span>${and ? "" : `<span class="fc-linha vazia">${falta ? "aparece aqui assim que um ninja gravar" : "as sessões ainda não marcaram esta vista"}</span>`}</div>${and}`);
+      + `<span class="fc-vazio">${esc(falta || "ainda sem imagem")}</span></span>${and ? "" : `<span class="fc-linha vazia">${falta ? "aparece aqui assim que um ninja gravar" : "os ninjas ainda não marcaram esta vista"}</span>`}</div>${and}`);
   }
-  const rot = `${v.vista}, ${v.rotulo}${v.motivo ? `: ${v.motivo}` : ""}${v.pc ? `, no ${v.pc}` : ""}${v.quando && !ctx.semRelogio ? `, ${ha(v.quando, ag)}` : ""}`;
+  const q = quemDe(v), P = q ? pers() : null;   // personagens 08/12
+  const rot = `${v.vista}, ${v.rotulo}${v.motivo ? `: ${v.motivo}` : ""}${q ? `, ${q.rotulo}` : ""}${v.pc ? (typeof window !== "undefined" && window.KonohaVilas && window.KonohaVilas.vila(v.pc) ? `, em ${window.KonohaVilas.curto(v.pc)}` : `, no ${v.pc}`) : ""}${v.quando && !ctx.semRelogio ? `, ${ha(v.quando, ag)}` : ""}`;
   // sem foto: a imagem que não abriu no PC (ruim), a que ainda não chegou a ele (tem nome) ou nenhuma; o .fc-vazio desliga
   // o brilho de «carregando»
   const foto = v.foto
     ? `<img alt="" draggable="false" decoding="async" data-fc-foto="${esc(v.foto)}">`
-    : `<span class="fc-vazio">${v.ruim ? "a imagem não abriu" : v.nome ? "a imagem ainda não chegou a este PC" : "sem imagem"}</span>`;
+    : `<span class="fc-vazio">${v.ruim ? "a imagem não abriu" : v.nome ? "a imagem ainda não chegou a Konoha" : "sem imagem"}</span>`;
+  // personagens 08/12 (a junção de 17/12): o retrato de quem gravou a vista no «PC · há N»; o mesmo de quem faz no
+  // andamento não se repete
   const pe = `<span class="fc-nome" title="${esc(v.nome)}">${esc(v.nome)}</span>`
-    + `<span class="fc-meta">${metaDe(v, ag, ctx.semRelogio)}</span>`;
+    + `<span class="fc-meta">${q && P && !(v.andamento && v.andamento.personagem === q.slug) ? `<span class="fc-quem" title="${esc(q.rotulo)}">${P.retratoHtml(q, {lado: 16})}</span>` : ""}${metaDe(v, ag, ctx.semRelogio)}</span>`;
   // (10/12) com o andamento, ele vem logo embaixo da imagem (como a faixa do PC), e o nome e o «PC · há N» descem para
   // depois dele, fora do botão (o andamento tem o botão «ver tudo», que não pode ficar dentro do botão do quadro)
   return ITEM(`<button type="button" class="fc-q" data-fc-vista="${esc(v.vista)}" data-e="${esc(v.etapa)}" aria-label="${esc(rot + " · tocar para ver antes × agora; segurar para escolher como")}">`
@@ -462,7 +478,7 @@ function htmlLado(x, qual, agora, rot) {
 // O motivo de cada lado, embaixo (a legenda de cada lado no PC); o da reprovada com «Reprovada: »
 const htmlLegenda = (x, qual) => x && x.motivo ? `<p class="fc-cmp-leg ${qual}" data-e="${esc(x.etapa)}">${esc(motivoDe(x))}</p>` : "";
 const imgDe = (x, qual) => x && x.foto ? `<img alt="${qual === "antes" ? "Antes" : "Agora"}" draggable="false" decoding="async" data-fc-cmp="${esc(x.foto)}">`
-  : `<span class="fc-cmp-vazio">${x && x.ruim ? "a imagem não abriu no PC" : x && x.nome ? "a imagem ainda não chegou a este PC" : "sem imagem"}</span>`;
+  : `<span class="fc-cmp-vazio">${x && x.ruim ? "a imagem não abriu no PC" : x && x.nome ? "a imagem ainda não chegou a Konoha" : "sem imagem"}</span>`;   // 18/12: Konoha, como no quadro (as vilas de 09/12)
 // A tela inteira (o HTML; a tela liga os gestos e põe as fotos). ctx: {agora (ms), pos (0..100), indice, total}
 function htmlComparar(v, modo, ctx = {}) {
   if (!v || !v.etapa) return "";
@@ -701,7 +717,7 @@ async function abrir(vista) {
   const {lista, indice} = fotosDe(v, agoraTela());
   if (!lista.length) {
     if (F.op && fn(F.op.avisar)) F.op.avisar(v.ruim ? `A imagem de ${v.vista} não abriu no PC (o arquivo pode estar estragado); a próxima versão dela entra sozinha.`
-      : v.nome ? `A imagem de ${v.vista} ainda não chegou a este PC (a do notebook vem pelo Drive).` : `${v.vista} ainda não tem imagem.`);
+      : v.nome ? `A imagem de ${v.vista} ainda não chegou a Konoha (a de Suna vem pelo Drive).` : `${v.vista} ainda não tem imagem.`);
     return;
   }
   // as miniaturas das duas (a anterior quase nunca está na memória): espera no máximo 1,2 s e abre assim mesmo
@@ -739,7 +755,7 @@ function abrirComparar(vista, {modo = "", pos = null, manterFoco = false} = {}) 
   if (!doc || !v) return false;
   if (!fotosDe(v, agoraTela()).lista.length) {   // nenhuma das duas chegou: diz por quê (como antes)
     if (F.op && fn(F.op.avisar)) F.op.avisar(v.ruim ? `A imagem de ${v.vista} não abriu no PC (o arquivo pode estar estragado); a próxima versão dela entra sozinha.`
-      : v.nome ? `A imagem de ${v.vista} ainda não chegou a este PC (a do notebook vem pelo Drive).` : `${v.vista} ainda não tem imagem.`);
+      : v.nome ? `A imagem de ${v.vista} ainda não chegou a Konoha (a de Suna vem pelo Drive).` : `${v.vista} ainda não tem imagem.`);
     return false;
   }
   if (modo) guardarModo(modo);

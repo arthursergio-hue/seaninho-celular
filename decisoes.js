@@ -32,16 +32,16 @@ const SEGURAR_MS = 260;           // na linha de opções que rola para o lado, 
 // ao cel_foto.
 const FOTO_ID = /^[0-9a-f]{16,40}$/;
 // As frases do lote que não vem para o celular (CONTRATO, seção 2): o que passou do teto e o de sessão pessoal.
-const TITULO_PESSOAL = "Decisão de uma sessão pessoal";
+const TITULO_PESSOAL = "Decisão de um ninja pessoal";
 const MSG_GRANDE = "Lote grande demais para o celular: abra no Monitor geral.";
 // O "so_indice" que ficou sem a cópia do PC dono (o hoje dele velho, ou o PC desligado): o lote não é grande, o PC dele
 // é que não está publicando (corretor final de 12/11, o cético: antes dizia "grande demais")
 const MSG_FORA = "O PC deste lote não está publicando agora: abra no Monitor geral.";
-const MSG_PESSOAL = "Decisão de uma sessão pessoal: responda no Monitor geral, no PC.";
+const MSG_PESSOAL = "Decisão de um ninja pessoal: responda no Monitor geral, no PC.";
 const SRC_OK = /^(?:data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*|blob:[^"'<>\s]{1,300})$/;
 const ROTULO = {gostei: "Gostei", nao_gostei: "Não gostei (reavaliar)", sem_resposta: "Sem resposta"};
 const ANDAMENTO = {esperando: "esperando", a_caminho: "a caminho", chegou: "chegou", nao_chegou: "não chegou"};
-const AVISO_MUDOU = "Este card mudou na sessão depois da sua escolha: confira e decida de novo";
+const AVISO_MUDOU = "Este card mudou no ninja depois da sua escolha: confira e decida de novo";
 // O quadro de colunas do Monitor (dz-abas da tela estreita): 👎 Não gostei · Para decidir · 👍 Gostei, com as contagens,
 // preso no alto da tela; o toque filtra os cards por coluna (Todos é o padrão). O pedido do Arthur era "arrastar para a
 // direita o que eu gostar e colocar numa coluna à esquerda o que eu não gostar": num lote grande, a barra mostra de
@@ -559,7 +559,7 @@ function progHtml(lote, est) {
 }
 function peHtml(lote, est, o) {
   o = o || {};
-  if (o.ro) return o.refazer ? `<button type="button" class="dc-enviar" data-dc-acao="refazer" data-dc-chave="${esc(lote.chave)}"><span>↺ Refazer este lote</span><small>a sessão recebe a correção</small></button>` : "";
+  if (o.ro) return o.refazer ? `<button type="button" class="dc-enviar" data-dc-acao="refazer" data-dc-chave="${esc(lote.chave)}"><span>↺ Refazer este lote</span><small>o ninja recebe a correção</small></button>` : "";
   const n = contar(lote, est), pode = !!(est && est.pilha && est.pilha.length);
   return `<button type="button" class="dc-btn dc-desf" data-dc-acao="desfazer"${pode ? "" : " disabled"} aria-label="Desfazer o último passo">↶</button>`
     + `<button type="button" class="dc-enviar" data-dc-acao="conferir"><span>${o.substitui ? "Conferir a correção" : "Conferir e enviar"}</span>`
@@ -570,7 +570,7 @@ function peHtml(lote, est, o) {
 // andamento ("enviando" | "ok" | "erro": o envio daqui; o selo diz "Enviando…" até o PC confirmar, e não "Respondida")}.
 function htmlLote(lote, est, o) {
   o = o || {};
-  if (!lote || !cartoesDe(lote).length) return `<div class="dc-vazio"><b>Lote sem perguntas</b><p>A sessão gravou um lote vazio ou ele ainda não chegou.</p></div>`;
+  if (!lote || !cartoesDe(lote).length) return `<div class="dc-vazio"><b>Lote sem perguntas</b><p>O ninja gravou um lote vazio ou ele ainda não chegou.</p></div>`;
   const pc = txt(lote.pc), outro = lote.via === "rede", off = lote.online === false;
   const meta = [txt(lote.sessao) || "sessão sem nome", pc ? pcCurto(pc) + (outro ? (off ? " (desligado)" : " (outro PC)") : "") : "", rotuloData(lote.criado)].filter(Boolean).join(" · ");
   const re = objeto(lote.reenviar) ? lote.reenviar : null;
@@ -579,7 +579,7 @@ function htmlLote(lote, est, o) {
       ? `<b>O lote mudou no ${esc(pcCurto(pc) || "outro PC")}</b> depois da sua resposta: confira os cards e mande de novo.`
       : `<b>A resposta não chegou ao ${esc(pcCurto(pc) || "outro PC")}</b>${txt(re.msg) ? `: ${esc(txt(re.msg).replace(/[.\s]+$/, ""))}` : ""}. As escolhas voltaram para o quadro.`}</span></div>` : "",
     off ? `<div class="dc-faixa"><span aria-hidden="true">⏻</span><span>O ${esc(pcCurto(pc) || "outro PC")} está desligado: a resposta vai quando ele voltar.</span></div>` : "",
-    o.substitui ? `<div class="dc-faixa ouro"><span aria-hidden="true">✎</span><span><b>Refazendo o envio de ${esc(rotuloData(o.substitui) || "antes")}.</b> A sessão recebe a correção, marcada como substituindo a resposta de antes.</span></div>` : "",
+    o.substitui ? `<div class="dc-faixa ouro"><span aria-hidden="true">✎</span><span><b>Refazendo o envio de ${esc(rotuloData(o.substitui) || "antes")}.</b> O ninja recebe a correção, marcada como substituindo a resposta de antes.</span></div>` : "",
   ].join("");
   const dica = o.ro ? "" : `<p class="dc-dica">Arraste a <b>opção</b>: → <b class="v">gostei</b> · ← <b class="r">não gostei</b>. O título do card para a esquerda: nenhuma serve. Ou toque em 👍 / 👎.</p>`;
   const filtro = o.ro ? "todos" : filtros.get(txt(lote.chave)) || "todos", semCard = filtro !== "todos" && !contar(lote, est)[filtro];
@@ -622,11 +622,11 @@ function htmlConferencia(lote, est, o) {
     + `<span>${esc(x.resumo)}</span>${comHtml(x)}${c.cards.includes(x.cartao) ? `<span class="dc-cf-x" role="alert">⚠ encurte este comentário</span>` : ""}</span></li>`).join("");
   return `<div class="dc-conf" role="dialog" aria-modal="true" aria-label="Confira antes de enviar">`
     + `<div class="dc-conf-h"><b>Confira antes de enviar</b><small>${esc(lote && (lote.titulo || lote.id))}</small></div>`
-    + (o.substitui ? `<div class="dc-conf-corr">Correção: substitui o envio de ${esc(rotuloData(o.substitui) || "antes")}. A sessão recebe a correção marcada assim.</div>` : "")
+    + (o.substitui ? `<div class="dc-conf-corr">Correção: substitui o envio de ${esc(rotuloData(o.substitui) || "antes")}. O ninja recebe a correção marcada assim.</div>` : "")
     + avisos.map(x => `<div class="dc-conf-aviso">${esc(x)}</div>`).join("")
     + `<ol class="dc-conf-l">${itens}</ol>`
     + (c.ok ? "" : `<div class="dc-conf-erro" role="alert">${esc(c.msg)}</div>`)
-    + `<p class="dc-conf-p">A sessão recebe tudo de uma vez, assim como está acima.</p>`
+    + `<p class="dc-conf-p">O ninja recebe tudo de uma vez, assim como está acima.</p>`
     + `<div class="dc-conf-b"><button type="button" class="dc-btn" data-dc-acao="voltar">Voltar</button>`
     + `<button type="button" class="dc-btn ouro" data-dc-acao="enviar"${c.ok ? "" : " disabled"}>${o.substitui ? "Enviar a correção" : "Enviar"}</button></div></div>`;
 }
@@ -662,7 +662,7 @@ function htmlRespondidos(respondidos, o) {
 }
 // O bloco do Início: os lotes esperando (até 3), cada um com quantas perguntas, a sessão, o PC e o "Decidir", e o "ver
 // tudo"; sem lote, a última respondida. "" sem nada.
-const pcCurto = pc => (txt(pc).length > 11 && txt(pc).includes("-") ? txt(pc).split("-")[0] : txt(pc));
+const pcCurto = pc => (typeof window !== "undefined" && window.KonohaVilas) ? window.KonohaVilas.curto(txt(pc)) : (txt(pc).length > 11 && txt(pc).includes("-") ? txt(pc).split("-")[0] : txt(pc));   // 09/12: Konoha / Suna
 function htmlResumo(lotes, respondidos, o) {
   o = o || {};
   const l = (Array.isArray(lotes) ? lotes : []).filter(objeto), r = (Array.isArray(respondidos) ? respondidos : []).filter(objeto);
@@ -800,7 +800,7 @@ function ligar(el, o) {
     repintar(l, r.estado, txt(acao.cartao));
     const de = (e.cartoes[txt(acao.cartao)] || {}).coluna, para = (r.estado.cartoes[txt(acao.cartao)] || {}).coluna;
     if (de !== para) avisoMovido(`Card ${txt(acao.cartao)} → ${ROT_COLUNA[para] || para}`);
-    if (r.todas && typeof o.aviso === "function") o.aviso(`Card ${txt(acao.cartao)}: todas as opções descartadas; a pergunta volta para a sessão reavaliar`);
+    if (r.todas && typeof o.aviso === "function") o.aviso(`Card ${txt(acao.cartao)}: todas as opções descartadas; a pergunta volta para o ninja reavaliar`);
     vibrar();
   }
   function soltar(volta) {

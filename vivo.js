@@ -18,6 +18,8 @@
 // laço (o "andamento" do processo pulsa 3 vezes e para; nenhum setInterval); o lote grande e o card com problema mandam
 // ao PC. Todo texto de fora entra por textContent; abrir, mexer e atualizar nunca mandam nada: só o botão do Arthur envia.
 // As contas (sem DOM, sem rede, sem relógio implícito) rodam no Node: test_vivo.cjs. O desenho: test_web_vivo.py.
+// 18/12: o bloco vivo no chat (vivo_chat.js) usa daqui o formato do Konoha (lerBlocoChat, validarEnvio, mensagemDecisao,
+// iguais ao vivo.py: test_vivo_chat.cjs), o armazém, a fábrica de imagens e o bloco com o próprio «Enviar decisão».
 (function (raiz) {
 "use strict";
 
@@ -27,7 +29,9 @@ const MAX_PEDIDO = 8000;            // o texto do cel_pedir (o mesmo teto das De
 const MAX_COMENTARIO = 1500;        // o do rodapé do Konoha (vivo.js l.697) e do validar_envio (vivo.py l.625)
 const GUARDA_MS = 7 * 86400e3, MAX_GUARDADOS = 40, MAX_ENVIOS = 20;
 const ENVIO_SEM_ID_MS = 60e3, PC_MUDO_MS = 15 * 60e3;   // os mesmos do dcFase (index.html, "Não sei se saiu", 15 min)
-const RE_ID = /^[a-z0-9][a-z0-9-]{2,59}$/, RE_WID = /^[a-z0-9_]{1,40}$/, RE_OID = /^[A-Za-z0-9_-]{1,40}$/;
+// 18/12: o «-» também vale no id de widget, parte e coluna, como no vivo.py desde 11/12 (o RE_WID de lá): no chat, os ids
+// como «v1-laje» vêm do jeito que a central escreve (o agente já troca o «-» por «_» nos lotes da Batelada)
+const RE_ID = /^[a-z0-9][a-z0-9-]{2,59}$/, RE_WID = /^[a-z0-9_-]{1,40}$/, RE_OID = /^[A-Za-z0-9_-]{1,40}$/;
 const RE_IMG = /^i:[0-9a-f]{16,40}$/;
 const TONS = ["ok", "andamento", "espera", "erro", "decisao"];
 const ESTADOS = ["feito", "andamento", "espera", "erro", "pulado"];
@@ -61,24 +65,28 @@ function unicos(itens, rx) {
 }
 
 // ---- a fórmula do slider (a gramática do vivo.py l.154-220: só `valor`, números e + - * / ( ); nada de eval) --------
-function avaliar(formula, valor) {
-  const f = typeof formula === "string" || typeof formula === "number" ? String(formula) : "";
-  if (f.length > 120) return null;
+// 18/12 (o cético de igualdade): o avaliarPy é o avaliar() do vivo.py com os MESMOS motivos (o lerBlocoChat recusa a
+// fórmula ruim como a Konoha: «widget s: fórmula: símbolo não aceito»); o avaliar de sempre dá null no lugar do motivo
+function avaliarPy(formula, valor) {
+  // o str() do Python: o que falta é "" (o e.get("formula", "")), o None vira "None" e o bool "True"/"False"
+  const f = formula === undefined ? "" : formula === null ? "None" : typeof formula === "boolean" ? (formula ? "True" : "False")
+    : typeof formula === "object" ? "{}" : String(formula);
+  if (cps(f).length > 120) throw erroVivo("fórmula grande demais");
   const toks = [], rx = /\s*(?:(\d+(?:\.\d+)?)|(valor)|([-+*/()]))/y;
   let pos = 0;
   while (pos < f.length) {
-    if (!f.slice(pos).trim()) break;
+    if (!tiraPontas(f.slice(pos))) break;
     rx.lastIndex = pos;
     const m = rx.exec(f);
-    if (!m) return null;
+    if (!m) throw erroVivo("fórmula: símbolo não aceito");
     toks.push(m[1] || m[2] || m[3]);
     pos = rx.lastIndex;
   }
-  if (!toks.length) return null;
-  const v0 = Number(valor), FALHA = {};
+  if (!toks.length) throw erroVivo("fórmula vazia");
+  const v0 = Number(valor);
   let i = 0;
   const expr = d => {
-    if (d > 20) throw FALHA;
+    if (d > 20) throw erroVivo("fórmula funda demais");
     let v = termo(d);
     while (toks[i] === "+" || toks[i] === "-") { const o = toks[i++], w = termo(d); v = o === "+" ? v + w : v - w; }
     return v;
@@ -87,22 +95,27 @@ function avaliar(formula, valor) {
     let v = un(d);
     while (toks[i] === "*" || toks[i] === "/") {
       const o = toks[i++], w = un(d);
-      if (o === "/" && w === 0) throw FALHA;
+      if (o === "/" && w === 0) throw erroVivo("fórmula: divisão por zero");
       v = o === "*" ? v * w : v / w;
     }
     return v;
   };
   const un = d => {
     const t = toks[i];
-    if (t === "-") { i++; return -un(d + 1); }
-    if (t === "(") { i++; const v = expr(d + 1); if (toks[i] !== ")") throw FALHA; i++; return v; }
+    if (t === "-") { i++; return -un(d); }
+    if (t === "(") { i++; const v = expr(d + 1); if (toks[i] !== ")") throw erroVivo("fórmula: falta )"); i++; return v; }
     if (t === "valor") { i++; return v0; }
     if (t !== undefined && /^\d+(?:\.\d+)?$/.test(t)) { i++; return parseFloat(t); }
-    throw FALHA;
+    throw erroVivo("fórmula incompleta");
   };
+  const r = expr(0);
+  if (i !== toks.length) throw erroVivo("fórmula: sobrou texto");
+  return r;
+}
+function avaliar(formula, valor) {
   try {
-    const r = expr(0);
-    return i === toks.length && Number.isFinite(r) ? r : null;
+    const r = avaliarPy(typeof formula === "string" || typeof formula === "number" ? formula : "", valor);
+    return Number.isFinite(r) ? r : null;
   } catch (e) { return null; }
 }
 
@@ -153,11 +166,13 @@ const NORM = {
     if (ps.length < 2 || !(total > 0)) return null;
     const partes = ps.map(p => ({id: String(p.id), rotulo: txt(p.rotulo, 40) || String(p.id), inicial: num(p.inicial, 0)}));
     if (Math.abs(partes.reduce((s, p) => s + p.inicial, 0) - total) > 0.5) return null;
+    // o recomendado do vivo.py: as partes que existem e têm número; a que falta vale 0, e só a soma precisa bater (18/12)
     let rec = null;
     if (objeto(it.recomendado)) {
+      const ids = new Set(partes.map(p => p.id));
       rec = {};
-      for (const p of partes) if (num(it.recomendado[p.id], null) !== null) rec[p.id] = it.recomendado[p.id];
-      if (Object.keys(rec).length !== partes.length || Math.abs(Object.values(rec).reduce((s, x) => s + x, 0) - total) > 0.5) rec = null;
+      for (const [k, x] of Object.entries(it.recomendado)) if (ids.has(k) && num(x, null) !== null) rec[k] = x;
+      if (Math.abs(Object.values(rec).reduce((s, x) => s + x, 0) - total) > 0.5) rec = null;
     }
     return {partes, total, unidade: txt(it.unidade, 8), recomendado: rec};
   },
@@ -229,8 +244,12 @@ const NORM = {
   acao: it => { const r = txt(it.rotulo, 60); return r ? {rotulo: r, tom: tom(it.tom) || "decisao"} : null; },
 };
 
+// 18/12 (o «widget não suportado» do bloco kpi-repost-0607, às 07h17, no celular e no Konoha): a central escreveu
+// "tipo": "escolha" no lugar do "w". O "tipo" vale igual, só quando o item não tem o "w" (o "tipo" das colunas da tabela
+// e o do "devolve" do html ficam dentro deles: não são este). O Konoha lê igual (vivo.py, tipo_do_widget).
+const tipoDoWidget = it => ("w" in it ? it.w : it.tipo);
 function normalizarWidget(it) {
-  const w = typeof it.w === "string" ? it.w : "", base = {w, id: String(it.id), titulo: txt(it.titulo, 90), ajuda: txt(it.ajuda, 160)};
+  const t = tipoDoWidget(it), w = typeof t === "string" ? t : "", base = {w, id: String(it.id), titulo: txt(it.titulo, 90), ajuda: txt(it.ajuda, 160)};
   if (w === "html") return {w: "?", id: base.id, titulo: base.titulo, ajuda: "", nome: "html (só no PC)"};
   if (w === "?") return {w: "?", id: base.id, titulo: base.titulo, ajuda: "", nome: txt(it.nome, 40) || "sem tipo"};   // o agente já trocou (o html vira "?")
   if (!NORM[w]) return {w: "?", id: base.id, titulo: base.titulo, ajuda: "", nome: txt(w, 30) || "sem tipo"};
@@ -504,6 +523,515 @@ function podar(indice, agora, max = MAX_GUARDADOS) {
   return {fica, sai};
 }
 
+// ==== o bloco vivo no chat (18/12/2026, CONTRATO-vivo-no-chat-celular.md) ===========================================
+// O app desenhava o ```vivo da fala do Claude como caixa de código com o JSON cru (o print do bloco kpi-repost-0607 que o
+// Arthur mandou às 08h1x); a Orquestradora do PC desenha os widgets e o «Enviar decisão». Monitor e celular iguais: aqui o
+// mesmo formato do Konoha, "não crie, copie" (C:\dev\konoha-local\vivo.py e web/vivo.js):
+//  - lerBlocoChat: o validar() do vivo.py no que derruba o bloco inteiro, com o MESMO motivo curto («bloco vivo com
+//    problema: <motivo>»); o resto é o normalizarBloco de sempre (o html fica "só no PC");
+//  - validarEnvio / corpoEnvio / cabecalho / mensagemDecisao: o validar_envio, o corpo_envio, o cabecalho e o mensagem do
+//    vivo.py (l.636-725), com o JSON escrito como o json.dumps(ensure_ascii=False, separators=(",", ":")) do Python
+//    (jsonPy: a ordem das chaves do Python e os números como ele escreve). Os mesmos casos dão o mesmo texto (o
+//    test_vivo_chat.cjs compara com o vivo.py de verdade);
+//  - decisaoDe / textoDecisao: a minha mensagem [Decisão …] na conversa (o _RE_DEC e o selo curto do servidor.py, l.410-432).
+const MAX_BLOCO = 64 * 1024, MAX_MSG_JSON = 3400, MAX_BLOCOS_FALA = 4;   // vivo.py l.18-21; o servidor.py lê 4 blocos por fala
+const PC_CHAT = "celular";   // o "pc" da resposta (no Konoha, o nome do PC): o navegador do iPhone não diz o nome do aparelho
+const erroVivo = msg => { const e = new Error(msg); e.vivo = true; return e; };
+const cps = s => [...String(s)];   // as letras como o Python conta (code points)
+// o str.strip() do Python (o trim do JS também tira o U+FEFF, que o Python deixa)
+const tiraPontas = s => s.replace(/^[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g, "");
+// o _txt do vivo.py: None, dict e list viram "", o bool vira "True"/"False", sem os de controle, aparado, até n letras
+function txtPy(v, n) {
+  const s = v === null || v === undefined || typeof v === "object" ? "" : typeof v === "boolean" ? (v ? "True" : "False") : String(v);
+  return cps(tiraPontas(s.replace(CTRL, ""))).slice(0, n).join("");
+}
+// O número como o json.dumps escreve: o inteiro que veio da página é int lá (os dígitos); o resto é o repr do float, que
+// passa a 1e-05 abaixo de 0,0001 (o JS só abaixo de 0,000001, e com 1e-7 no lugar de 1e-07)
+function expoPy(n) {   // 1e-05, 1.5e+16: o expoente com sinal e dois dígitos
+  const [m, e] = n.toExponential().split("e");
+  const x = Number(e);
+  return `${m}e${x < 0 ? "-" : "+"}${String(Math.abs(x)).padStart(2, "0")}`;
+}
+function numPy(n) {
+  if (!Number.isFinite(n)) return n > 0 ? "Infinity" : n < 0 ? "-Infinity" : "NaN";
+  if (Number.isInteger(n) && Math.abs(n) < 1e21) return String(n);
+  const a = Math.abs(n);
+  if (a !== 0 && (a < 1e-4 || a >= 1e16)) return expoPy(n);
+  return String(n);
+}
+// 18/12 (o cético de igualdade): o número que no bloco veio com «.», «e» ou «E» é float no json.loads do Python, e o repr
+// dele leva o «.0» (o 50.0 do bloco volta 50.0 na mensagem); o JSON.parse do JS perde isso. O FloatPy leva a marca do
+// lerJsonPy até o jsonPy (só no valor inicial que vai na mensagem: o widget que o Arthur não mexeu)
+class FloatPy { constructor(v) { this.v = v; } }
+const valorPy = x => (x instanceof FloatPy ? x.v : x);
+function floatPy(n) {
+  if (!Number.isFinite(n) || !Number.isInteger(n)) return numPy(n);
+  if (Object.is(n, -0)) return "-0.0";
+  return Math.abs(n) >= 1e16 ? expoPy(n) : String(n) + ".0";
+}
+// O json.dumps(..., ensure_ascii=False, separators=(",", ":")): o Map na ordem em que entrou (a ordem do dict do Python),
+// o objeto na ordem do JS (o que veio da página: o Python guarda a ordem em que recebeu), o texto como o JSON.stringify.
+function jsonPy(v) {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "number") return numPy(v);
+  if (v instanceof FloatPy) return floatPy(v.v);
+  if (typeof v === "string") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(jsonPy).join(",") + "]";
+  if (v instanceof Map) return "{" + [...v].map(([k, x]) => JSON.stringify(String(k)) + ":" + jsonPy(x)).join(",") + "}";
+  if (typeof v === "object") return "{" + Object.keys(v).map(k => JSON.stringify(k) + ":" + jsonPy(v[k])).join(",") + "}";
+  return "null";
+}
+// o == do Python entre o que a resposta tem e a recomendação (o dict sem ordem; a lista com ordem; 1 == 1.0)
+function igualPy(a, b) {
+  a = valorPy(a); b = valorPy(b);   // 50 == 50.0 no Python
+  const dict =x => (x instanceof Map ? x : objeto(x) ? new Map(Object.entries(x)) : null);
+  const da = dict(a), db = dict(b);
+  if (da || db) return !!(da && db) && da.size === db.size && [...da].every(([k, x]) => db.has(k) && igualPy(x, db.get(k)));
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => igualPy(x, b[i]));
+  return a === b;
+}
+const temChave = (o, k) => objeto(o) && Object.prototype.hasOwnProperty.call(o, k);
+const bytesUtf8 = s => { let n = 0; for (const c of String(s)) { const p = c.codePointAt(0); n += p < 0x80 ? 1 : p < 0x800 ? 2 : p < 0x10000 ? 3 : 4; } return n; };
+
+// O JSON do bloco lido como o json.loads do Python, com as marcas dos floats: {v, marcas}, marcas = objeto -> as chaves
+// cujo número veio com «.», «e» ou «E». A mesma árvore do JSON.parse (a chave repetida fica na 1ª posição com o último
+// valor, como lá e como no dict do Python). Levanta se o texto não for JSON (quem chama já leu com o JSON.parse antes).
+function lerJsonPy(s) {
+  const marcas = new WeakMap(), RX_NUM = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+  let i = 0, flt = false;
+  const falha = () => { throw new Error("json"); };
+  const ws = () => { while (i < s.length && (s[i] === " " || s[i] === "\t" || s[i] === "\n" || s[i] === "\r")) i++; };
+  const texto = () => {
+    const ini = i++;
+    while (i < s.length && s[i] !== '"') i += s[i] === "\\" ? 2 : 1;
+    if (i >= s.length) falha();
+    return JSON.parse(s.slice(ini, ++i));
+  };
+  const valor = () => {
+    ws(); flt = false;
+    const c = s[i];
+    if (c === "{") {
+      i++; ws();
+      const o = {}, f = new Set();
+      if (s[i] === "}") { i++; return o; }
+      for (;;) {
+        ws(); if (s[i] !== '"') falha();
+        const k = texto(); ws();
+        if (s[i++] !== ":") falha();
+        const v = valor();
+        Object.defineProperty(o, k, {value: v, writable: true, enumerable: true, configurable: true});
+        if (flt) f.add(k); else f.delete(k);
+        ws();
+        if (s[i] === ",") { i++; continue; }
+        if (s[i++] !== "}") falha();
+        break;
+      }
+      if (f.size) marcas.set(o, f);
+      flt = false;
+      return o;
+    }
+    if (c === "[") {
+      i++; ws();
+      const a = [];
+      if (s[i] === "]") { i++; return a; }
+      for (;;) { a.push(valor()); ws(); if (s[i] === ",") { i++; continue; } if (s[i++] !== "]") falha(); break; }
+      flt = false;
+      return a;
+    }
+    if (c === '"') return texto();
+    for (const [p, x] of [["true", true], ["false", false], ["null", null]]) if (s.startsWith(p, i)) { i += p.length; return x; }
+    RX_NUM.lastIndex = i;
+    const m = RX_NUM.exec(s);
+    if (!m) falha();
+    i = RX_NUM.lastIndex; flt = /[.eE]/.test(m[0]);
+    return Number(m[0]);
+  };
+  const v = valor(); ws();
+  if (i !== s.length) falha();
+  return {v, marcas};
+}
+
+// ---- a conferência do vivo.py que derruba o bloco (os _w_* l.227-413, com o MESMO motivo) ----------------------------
+// 18/12 (o cético de igualdade): o NORM do celular é tolerante (a opção sem rótulo vira o id, o id ruim sai, o número em
+// texto vira o padrão, a lista longa é cortada), e o vivo.py recusa o bloco inteiro nesses casos. No chat, o bloco que a
+// Konoha mostra como «bloco vivo com problema» não pode virar widget nem mandar [Decisão …] daqui. O que depende das
+// pastas do PC (a imagem fora das pastas permitidas ou que não existe) fica de fora: aqui ela vira o aviso da imagem.
+const getPy = (o, k, d) => (temChave(o, k) ? o[k] : d);
+function numChk(v, nome) {   // o _num
+  if (typeof v !== "number" || !Number.isFinite(v)) throw erroVivo(`${nome}: precisa ser número`);
+  return v;
+}
+function listaChk(v, mn, mx, nome) {   // o _lista
+  if (!Array.isArray(v) || v.length < mn || v.length > mx) throw erroVivo(`${nome}: precisa de ${mn} a ${mx} itens`);
+  return v;
+}
+function idsChk(itens, rx, nome) {   // o _ids_unicos (o id que não é texto nem número não passa)
+  const vistos = new Set();
+  for (const x of itens) {
+    const id = objeto(x) && (typeof x.id === "string" || typeof x.id === "number") ? String(x.id) : "";
+    if (!rx.test(id)) throw erroVivo(`${nome}: id inválido`);
+    const k = (typeof x.id) + ":" + id;
+    if (vistos.has(k)) throw erroVivo(`${nome}: id repetido (${id})`);
+    vistos.add(k);
+  }
+}
+function rotuloChk(v, n, nome = "rotulo") { if (!txtPy(v, n)) throw erroVivo(`${nome}: vazio`); }   // o _txt obrigatório
+const IMG_DATA_MAX = 400 * 1024;
+function imgChk(v) {   // o _img e o começo do registrar: devolve se tem imagem
+  if (ouPy(v, "") === "") return false;
+  if (typeof v !== "string") throw erroVivo("imagem: caminho ou tipo não aceito");   // o str() de número ou objeto não é caminho
+  const s = tiraPontas(v);
+  if (s.startsWith("data:image/png;base64,")) {
+    if (cps(s).length > IMG_DATA_MAX * 1.4) throw erroVivo("imagem: data URI grande demais");
+    return true;
+  }
+  if (!s) return false;
+  if (RE_IMG.test(s)) return true;   // a id da tabela fotos (o lote do agente; o teste com o Python aceita igual)
+  if (cps(s).length > 400 || s.includes("\x00") || !["png", "jpg", "jpeg", "webp", "gif"].includes(s.toLowerCase().split(".").pop()))
+    throw erroVivo("imagem: caminho ou tipo não aceito");
+  return true;
+}
+const CONFERIR_PY = {
+  escolha: it => {
+    const ops = listaChk(getPy(it, "opcoes"), 1, MAX_OPCOES, "opcoes");
+    idsChk(ops, RE_OID, "opcao");
+    for (const o of ops) { rotuloChk(getPy(o, "rotulo"), 60); imgChk(getPy(o, "imagem")); }
+  },
+  slider: it => {
+    const mn = numChk(getPy(it, "min", 0), "min"), mx = numChk(getPy(it, "max", 100), "max");
+    if (mx <= mn) throw erroVivo("slider: max precisa passar de min");
+    const passo = numChk(getPy(it, "passo", 1), "passo");
+    if (passo <= 0) throw erroVivo("slider: passo precisa ser positivo");
+    if ((mx - mn) / passo > 100000) throw erroVivo("slider: passos demais (máx. 100 mil)");
+    numChk(getPy(it, "inicial", mn), "inicial");
+    if (Array.isArray(it.efeito)) for (const e of it.efeito.slice(0, 6)) if (objeto(e)) avaliarPy(getPy(e, "formula", ""), mn);
+  },
+  slider_divisao: it => {
+    const ps = listaChk(getPy(it, "partes"), 2, 8, "partes");
+    idsChk(ps, RE_WID, "parte");
+    const total = numChk(getPy(it, "total", 100), "total");
+    if (total <= 0) throw erroVivo("slider_divisao: total precisa ser positivo");
+    let soma = 0;
+    for (const p of ps) { rotuloChk(getPy(p, "rotulo"), 40); soma += numChk(getPy(p, "inicial", 0), "inicial"); }
+    if (Math.abs(soma - total) > 0.5) throw erroVivo("slider_divisao: os valores iniciais não somam o total");
+  },
+  caixas: it => {
+    const li = listaChk(getPy(it, "itens"), 1, MAX_OPCOES, "itens");
+    idsChk(li, RE_OID, "item");
+    for (const x of li) rotuloChk(getPy(x, "rotulo"), 80);
+  },
+  ordenar: it => {
+    const li = listaChk(getPy(it, "itens"), 2, MAX_OPCOES, "itens");
+    idsChk(li, RE_OID, "item");
+    for (const x of li) rotuloChk(getPy(x, "rotulo"), 60);
+  },
+  colunas: it => {
+    const cs = listaChk(getPy(it, "colunas"), 2, 5, "colunas");
+    idsChk(cs, RE_OID, "coluna");
+    const li = listaChk(getPy(it, "itens"), 1, MAX_OPCOES, "itens");
+    idsChk(li, RE_OID, "item");
+    for (const c of cs) rotuloChk(getPy(c, "rotulo"), 30);
+    for (const x of li) { rotuloChk(getPy(x, "rotulo"), 60); imgChk(getPy(x, "imagem")); }
+  },
+  antes_depois: it => {
+    const a = imgChk(getPy(it, "antes")), d = imgChk(getPy(it, "depois"));
+    if (!a || !d) throw erroVivo("antes_depois: faltam as duas imagens");
+    numChk(getPy(it, "divisor", 50), "divisor");
+  },
+  processo: it => {
+    const et = listaChk(getPy(it, "etapas"), 1, 20, "etapas");
+    idsChk(et, RE_OID, "etapa");
+    for (const e of et) rotuloChk(getPy(e, "rotulo"), 50);
+  },
+  tabela: it => {
+    const cs = listaChk(getPy(it, "colunas"), 1, 8, "colunas");
+    idsChk(cs, RE_WID, "coluna");
+    idsChk(listaChk(getPy(it, "linhas"), 1, MAX_LINHAS, "linhas"), RE_OID, "linha");
+    for (const c of cs) rotuloChk(getPy(c, "rotulo"), 30);
+  },
+  progresso: it => {
+    numChk(getPy(it, "valor", 0), "valor");
+    if (numChk(getPy(it, "total", 100), "total") <= 0) throw erroVivo("progresso: total precisa ser positivo");
+  },
+  contador: it => { numChk(getPy(it, "valor", 0), "valor"); },
+  planta: it => {
+    const ps = listaChk(getPy(it, "pinos", []), 0, MAX_PINOS, "pinos");
+    idsChk(ps, RE_OID, "pino");
+    if (!imgChk(getPy(it, "imagem"))) throw erroVivo("planta: falta a imagem");
+    for (const p of ps) { numChk(getPy(p, "x"), "x"); numChk(getPy(p, "y"), "y"); }
+  },
+  texto: it => { numChk(getPy(it, "max", 200), "max"); },
+  numero: it => {
+    const mn = numChk(getPy(it, "min", 0), "min"), mx = numChk(getPy(it, "max", 100), "max");
+    if (mx < mn) throw erroVivo("numero: max menor que min");
+    if (numChk(getPy(it, "passo", 1), "passo") <= 0) throw erroVivo("numero: passo precisa ser positivo");
+    numChk(getPy(it, "inicial", mn), "inicial");
+  },
+  nota: it => rotuloChk(getPy(it, "texto"), 400, "texto"),
+  separador: () => {},
+  acao: it => rotuloChk(getPy(it, "rotulo"), 60),
+  html: it => {
+    const h = getPy(it, "html");
+    if (typeof h !== "string" || !tiraPontas(h) || bytesUtf8(h) > 48 * 1024) throw erroVivo("html: vazio ou maior que 48 KB");
+    numChk(getPy(it, "altura", 240), "altura");
+  },
+};
+// as marcas que o envio usa, fora do JSON do bloco (não enumeráveis: o desenho e o armazém não veem): o inicial float do
+// slider e do número (o min(max(ini, mn), mx) do Python devolve o objeto que ganha), as partes float da divisão e o html
+const oculto = (o, k, v) => Object.defineProperty(o, k, {value: v, enumerable: false, configurable: true, writable: true});
+function marcarPy(w, it, marcas) {
+  const fl = (o, k) => { const s = marcas && objeto(o) ? marcas.get(o) : null; return !!(s && s.has(k)); };
+  if (tipoDoWidget(it) === "html") { oculto(w, "pyHtml", true); return; }
+  if (w.w === "slider" || w.w === "numero") {
+    const tem = temChave(it, "inicial");
+    let x = tem ? it.inicial : w.min, f = tem ? fl(it, "inicial") : fl(it, "min");
+    if (w.min > x) { x = w.min; f = fl(it, "min"); }
+    if (w.max < x) f = fl(it, "max");
+    oculto(w, "floatsPy", {inicial: f});
+  } else if (w.w === "slider_divisao") {
+    const partes = new Set();
+    w.partes.forEach((p, j) => { if (fl(it.partes[j], "inicial")) partes.add(p.id); });
+    oculto(w, "floatsPy", {partes, total: fl(it, "total")});
+  }
+}
+
+// O bloco da cerca ```vivo do chat: {bloco} (o normalizarBloco) ou {erro: motivo, bruto}. O que derruba o bloco é o mesmo
+// do validar() do vivo.py l.435-475, com o mesmo texto: o JSON, o "vivo": 1, o id, a versão, o título, 1 a 12 itens com id
+// de widget bom e sem repetir, e o widget conhecido com dados que não servem. O widget de tipo desconhecido e o html não
+// derrubam (lá viram "widget não suportado"; o html, aqui, "só no PC").
+function lerBlocoChat(bruto) {
+  const cru = typeof bruto === "string" ? bruto : "";
+  const ruim = erro => ({erro, bruto: cru.slice(0, 500)});
+  try {
+    let b = bruto, marcas = null;
+    if (typeof bruto === "string") {
+      if (bytesUtf8(bruto) > MAX_BLOCO) return ruim("bloco maior que 64 KB");
+      try { b = JSON.parse(bruto); } catch (e) { return ruim(`JSON inválido (${txt(e && e.message, 60)})`); }
+      try { const r = lerJsonPy(bruto); b = r.v; marcas = r.marcas; } catch (e) { marcas = null; }   // sem as marcas, os números como o JS
+    }
+    if (!objeto(b)) return ruim("o bloco precisa ser um objeto JSON");
+    if (b.vivo !== 1) return ruim('falta "vivo": 1');
+    const id = b.id === undefined ? "" : typeof b.id === "string" ? b.id : Number.isInteger(b.id) ? String(b.id) : "?";
+    if (!RE_ID.test(id)) return ruim("id inválido (a-z, 0-9 e -, de 3 a 60)");
+    const ver = b.versao === undefined ? 1 : b.versao;
+    if (!Number.isInteger(ver) || ver < 1) return ruim("versao precisa ser inteiro >= 1");
+    if (!Array.isArray(b.itens) || b.itens.length < 1 || b.itens.length > MAX_ITENS) return ruim(`itens: precisa de 1 a ${MAX_ITENS} itens`);
+    const vistos = new Set();
+    for (const it of b.itens) {
+      // o str() do Python: o número vira os dígitos, o bool vira "True"/"False" (não passa), None e o resto não passam
+      const wid = !objeto(it) || it.id === undefined || it.id === null || typeof it.id === "object" ? "" : typeof it.id === "boolean" ? String(it.id ? "True" : "False") : String(it.id);
+      if (!objeto(it) || !RE_WID.test(wid)) return ruim("widget: id inválido");
+      if (vistos.has(wid)) return ruim(`widget: id repetido (${wid})`);
+      vistos.add(wid);
+    }
+    for (const it of b.itens) {   // os _w_* do vivo.py, na ordem dos widgets: o 1º problema derruba o bloco
+      const t = tipoDoWidget(it);
+      if (typeof t !== "string" || !temChave(CONFERIR_PY, t)) continue;
+      try { CONFERIR_PY[t](it); } catch (e) {
+        if (e && e.vivo) return ruim(`widget ${typeof it.id === "boolean" ? (it.id ? "True" : "False") : String(it.id)}: ${e.message}`);
+        throw e;
+      }
+    }
+    const bloco = normalizarBloco(Object.assign({}, b, {id, versao: ver, itens: b.itens.map(it => Object.assign({}, it, {id: String(it.id)}))}));
+    if (!bloco) return ruim("o bloco não pôde ser lido");
+    bloco.itens.forEach((w, k) => marcarPy(w, b.itens[k], marcas));   // os itens na mesma ordem (todos passaram acima)
+    const quebrado = bloco.itens.find(w => w.w === "?" && / com problema$/.test(w.nome || ""));
+    if (quebrado) return ruim(`widget ${quebrado.id}: os dados do ${String(quebrado.nome).replace(/ com problema$/, "")} não servem`);
+    if (!txtPy(b.titulo, 90)) return ruim("titulo: vazio");   // o vivo.py confere o título depois dos widgets
+    return {bloco};
+  } catch (e) { return ruim("o bloco não pôde ser lido"); }
+}
+
+// ---- a resposta (o validar_envio do vivo.py, l.479-673): os valores conferidos contra o bloco, o dict como Map ---------
+const SEM_VALOR_PY = new Set(["processo", "progresso", "contador", "nota", "separador"]);
+function inicialPy(w) {   // o inicial() do vivo.py, com o dict na ordem dele (o objeto do JS põe as chaves "1", "2" na frente)
+  const f = w.floatsPy;
+  if (w.pyHtml) return null;
+  switch (w.w) {
+    case "slider": case "numero": return f && f.inicial ? new FloatPy(w.inicial) : w.inicial;
+    case "slider_divisao": return new Map(w.partes.map(p => [p.id, f && f.partes.has(p.id) ? new FloatPy(p.inicial) : p.inicial]));
+    case "caixas": return new Map(w.itens.map(x => [x.id, w.modo === "tri" ? (x.marcado ? "sim" : null) : x.marcado]));
+    case "colunas": return new Map(w.itens.map(x => [x.id, {coluna: x.coluna, comentario: ""}]));
+    case "acao": return false;
+    case "antes_depois": return null;
+    default: return inicial(w);
+  }
+}
+function numPag(v, mn, mx, nome) {   // o _p_num
+  if (typeof v !== "number" || !Number.isFinite(v)) throw erroVivo(`${nome}: número inválido`);
+  if (!(mn - 1e-9 <= v && v <= mx + 1e-9)) throw erroVivo(`${nome}: fora do intervalo`);
+  return v;
+}
+const ehDict = v => objeto(v);
+// o `v or []` do Python: None, False, 0, "", [] e {} são falsos (no JS, [] e {} são verdadeiros)
+const ouPy = (v, d) => (v === null || v === undefined || v === false || v === 0 || v === "" || (Array.isArray(v) && !v.length) || (objeto(v) && !Object.keys(v).length) ? d : v);
+function normalizarPy(w, v) {   // o normalizar(): o valor que a página mandou contra o widget (o Erro com o mesmo texto)
+  const t = w.w, nome = w.id;
+  if (SEM_VALOR_PY.has(t)) return null;
+  switch (t) {
+    case "escolha": {
+      const ids = new Set(w.opcoes.map(o => o.id));
+      if (w.multipla) {
+        if (!Array.isArray(v) || v.some(x => !ids.has(x)) || new Set(v).size !== v.length) throw erroVivo(`${nome}: opções inválidas`);
+        return v.slice();
+      }
+      if (v !== null && !ids.has(v)) throw erroVivo(`${nome}: opção inválida`);
+      return v;
+    }
+    case "slider": case "numero": return numPag(v, w.min, w.max, nome);
+    case "slider_divisao": {
+      const ids = w.partes.map(p => p.id);
+      if (!ehDict(v) || Object.keys(v).length !== ids.length || !ids.every(k => temChave(v, k))) throw erroVivo(`${nome}: partes inválidas`);
+      const out = new Map(Object.keys(v).map(k => [k, numPag(v[k], 0, w.total, nome)]));
+      if (Math.abs([...out.values()].reduce((s, x) => s + x, 0) - w.total) > 0.5)
+        throw erroVivo(`${nome}: não soma ${w.floatsPy && w.floatsPy.total ? floatPy(w.total) : numPy(w.total)}`);
+      return out;
+    }
+    case "caixas": {
+      const ids = new Set(w.itens.map(x => x.id));
+      if (!ehDict(v) || Object.keys(v).some(k => !ids.has(k))) throw erroVivo(`${nome}: itens inválidos`);
+      const out = new Map();
+      for (const k of Object.keys(v)) {
+        const x = v[k];
+        if (w.modo === "tri" ? !["sim", "nao", "depois", null].includes(x) : typeof x !== "boolean") throw erroVivo(`${nome}: valor inválido`);
+        out.set(k, x);
+      }
+      return out;
+    }
+    case "ordenar": {
+      const ids = w.itens.map(x => x.id);
+      if (!Array.isArray(v) || igual(v.map(String).sort(), ids.slice().sort()) === false) throw erroVivo(`${nome}: ordem inválida`);
+      return v.slice();
+    }
+    case "colunas": {
+      const cid = new Set(w.colunas.map(c => c.id)), ids = w.itens.map(x => x.id);
+      if (!ehDict(v) || Object.keys(v).length !== ids.length || !ids.every(k => temChave(v, k))) throw erroVivo(`${nome}: itens inválidos`);
+      const out = new Map();
+      for (const k of Object.keys(v)) {
+        const x = v[k];
+        if (!ehDict(x) || !cid.has(x.coluna)) throw erroVivo(`${nome}: coluna inválida`);
+        out.set(k, {coluna: x.coluna, comentario: txtPy(x.comentario, 300)});
+      }
+      return out;
+    }
+    case "antes_depois":
+      if (v !== null && !w.aprovar.includes(v)) throw erroVivo(`${nome}: veredito inválido`);
+      return v;
+    case "tabela": {
+      if (!ehDict(v)) throw erroVivo(`${nome}: valor inválido`);
+      const cols = new Map(w.colunas.filter(c => c.editavel).map(c => [c.id, c])), linhas = new Set(w.linhas.map(l => l.id)), ed = new Map();
+      const brutas = ehDict(ouPy(v.linhas_editadas, {})) ? ouPy(v.linhas_editadas, {}) : {};
+      for (const rid of Object.keys(brutas)) {
+        const cel = brutas[rid];
+        if (!linhas.has(rid) || !ehDict(cel)) throw erroVivo(`${nome}: linha inválida`);
+        const linha = new Map();
+        ed.set(rid, linha);
+        for (const cid of Object.keys(cel)) {
+          if (!cols.has(cid)) throw erroVivo(`${nome}: coluna não editável`);
+          linha.set(cid, cols.get(cid).tipo === "num" ? numPag(cel[cid], -1e12, 1e12, nome) : txtPy(cel[cid], 80));
+        }
+      }
+      const sel = ouPy(v.selecionadas, []);
+      if (!Array.isArray(sel) || sel.some(s => !linhas.has(s)) || (w.selecionavel !== "varias" && sel.length > 1) || (w.selecionavel === "nenhuma" && sel.length))
+        throw erroVivo(`${nome}: seleção inválida`);
+      return {linhas_editadas: ed, selecionadas: sel.slice()};
+    }
+    case "planta": {
+      if (!ehDict(v)) throw erroVivo(`${nome}: valor inválido`);
+      const ids = new Set(w.pinos.map(p => p.id)), mc = ouPy(v.marcados, []), cr = ouPy(v.criados, []);
+      if (!Array.isArray(mc) || mc.some(x => !ids.has(x)) || !Array.isArray(cr) || cr.length > MAX_PINOS || (cr.length && !w.pode_criar))
+        throw erroVivo(`${nome}: pinos inválidos`);
+      if (w.maximo !== null && mc.length + cr.length > w.maximo) throw erroVivo(`${nome}: mais pinos que o máximo`);
+      return {marcados: mc.slice(), criados: cr.filter(ehDict).map(c => ({x: numPag(c.x, 0, 1, nome), y: numPag(c.y, 0, 1, nome), rotulo: txtPy(c.rotulo, 30)}))};
+    }
+    case "texto": return txtPy(v, w.max);
+    case "acao": return v === true;
+    default: return null;
+  }
+}
+function recomendacaoPy(w) {   // o _recomendacao
+  if (w.w === "escolha") { const r = w.opcoes.filter(o => o.recomendada).map(o => o.id); return r.length ? (w.multipla ? r : r[0]) : null; }
+  if (w.w === "slider" || w.w === "slider_divisao") return w.recomendado === undefined ? null : w.recomendado;
+  return null;
+}
+// dados: o coletar() de sempre ({respostas, nenhum_serve, comentario, mudou}); levanta o Erro (e.vivo) com o texto do vivo.py
+function validarEnvio(bloco, dados) {
+  if (!objeto(dados)) throw erroVivo("envio inválido");
+  // o html (aqui "só no PC") conta como no Konoha: vai null nas respostas e nos intocados (o Arthur não mexe nele daqui)
+  const ws = new Map(bloco.itens.filter(w => w.w !== "?" || w.pyHtml).map(w => [w.id, w]));
+  let com = txtPy(dados.comentario, MAX_COMENTARIO), ns = dados.nenhum_serve;
+  if (objeto(ns)) {
+    const m = new Map(Object.keys(ns).filter(k => ns[k] === true && ws.has(k)).map(k => [k, true]));
+    ns = m.size ? m : false;
+  } else ns = ns === true;
+  if (ns && !bloco.nenhum_serve) throw erroVivo("este bloco não tem “Nenhum serve”");
+  if (ns && !com) throw erroVivo("“Nenhum serve” pede um comentário");
+  if (com && !bloco.comentario && !ns) com = "";
+  let mudou = (Array.isArray(dados.mudou) ? dados.mudou : []).filter(m => ws.has(m) && !SEM_VALOR_PY.has(ws.get(m).w)).slice(0, MAX_ITENS);
+  const env = objeto(dados.respostas) ? dados.respostas : {};
+  const resp = new Map(), intocados = [], seguiu = new Map();
+  if (ns !== true) {
+    for (const [wid, w] of ws) {
+      if (SEM_VALOR_PY.has(w.w) || (ns instanceof Map && ns.has(wid))) continue;
+      if (temChave(env, wid) && mudou.includes(wid)) resp.set(wid, normalizarPy(w, env[wid]));
+      else { resp.set(wid, inicialPy(w)); if (w.w !== "acao") intocados.push(wid); }
+      const rec = recomendacaoPy(w);
+      if (rec !== null && mudou.includes(wid)) seguiu.set(wid, igualPy(resp.get(wid), rec));
+    }
+    mudou = mudou.filter(m => resp.has(m));
+    if (resp.size && !mudou.length && !com && !ns && [...ws].some(([k, w]) => resp.has(k) && w.w !== "acao")) throw erroVivo("nada foi respondido");
+  }
+  return {respostas: resp, nenhum_serve: ns, comentario: com, mudou, intocados, recomendacao_seguida: seguiu};
+}
+// a hora do PC (o celular): a do Konoha é o time.localtime do Python
+const dois = n => String(n).padStart(2, "0");
+function agoraIso(agora) {   // o _agora_iso: 2026-12-18T08:20:00-03:00
+  const d = new Date(agora === undefined ? Date.now() : agora), tz = -d.getTimezoneOffset();
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}T${dois(d.getHours())}:${dois(d.getMinutes())}:${dois(d.getSeconds())}`
+    + `${tz >= 0 ? "+" : "-"}${dois(Math.floor(Math.abs(tz) / 60))}:${dois(Math.abs(tz) % 60)}`;
+}
+function cabecalho(id, versao, agora) {
+  const d = new Date(agora === undefined ? Date.now() : agora);
+  return `[Decisão ${dois(d.getHours())}:${dois(d.getMinutes())} · id ${id} · v${versao}]`;
+}
+// o corpo_envio: {"id", "versao", "enviado", "pc", e o que o validarEnvio devolveu}
+function corpoEnvio(bloco, v, pc, agora) {
+  return Object.assign({id: bloco.id, versao: bloco.versao, enviado: agoraIso(agora), pc: txt(pc, 80) || PC_CHAT}, v);
+}
+// O mensagem: o cabeçalho e o JSON numa linha só. Grande demais (o MAX_MSG_JSON), o mesmo resumo do Konoha; aqui sem o
+// arquivo do JSON completo (o celular não tem a pasta do PC): o resumo é o do mensagem() sem a pasta_completa
+function mensagemDecisao(corpo, id, versao, agora) {
+  const j = jsonPy(corpo), cab = cabecalho(id, versao, agora);
+  if (cps(j).length <= MAX_MSG_JSON) return {texto: `${cab}\n${j}`, resumo: false};
+  const resumo = {id, versao, nenhum_serve: corpo.nenhum_serve, mudou: corpo.mudou, comentario: cps(corpo.comentario || "").slice(0, 300).join(""), completo: true};
+  return {texto: `${cab}\n${jsonPy(resumo)}`, resumo: true};
+}
+// a minha mensagem [Decisão HH:MM · id <id> · v<n>] na conversa (a recepção na frente sai: o [Monitor geral …], o [Voz …] e
+// o «Do Arthur, pelo celular:»): {hora, id, versao, json} ou null
+const RE_DEC = /^\[Decisão (\d\d:\d\d) · id ([a-z0-9-]+) · v(\d+)\]\n?([\s\S]*)$/;
+const RECEPCAO = [/^\s*\[Monitor geral(?![\p{L}\p{N}_])[^\]\n]*\]\s*/u, /^\s*\[Voz(?![\p{L}\p{N}_])[^\]\n]*\]\s*/u,
+  /^\s*Do Arthur, pelo celular(?![\p{L}\p{N}_])(?:\s*\[cel:[^\]\n]*\])?\s*:?\s*/iu];
+function decisaoDe(texto) {
+  let t = typeof texto === "string" ? texto.replace(/\r\n?/g, "\n") : "";
+  for (const r of RECEPCAO) t = t.replace(r, "");
+  const m = RE_DEC.exec(t);
+  if (!m) return null;
+  let j = {};
+  try { j = JSON.parse(m[4].split("\n")[0]); } catch (e) { j = {}; }
+  return {hora: m[1], id: m[2], versao: Number(m[3]), json: objeto(j) ? j : {}};
+}
+// o selo curto do servidor.py (l.420-432): «Decisão enviada · <id> · v<n>» e, embaixo, «Nenhum serve» / «N cartões» / «N
+// respostas», com o comentário entre aspas
+function textoDecisao(texto) {
+  const d = decisaoDe(texto);
+  if (!d) return "";
+  const j = d.json, quem = Array.isArray(j.cartoes) ? j.cartoes : null;
+  const resumo = j.nenhum_serve === true ? "Nenhum serve" : quem && quem.length ? `${quem.length} cartões` : `${(Array.isArray(j.mudou) ? j.mudou : []).length} respostas`;
+  const com = typeof j.comentario === "string" ? j.comentario : "";
+  return `Decisão enviada · ${d.id} · v${d.versao}\n${resumo}` + (com ? ` · “${cps(com).slice(0, 140).join("")}”` : "");
+}
+
 // ==== o desenho (só no navegador) ================================================================================
 const temDom = typeof document !== "undefined";
 const reduz = () => { try { return !!(raiz.matchMedia && raiz.matchMedia("(prefers-reduced-motion:reduce)").matches); } catch (e) { return false; } };
@@ -692,8 +1220,8 @@ FAB.slider_divisao = (it, c) => {
   caixa.append(barra, legenda);
   if (it.recomendado) {
     const s = el("div", "vv-div-rec"), lab = el("span", "vv-selo");
-    lab.append(ico(I.estrela), "Hokage sugere: " + it.partes.map(p => fmt(it.recomendado[p.id])).join(" / "));
-    const usar = btn("vv-link", "usar", () => { it.partes.forEach(p => { v[p.id] = it.recomendado[p.id]; }); pinta(); c.tocar(); });
+    lab.append(ico(I.estrela), "Hokage sugere: " + it.partes.map(p => fmt(num(it.recomendado[p.id], 0))).join(" / "));
+    const usar = btn("vv-link", "usar", () => { it.partes.forEach(p => { v[p.id] = num(it.recomendado[p.id], 0); }); pinta(); c.tocar(); });
     usar.setAttribute("aria-label", "usar a divisão que o Hokage sugere");
     s.append(lab, usar); caixa.append(s);
   }
@@ -823,9 +1351,10 @@ function valoresDe(inst) {
 const estadoDe = inst => ({bloco: inst.spec, tocados: [...inst.tocados], valores: valoresDe(inst), comentario: inst.comentario, nenhum: inst.nenhum,
   nenhumItem: Object.assign({}, inst.nenhumItem)});
 
-function novoBloco(spec, chave, ui, aoMudar) {
+// op (18/12, o chat): {enviar(inst)} põe o «Enviar decisão» no rodapé do bloco (no lote, o Enviar é o do pé do lote)
+function novoBloco(spec, chave, ui, aoMudar, op) {
   const salvo = ui.ler(chave);
-  const inst = {spec, chave, ui, aoMudar, w: new Map(), tocados: new Set(), valores: {}, nenhum: false, nenhumItem: {}, comentario: "", enviado: null};
+  const inst = {spec, chave, ui, aoMudar, op: objeto(op) ? op : null, w: new Map(), tocados: new Set(), valores: {}, nenhum: false, nenhumItem: {}, comentario: "", enviado: null};
   if (objeto(salvo) && num(salvo.versao, 0) >= 1 && salvo.versao <= spec.versao) {
     inst.tocados = new Set(Array.isArray(salvo.tocados) ? salvo.tocados.map(String) : []);
     inst.valores = objeto(salvo.valores) ? salvo.valores : {};
@@ -894,7 +1423,7 @@ function desenharBloco(inst, antigo) {
     const velho = inst.w.get(item.id), mesmo = velho && velho.item.w === item.w;
     const w = secao(inst, item, mesmo ? velho : null, !!antigo && !velho);
     novos.set(item.id, w);
-    if (mesmo && velho.sec.isConnected) {
+    if (mesmo && velho.sec.parentNode === q.itens) {   // 18/12: o pai, não o isConnected (no chat, o bloco se atualiza fora da página, entre dois desenhos)
       velho.sec.replaceWith(w.sec);
       if (antigo && !reduz() && w.sec.animate) w.sec.animate([{opacity: 0.2, transform: "translateY(4px)"}, {opacity: 1, transform: "none"}], {duration: 220, easing: "cubic-bezier(.2,.8,.2,1)"});
     } else q.itens.append(w.sec);
@@ -923,7 +1452,10 @@ function travar(inst, sim) {
   inst.q.itens.inert = !!sim;
   if (sim) inst.q.itens.setAttribute("aria-disabled", "true"); else inst.q.itens.removeAttribute("aria-disabled");
   inst.q.pe.querySelectorAll("textarea,button").forEach(x => { x.disabled = !!sim; });
+  if (inst.q.env) inst.q.env.disabled = !!sim || !podeEnviar(inst);   // destravado, o Enviar só vale com algo respondido
 }
+// o «Enviar decisão» do bloco (o do chat) pode ir: algo respondido (o valido), nada saindo e ainda não enviado
+const podeEnviar = inst => !inst.enviado && !inst.enviando && !inst.el.classList.contains("vv-travado") && valido(estadoDe(inst));
 function selo(inst) {
   inst.q.sel.className = "vv-aviso on ok";
   inst.q.sel.textContent = `enviado v${inst.enviado.versao}${inst.enviado.hora ? " · " + inst.enviado.hora : ""}`;
@@ -940,7 +1472,7 @@ function rodape(inst) {
         const w = inst.w.get(i.id);
         if (!w || !w.definir) continue;
         w.definir(i.w === "escolha" ? (i.multipla ? i.opcoes.filter(o => o.recomendada).map(o => o.id) : i.opcoes.find(o => o.recomendada).id)
-          : i.w === "slider" ? limita(i.recomendado, i.min, i.max) : copia(i.recomendado));
+          : i.w === "slider" ? limita(i.recomendado, i.min, i.max) : Object.fromEntries(i.partes.map(p => [p.id, num(i.recomendado[p.id], 0)])));
         inst.tocados.add(i.id); w.sec.classList.add("mexido");
       }
       inst.salvar(); atualizarPe(inst);
@@ -963,10 +1495,19 @@ function rodape(inst) {
   const crescer = () => { com.style.height = "auto"; com.style.height = Math.max(46, Math.min(140, com.scrollHeight + 2)) + "px"; };
   com.addEventListener("input", () => { inst.comentario = com.value; crescer(); atualizarPe(inst); inst.salvar(); });
   if (inst.comentario) setTimeout(crescer, 0);
-  inst.q.com = null;
+  inst.q.com = null; inst.q.env = null; inst.q.msg = null;
   if (spec.comentario || spec.nenhum_serve) { q.pe.append(linha, com); inst.q.com = com; }
   else if (linha.childNodes.length) q.pe.append(linha);
-  else q.pe.hidden = true;
+  // 18/12 (o chat): o «Enviar decisão» do próprio bloco e o aviso dele, como no Konoha (vivo.js l.1044-1048); "enviar": ""
+  // é bloco só de mostrar, sem botão
+  if (inst.op && typeof inst.op.enviar === "function" && spec.enviar !== "") {
+    const l2 = el("div", "vv-pe-l vv-pe-env"), b = btn("vv-enviar", spec.enviar || "Enviar decisão", () => { if (podeEnviar(inst)) inst.op.enviar(inst); });
+    const aviso = el("div", "vv-msg");
+    aviso.setAttribute("role", "status"); aviso.setAttribute("aria-live", "polite"); aviso.hidden = true;
+    l2.append(b, aviso); q.pe.append(l2);
+    inst.q.env = b; inst.q.msg = aviso;
+  }
+  q.pe.hidden = !q.pe.childNodes.length;
   atualizarPe(inst);
 }
 function atualizarPe(inst) {
@@ -975,6 +1516,7 @@ function atualizarPe(inst) {
     com.placeholder = inst.nenhum || Object.values(inst.nenhumItem).some(Boolean) ? "Diga o que faltou (obrigatório)" : "Comentário (opcional)";
     com.classList.toggle("falta", (inst.nenhum || Object.values(inst.nenhumItem).some(Boolean)) && !inst.comentario.trim());
   }
+  if (inst.q.env) inst.q.env.disabled = !podeEnviar(inst);
   if (inst.aoMudar) inst.aoMudar(inst);
 }
 
@@ -982,33 +1524,26 @@ function atualizarPe(inst) {
 // op = {corpo, pe, titulo, store, dados: () => pcs, foto(id, tam) -> Promise<url>, ampliar(id, mini, nome),
 //       pedir(pc, obj) -> Promise<id>, pedido(id) -> {estado, resposta, erro} | null, nomePc(pc), online(pc), avisar,
 //       abrir(), fechar()}. Devolve {abrir(chave) -> bool, desenhar(forcar), ocupado()}.
-function ligar(op) {
-  if (!temDom || !op || !op.corpo) return null;
-  instalarCss(document);
-  const S = op.store && typeof op.store.get === "function" ? op.store : {get: () => "", set: () => {}};
+// O que fica no aparelho (o localStorage da página, sempre com try/catch: sem ele, tudo funciona sem guardar): ler, gravar e
+// o guardarEstado, que poda os rascunhos (os 40 mais novos, de até 7 dias). Os mesmos do lote e do chat (18/12).
+function armazem(store) {
+  const S = store && typeof store.get === "function" ? store : {get: () => "", set: () => {}};
   const lerJ = (k, d) => { try { const v = S.get(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const gravarJ = (k, v) => { try { S.set(k, v === null || v === undefined ? "" : JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
-  let envios = lerJ("orq.vv.envios", {});
-  if (!objeto(envios)) envios = {};
-  const emVoo = new Set(), fotos = new Map(), falhou = new Map(), pedindo = new Set(), naTela = new Set();
-  const st = {chave: "", lote: null, montado: "", cards: new Map(), msg: ""};
-  const nomePc = pc => (typeof op.nomePc === "function" ? op.nomePc(pc) : pc);
-
-  // ---- o que fica no aparelho ----
   function guardarEstado(k, v) {
     const ind = lerJ("orq.vv.estados", {}), agora = Date.now();
     const {fica, sai} = podar(Object.assign(objeto(ind) ? ind : {}, {[k]: agora}), agora);
     for (const x of sai) gravarJ(x, null);
     gravarJ(k, v); gravarJ("orq.vv.estados", fica);
   }
-  function salvarEnvios() {
-    const agora = Date.now();
-    envios = Object.fromEntries(Object.entries(envios).filter(([, e]) => objeto(e) && agora - num(e.t, 0) < GUARDA_MS)
-      .sort((a, b) => b[1].t - a[1].t).slice(0, MAX_ENVIOS));
-    gravarJ("orq.vv.envios", Object.keys(envios).length ? envios : null);
-  }
+  return {lerJ, gravarJ, guardarEstado};
+}
 
-  // ---- as imagens: a miniatura só quando aparece; a grande só no toque (o visor da página) ----
+// As imagens de um bloco: a miniatura só quando aparece (IntersectionObserver), a grande só no toque (o visor da página).
+// op = {foto(id, tam) -> Promise<url>, ampliar(id, mini, nome)}; raiz() = onde os <img> estão (o corpo do lote, o chat).
+// Devolve {imagem, lupa, ampliar, retomar()}: o retomar() pede de novo as que ainda não vieram (a rede voltou).
+function fabricaImagens(op, raizImgs) {
+  const fotos = new Map(), falhou = new Map(), pedindo = new Set(), naTela = new Set();
   const io = typeof IntersectionObserver === "function" ? new IntersectionObserver(entradas => {
     for (const e of entradas) {
       if (e.isIntersecting) { naTela.add(e.target); pedirMini(e.target); }
@@ -1016,7 +1551,7 @@ function ligar(op) {
     }
   }, {rootMargin: "120px"}) : null;
   function pintarFoto(id, url) {
-    for (const x of op.corpo.querySelectorAll(`img[data-vv-foto="${id}"]`)) {
+    for (const x of raizImgs().querySelectorAll(`img[data-vv-foto="${id}"]`)) {
       const box = x.parentNode;
       if (url) { x.src = url; box.classList.remove("carregando", "falhou"); } else { box.classList.remove("carregando"); box.classList.add("falhou"); }
     }
@@ -1057,6 +1592,30 @@ function ligar(op) {
     b.setAttribute("aria-label", "Ampliar" + (nome ? " " + nome : " a imagem")); b.append(ico(I.lupa));
     return b;
   }
+  const retomar = () => { for (const im of naTela) if (!im.isConnected) naTela.delete(im); else if (!im.getAttribute("src")) pedirMini(im); };
+  return {imagem, lupa, ampliar, retomar};
+}
+
+function ligar(op) {
+  if (!temDom || !op || !op.corpo) return null;
+  instalarCss(document);
+  const {lerJ, gravarJ, guardarEstado} = armazem(op.store);
+  let envios = lerJ("orq.vv.envios", {});
+  if (!objeto(envios)) envios = {};
+  const emVoo = new Set();
+  const st = {chave: "", lote: null, montado: "", cards: new Map(), msg: ""};
+  const nomePc = pc => (typeof op.nomePc === "function" ? op.nomePc(pc) : pc);
+
+  // ---- o que fica no aparelho ----
+  function salvarEnvios() {
+    const agora = Date.now();
+    envios = Object.fromEntries(Object.entries(envios).filter(([, e]) => objeto(e) && agora - num(e.t, 0) < GUARDA_MS)
+      .sort((a, b) => b[1].t - a[1].t).slice(0, MAX_ENVIOS));
+    gravarJ("orq.vv.envios", Object.keys(envios).length ? envios : null);
+  }
+
+  // ---- as imagens: a miniatura só quando aparece; a grande só no toque (o visor da página) ----
+  const {imagem, lupa, ampliar, retomar} = fabricaImagens(op, () => op.corpo);
   const ui = {imagem, lupa, ampliar, ler: k => lerJ(k, null), gravar: guardarEstado};
 
   // ---- montar e atualizar os cards ----
@@ -1186,7 +1745,7 @@ function ligar(op) {
       st.montado = ""; st.cards = new Map(); pintarPe(); return;
     }
     if (st.montado !== lote.chave) montar(lote); else if (l) atualizarCards(l);
-    for (const im of naTela) if (!im.isConnected) naTela.delete(im); else if (!im.getAttribute("src")) pedirMini(im);   // a rede voltou
+    retomar();   // a rede voltou: as imagens que não vieram pedem de novo
     pintarPe();
   }
   function abrir(chave) {
@@ -1400,6 +1959,9 @@ function instalarCss(doc) {
 
 const Vivo = {MAX_ITENS, MAX_OPCOES, MAX_PEDIDO, NOTA_AGENTE, SEM_VALOR, avaliar, normalizarBloco, normalizarWidget, img, inicial, ajustar, valido, coletar,
   pedido, cabe, lotes, doLote, temResponder, faseEnvio, podar, FAB, ligar, CSS: CSS + CSS_REDUZ, instalarCss,
+  // o bloco vivo no chat (vivo_chat.js, 18/12): o formato do Konoha e o que o chat reaproveita do lote
+  PC_CHAT, MAX_MSG_JSON, MAX_BLOCOS_FALA, lerBlocoChat, validarEnvio, corpoEnvio, cabecalho, agoraIso, mensagemDecisao, jsonPy, decisaoDe, textoDecisao, lerJsonPy, avaliarPy,
+  armazem, fabricaImagens, novoBloco, atualizarBloco, travar, selo, estadoDe, atualizarPe, jaEnviado: inst => !!inst.enviado,
   // o que o vivo_mais.js usa para desenhar os widgets de arrastar do mesmo jeito
   _ui: {el, btn, ico, I, fmt, reduz, flip, rolar, arrasto, limita, copia, igual, passoDe, tres, txt, ocupadoArrasto: () => arrastando > 0}};
 if (typeof module !== "undefined" && module.exports) module.exports = Vivo;

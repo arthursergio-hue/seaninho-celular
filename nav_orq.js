@@ -35,7 +35,7 @@ const txt = v => (v == null ? "" : String(v));
 const pad = n => String(n).padStart(2, "0");
 // sem acento nem caixa (o "semAcento" do telas.js 679): "Trânçoso" acha "tranc"
 const semAcento = s => txt(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-const pcCurto = pc => (txt(pc).length > 11 && txt(pc).includes("-") ? txt(pc).split("-")[0] : txt(pc));
+const pcCurto = pc => (typeof window !== "undefined" && window.KonohaVilas) ? window.KonohaVilas.curto(txt(pc)) : (txt(pc).length > 11 && txt(pc).includes("-") ? txt(pc).split("-")[0] : txt(pc));   // 09/12: Konoha / Suna
 // a pasta pessoal (o Lista.grupoDe da página: C:\dev\pessoal\…) ou a sessão que a página já marcou
 const ehPessoal = s => !!(obj(s) && (s.pessoal === true || /\\dev\\pessoal(\\|$)/.test(txt(s.cwd).replace(/\//g, "\\").toLowerCase())));
 const tituloDe = s => txt(obj(s) && (s.titulo || s.nome)).trim() || "Sessão";
@@ -154,7 +154,7 @@ function secoes(dados) {
     {id: "pedir", icone: "✨", texto: "Pedir", nota: ""},
     {id: "copias", icone: "📋", texto: "Cópias", nota: ""},
     {id: "novidades", icone: "🔔", texto: "Novidades", nota: ""},
-    {id: "sessoes", icone: "💬", texto: "Todas as sessões (lista)", nota: nota(d.nSessoes)},
+    {id: "sessoes", icone: "💬", texto: "Todos os ninjas (lista)", nota: nota(d.nSessoes)},
     // 11/12: o chat reserva (chat_reserva.js; só com o módulo na página): a conversa do IA Hub ou do Nemotron quando a
     // central está fora; a nota é o modelo da conversa aberta ou «fechado»
     ...(d.temChatReserva ? [{id: "chat_reserva", icone: "🛟", texto: "Chat reserva", nota: txt(d.chatReservaNota)}] : []),
@@ -181,7 +181,7 @@ function secoes(dados) {
   return [...(hokage ? [hokage] : []), ["Telas", telas], ["A vila", vila], ["Ajustes", ajustes]];
 }
 // 14/12 (pedido do Arthur às 17h09, pelo celular: «Quero o Hokage que win aqui.»): o Chat abre a central do WIN; a do
-// notebook fica à parte, como «Hokage do Suna», nesta seção no alto do Menu (e na busca). centrais: [{pc, id, nome, nota,
+// notebook fica à parte (desde 17/12 com o nome do PC, o Kazekage), nesta seção no alto do Menu (e na busca). centrais: [{pc, id, nome, nota,
 // principal}] (a página dá o nome e a nota, pelo Pcs.centrais, só com a sessão aberta). Só com duas ou mais: com uma, o
 // Chat já abre ela. A principal primeiro; o toque abre a conversa pelo mesmo "sessao" da busca.
 function secaoHokage(lista) {
@@ -211,7 +211,7 @@ function filtrar(secs, q, sessoes, nomeDe) {
   const ss = arr(sessoes).filter(s => obj(s) && s.id && s.pc && bate([nome(s), s.titulo, s.nome, s.pasta, s.pc, pcCurto(s.pc)].map(txt).join(" ")))
     .slice(0, MAX_SESSOES_BUSCA);
   if (ss.length) {
-    out.push(["Sessões", ss.map(s => {
+    out.push(["Ninjas", ss.map(s => {
       const pessoal = ehPessoal(s);
       const nota = [pcCurto(s.pc), s.desligado ? "PC desligado" : ESTADO_NOTA[s.estado] || ""].filter(Boolean).join(" · ");
       return {id: "sessao", icone: pessoal ? "🔒" : "💬", texto: nome(s).trim() || tituloDe(s), nota, arg: {pc: s.pc, id: txt(s.id)}, pessoal};
@@ -252,9 +252,9 @@ function htmlMenu(secs, o) {
     + `<div class="mo-cabeca" data-mo-puxar><div class="mo-pega" aria-hidden="true"></div>`
     + `<div class="mo-topo"><h2 class="mo-h">Menu</h2><button type="button" class="mo-x" data-mo-fechar aria-label="Fechar o menu">✕</button></div></div>`
     + `<div class="mo-busca-c">${ICONES.lupa}<input class="mo-busca" type="text" inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off"`
-    + ` spellcheck="false" placeholder="Buscar tela ou sessão…" aria-label="Buscar tela ou sessão" role="combobox" aria-expanded="true"`
+    + ` spellcheck="false" placeholder="Buscar tela ou ninja…" aria-label="Buscar tela ou ninja" role="combobox" aria-expanded="true"`
     + ` aria-controls="mo-lista" aria-autocomplete="list" value="${esc(o.q)}"></div>`
-    + `<div class="mo-lista${o.realce ? " realce" : ""}" id="mo-lista" role="listbox" aria-label="Telas e sessões">${htmlLista(secs, o)}</div></div>`;
+    + `<div class="mo-lista${o.realce ? " realce" : ""}" id="mo-lista" role="listbox" aria-label="Telas e ninjas">${htmlLista(secs, o)}</div></div>`;
 }
 
 // "às 08:12", "ontem às 08:12" ou "em 05/12 às 08:12" (o relógio do aparelho)
@@ -277,7 +277,7 @@ function htmlChatVazio(o) {
   if (o.aberto) {
     return `<div class="no-chatv">${rosto}<p class="no-chatv-t">O ${nome} está aberto.</p>`
       + `<button type="button" class="btn no-chatv-bt" data-chat-abrir>Abrir a conversa</button>`
-      + `<button type="button" class="no-chatv-todas" data-chat-todas>Ver todas as sessões ›</button></div>`;
+      + `<button type="button" class="no-chatv-todas" data-chat-todas>Ver todos os ninjas ›</button></div>`;
   }
   let linhas;
   if (pc) {
@@ -286,7 +286,7 @@ function htmlChatVazio(o) {
   } else linhas = `<p class="no-chatv-s">Nenhuma conversa do ${nome} foi vista neste celular ainda.</p>`;
   return `<div class="no-chatv">${rosto}<p class="no-chatv-t">O ${nome} não está aberto agora.</p>${linhas}`
     + (pc && o.pcLigado ? `<button type="button" class="btn no-chatv-bt" data-chat-reabrir="${esc(u.pc)}">Reabrir o ${nome} no ${esc(pc)}</button>` : "")
-    + `<button type="button" class="no-chatv-todas" data-chat-todas>Ver todas as sessões ›</button></div>`;
+    + `<button type="button" class="no-chatv-todas" data-chat-todas>Ver todos os ninjas ›</button></div>`;
 }
 
 // ---- o CSS (a cola junta no #estiloV24) ----------------------------------------------------------------------------
@@ -446,7 +446,11 @@ function pintarChatVazio() {
   }
   const visto = lerJson(CHAVE_HOKAGE);
   const quando = ultimo && obj(visto) && visto.pc === ultimo.pc ? quandoTxt(visto.t) : "";
-  const rosto = raiz.Orq && typeof raiz.Orq.ocio === "function" ? raiz.Orq.ocio({tam: "g", rotulo: "O Hokage em repouso"}) : "";
+  // personagens 08/12: o Naruto (a central); 09/12: o Kazekage quando a última central foi a do notebook (Suna)
+  const suna = !!(ultimo && raiz.Personagens && typeof raiz.Personagens.doNotebook === "function" && raiz.Personagens.doNotebook({pc: ultimo.pc}));
+  const rosto = !(raiz.Orq && typeof raiz.Orq.ocio === "function") ? ""
+    : suna ? raiz.Orq.ocio({tam: "g", rotulo: "O Kazekage em repouso", central: "kazekage"})
+    : raiz.Orq.ocio({tam: "g", rotulo: "O Hokage em repouso", central: true});
   const agoraC = centralAgora();   // o Hokage voltou com a tela aqui (a última conhecida de um PC desligado não conta)
   const html = htmlChatVazio({ultimo, pcLigado: ligado, quando, nome: txt(chamar(C.nome)) || "Hokage", rosto, aberto: !!(agoraC && !agoraC.velho)});
   if (el._noHtml !== html) { el._noHtml = html; el.innerHTML = html; }

@@ -28,6 +28,13 @@ const TABELAS = new Map();         // id -> {cab, linhas, alins, tipos, indice, 
 // Só \* \` \| \~ são escape: o resto da barra invertida fica (C:\dev\_maquina\.claude é caminho, não markdown).
 const HORA = /(^|[^\p{L}\p{N}])((?:~|≈)\s?)?(\d{1,2}h(?:\d{2})?(?![\p{L}\p{N}])|\d{1,2}:\d{2}(?![\p{N}])|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\p{N}\/])|\d+\s?min(?![\p{L}])|hoje(?: à (?:noite|tarde)| de manhã)?(?![\p{L}])|amanhã(?![\p{L}]))/gu;
 
+// O chip de uma linha para o link dentro de tabela (16/12, o do PC): quem monta é o links.js, se a página o carregou (no
+// Node, o teste põe o Links no globalThis). Sem ele, ou se a URL não passa, sai o <a> de sempre.
+const chipDeLink = (url, plano) => {
+  const L = raiz.Links;
+  return L && typeof L.chipHtml === "function" ? L.chipHtml(url, {rotulo: limpo(plano ?? ""), copiar: ICONE.copiar}) : "";
+};
+
 function enfase(h) {
   return h
     .replace(/\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/g, "<strong><em>$1</em></strong>")
@@ -38,13 +45,16 @@ function enfase(h) {
     .replace(/~~(?=\S)([\s\S]*?\S)~~/g, "<del>$1</del>");
 }
 
-function linha(texto, {horas = false} = {}) {
+function linha(texto, {horas = false, chip = false} = {}) {
   const guarda = [];
   const g = html => { guarda.push(html); return `\u0000${guarda.length - 1}\u0000`; };
   // A URL nunca leva o marcador de outro trecho guardado (\u0000n\u0000): um link dentro do href de outro fechava as
   // aspas e punha um onclick no balão (achado na verificação da 0.8.8). Com marcador, fica como texto.
-  const a = (url, rotulo, cru) => url.includes("\u0000") ? cru
-    : g(`<a href="${esc(url)}" target="_blank" rel="noopener">${rotulo}</a>`);
+  const a = (url, rotulo, cru, plano) => {
+    if (url.includes("\u0000")) return cru;
+    const pastilha = chip ? chipDeLink(url, plano) : "";   // dentro de tabela: o chip de uma linha, como no PC
+    return g(pastilha || `<a href="${esc(url)}" target="_blank" rel="noopener">${rotulo}</a>`);
+  };
   let t = String(texto ?? "")
     .replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, _c, c) => {
       const cod = c.replace(/\\\|/g, "|");
@@ -53,10 +63,10 @@ function linha(texto, {horas = false} = {}) {
     .replace(/<br\s*\/?>/gi, () => g("<br>"))
     .replace(/\\([*`|~])/g, (_, c) => g(esc(c)))
     .replace(/\[([^\]\n]+)\]\(\s*<?([^)\s>\u0000]+)>?(?:\s+"[^"\n]*")?\s*\)/g,
-             (m, rotulo, url) => LINK_OK.test(url) ? a(url, enfase(esc(rotulo)), m)   // o arquivo do PC (ou javascript:): só o nome
+             (m, rotulo, url) => LINK_OK.test(url) ? a(url, enfase(esc(rotulo)), m, rotulo)   // o arquivo do PC (ou javascript:): só o nome
                : g(`<span class="md-local" title="${esc(url)}">${enfase(esc(rotulo))}</span>`))
-    .replace(/<((?:https?:\/\/|mailto:)[^\s<>\u0000]+)>/g, (m, url) => a(url, esc(url), m))
-    .replace(/(^|[\s(\[*_~>])(https?:\/\/[^\s<>"'`\u0000]*[^\s<>"'`.,;:!?)\]*_~\u0000])/g, (m, antes, url) => antes + a(url, esc(url), url));
+    .replace(/<((?:https?:\/\/|mailto:)[^\s<>\u0000]+)>/g, (m, url) => a(url, esc(url), m, url))
+    .replace(/(^|[\s(\[*_~>])(https?:\/\/[^\s<>"'`\u0000]*[^\s<>"'`.,;:!?)\]*_~\u0000])/g, (m, antes, url) => antes + a(url, esc(url), url, url));
   t = enfase(esc(t));
   if (horas) t = t.replace(HORA, (_, antes, til, h) => `${antes}<span class="md-hora">${til || ""}${h}</span>`);
   for (let i = 0; i < 4 && t.includes("\u0000"); i++) t = t.replace(/\u0000(\d+)\u0000/g, (_, n) => guarda[Number(n)]);
@@ -142,8 +152,8 @@ function celula(texto, tipo, colunaStatus) {
   if (tipo === "pct") return barra(texto);
   if (tipo === "num") return `<span class="md-num">${linha(texto)}</span>`;
   const s = status(texto, colunaStatus);
-  if (s) return etiqueta(s.tipo, s.rotulo) + linha(s.resto, {horas: true});
-  return linha(texto, {horas: true});
+  if (s) return etiqueta(s.tipo, s.rotulo) + linha(s.resto, {horas: true, chip: true});
+  return linha(texto, {horas: true, chip: true});
 }
 
 function hash(t) { let h = 0x811c9dc5; for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
@@ -183,13 +193,13 @@ function partes(t) {
   const cartoes = linhas.map(r => {
     const pct = pcts.length === 1 ? pcts[0] : -1;
     const campos = vis.filter(c => c !== titulo && c !== pct && limpo(r[c]))
-      .map(c => `<div class="md-campo"><dt>${linha(cab[c])}</dt><dd class="${tipos[c]}">${celula(r[c], tipos[c], sts[c])}</dd></div>`).join("");
+      .map(c => `<div class="md-campo"><dt>${linha(cab[c], {chip: true})}</dt><dd class="${tipos[c]}">${celula(r[c], tipos[c], sts[c])}</dd></div>`).join("");
     return `<article class="md-cartao">`
-      + `<header>${num(r)}<div class="md-cartao-t">${linha(r[titulo], {horas: true})}</div>${pct >= 0 ? barra(r[pct], true) : ""}</header>`
+      + `<header>${num(r)}<div class="md-cartao-t">${linha(r[titulo], {horas: true, chip: true})}</div>${pct >= 0 ? barra(r[pct], true) : ""}</header>`
       + (campos ? `<dl>${campos}</dl>` : "") + `</article>`;
   }).join("");
 
-  const th = vis.map((c, k) => `<th${classe(k === 0 && "fixa", lado(c), largura(c))} scope="col">${linha(cab[c])}</th>`).join("");
+  const th = vis.map((c, k) => `<th${classe(k === 0 && "fixa", lado(c), largura(c))} scope="col">${linha(cab[c], {chip: true})}</th>`).join("");
   const corpo = linhas.map(r => "<tr>" + vis.map((c, k) => k === 0
     ? `<th${classe("fixa", lado(c))} scope="row"><div class="md-fixa">${num(r)}<span>${celula(r[c], tipos[c], sts[c])}</span></div></th>`
     : `<td${classe(tipos[c], lado(c), largura(c))}>${celula(r[c], tipos[c], sts[c])}</td>`).join("") + "</tr>").join("");
@@ -257,12 +267,72 @@ function corta(ls, i) {
     || (m && m[4] !== undefined && (!m[3] || m[3] === "1"));
 }
 
-function codigo(cod, lingua) {
+// enc: o encaixe do ⚡ do balão da central (18/12, abaixo): {n} põe as marcas <!--rd:n:bt--> (ao lado do Copiar) e
+// <!--rd:n:pe--> (embaixo do código), que a página troca pelo botão e pelo resultado. Sem ele, o HTML de sempre.
+function codigo(cod, lingua, enc) {
   const corpo = /^(diff|patch)$/i.test(lingua)
     ? cod.split("\n").map(l => `<span class="${/^\+/.test(l) ? "md-mais" : /^-/.test(l) ? "md-menos" : /^@@/.test(l) ? "md-arroba" : ""}">${esc(l)}</span>`).join("\n")
     : esc(cod);
-  return `<div class="md-codigo"><div class="md-codigo-topo"><span>${esc(lingua || "código")}</span>`
-    + `<button type="button" class="md-copiar" data-copiar-codigo>${ICONE.copiar}Copiar</button></div><pre><code>${corpo}</code></pre></div>`;
+  const copiar = `<button type="button" class="md-copiar" data-copiar-codigo>${ICONE.copiar}Copiar</button>`;
+  if (!enc) return `<div class="md-codigo"><div class="md-codigo-topo"><span>${esc(lingua || "código")}</span>`
+    + `${copiar}</div><pre><code>${corpo}</code></pre></div>`;
+  return `<div class="md-codigo" data-md-bloco="${enc.n}"><div class="md-codigo-topo"><span>${esc(lingua || "código")}</span>`
+    + `<span class="md-cod-bts"><!--rd:${enc.n}:bt-->${copiar}</span></div><pre><code>${corpo}</code></pre><!--rd:${enc.n}:pe--></div>`;
+}
+
+// ---- 18/12 (CONTRATO-raio-no-chat, seções B e D): o bloco ```acao e o ⚡ no balão da central -------------------------
+// O Arthur, pelo celular, 18/12 06h34–06h35: «Não apareceu o ⚡️» e «Nas próximas coloca na própria mensagem do chat.».
+// A central escreve a «🔧 Ação sua» num bloco ```acao com um objeto JSON (numa linha ou em várias):
+//   {"pc": "SEAZONE192", "titulo": "Atualizar a Orquestradora do Suna", "comando": "powershell … ; exit $LASTEXITCODE"}
+// pc (obrigatório, [A-Za-z0-9][A-Za-z0-9_.-]{0,39}), comando (obrigatório, texto sem espaços nas pontas, até 2.000
+// unidades UTF-16, o teto do rodar_pc.COMANDO_MAX), titulo (opcional, até 90 letras: o mais longo aparece cortado) e id
+// (opcional, [0-9A-Za-z_-]{4,60}: o fora da regra fica de fora). Campo desconhecido: ignorado. JSON inválido, sem pc ou sem
+// comando: a caixa aparece como código comum (só o Copiar). Só vale a cerca no começo da linha, no nível de cima da fala
+// (dentro de citação ou de item de lista, código comum) e fechada (a fala cortada no meio não vira caixa).
+// No balão, o ```acao vira a caixa de comando (o título, o chip do PC e o comando, com o Copiar), nunca o JSON cru. O ⚡
+// não sai daqui: a página põe o botão no encaixe só quando um item do Para você da mesma central tem o mesmo comando
+// (rodar.js itemDoBloco); nada do texto do balão vai ao PC.
+// 18/12 (o cético 2, lente igualdade: o mesmo bloco aparecia de um jeito no chat do PC e de outro no celular): a leitura é a
+// do lerAcao do chat do PC (web/app.js da Konoha) e do acoes_chat.ler_acao: o comando SEM os espaços nas pontas (o
+// "Get-Date\n" vira item na Konoha; antes, aqui, o bloco virava código comum com o JSON cru e sem o ⚡), sem teto na
+// leitura (o de mais de 2.000 aparece na caixa, com o porquê de não ter ⚡: Rodar.porqueSemRaio) e o título limpo como
+// o tituloLimpo de lá (sem letra de controle, bidi nem crase; numa linha; até 90 letras, cortado sem «…»).
+const ACAO_PC = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/, ACAO_ID = /^[0-9A-Za-z_-]{4,60}$/;
+const ACAO_COMANDO_MAX = 2000, ACAO_TITULO_MAX = 90, ACAO_TITULO_PADRAO = "Comando pedido pela central";
+const RODAVEIS = ["", "powershell", "ps1", "ps", "pwsh", "posh"];   // os do rodar.js (o PC roda tudo no PowerShell)
+function tituloLimpo(t) {
+  const s = String(t ?? "").replace(/[\u0000-\u0008\u000e-\u001f\u007f]/g, " ").replace(/[؜‎‏‪-‮⁦-⁩`]/g, "");
+  return Array.from(s.split(/\s+/).filter(Boolean).join(" ")).slice(0, ACAO_TITULO_MAX).join("").trimEnd();
+}
+function lerAcao(corpo) {
+  let j;
+  try { j = JSON.parse(String(corpo ?? "")); } catch (e) { return null; }
+  if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+  const pc = typeof j.pc === "string" ? j.pc : "", cmd = typeof j.comando === "string" ? j.comando.trim() : "";
+  if (!ACAO_PC.test(pc) || !cmd) return null;
+  return {pc, comando: cmd, titulo: typeof j.titulo === "string" ? tituloLimpo(j.titulo) : "",
+          id: typeof j.id === "string" && ACAO_ID.test(j.id) ? j.id : ""};
+}
+// A etiqueta da cerca como o chat do PC lê (o etiquetaDe do app.js): o que vem logo depois das três crases, sem espaço, em
+// minúsculas ("```ACAO" vale; "``` acao" e "````acao" não).
+const etiquetaDe = l => ((/^```([A-Za-z0-9_+#.-]*)/.exec(l) || ["", ""])[1]).toLowerCase();
+// Só fecha o ```acao a linha com as três crases na coluna 0 (o /^```\s*$/ do chat do PC): fechada recuada ou com quatro
+// crases, lá a cerca não fecha (e não vira item); aqui o bloco fica como código comum.
+const FECHA_ACAO = /^```\s*$/;
+// As letras invisíveis que trocam a ordem do texto e os espaços raros (as do rodar.js BIDI e ESPACOS_RAROS) à vista na
+// caixa, como na do Para você: o que se lê é o que está escrito
+const INVISIVEIS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\u000b\u000c\u0085\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/g;
+const verInvisiveis = s => String(s).replace(INVISIVEIS, c => `⟨U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}⟩`);
+const pcCurto = pc => String(pc).length > 11 && String(pc).includes("-") ? String(pc).split("-")[0] : String(pc);
+// 18/12 (o cético 2): o chip do PC como no chat do PC (a vila: «Konoha», «Suna»; o Pcs.vilaDe da página), e o nome curto
+// no PC sem vila (ou sem o pcs.js, no Node)
+const chipDoPc = pc => { const P = raiz.Pcs, v = P && typeof P.vilaDe === "function" ? P.vilaDe(pc) : ""; return v || pcCurto(pc); };
+function caixaAcao(a, enc) {
+  const copiar = `<button type="button" class="md-copiar" data-copiar-codigo>${ICONE.copiar}Copiar</button>`;
+  return `<div class="md-codigo md-acao"${enc ? ` data-md-bloco="${enc.n}"` : ""}><div class="md-acao-cab"><span class="md-acao-t">🔧 ${esc(a.titulo || ACAO_TITULO_PADRAO)}</span>`
+    + `<span class="md-acao-pc" title="${esc(a.pc)}">${esc(chipDoPc(a.pc))}</span></div>`
+    + `<div class="md-codigo-topo"><span>PowerShell</span><span class="md-cod-bts">${enc ? `<!--rd:${enc.n}:bt-->` : ""}${copiar}</span></div>`
+    + `<pre><code>${verInvisiveis(esc(a.comando))}</code></pre>${enc ? `<!--rd:${enc.n}:pe-->` : ""}</div>`;
 }
 
 function lerLista(ls, i) {
@@ -303,7 +373,11 @@ function lerLista(ls, i) {
   return {html: ordenada ? `<ol class="md-lista"${inicio}>${lis}</ol>` : `<ul class="md-lista${tarefas ? " md-tarefas" : ""}">${lis}</ul>`, fim: i};
 }
 
-function blocos(texto) {
+// topo: só na chamada do nível de cima da fala (a lista e a citação chamam sem ele). Pode ter um, outro ou os dois:
+// {encaixes: []} guarda os blocos com encaixe do ⚡ (o ```acao e o comando rodável) e {vivos: []} junta as cercas ```vivo.
+// O ```acao e o encaixe só valem com topo.encaixes; o ```vivo só vira lugar com topo.vivos (as cercas de dentro de lista
+// e citação, que chamam o blocos() sem o topo, ficam caixa de código). O html() chama com {} e não faz nem um nem outro.
+function blocos(texto, topo) {
   const ls = String(texto ?? "").replace(/\u0000/g, "").replace(/\r\n?/g, "\n").split("\n");
   const out = [];
   let i = 0, ultima = null;
@@ -326,8 +400,25 @@ function blocos(texto) {
     if (m) {
       const fecha = new RegExp(`^\\s{0,3}${m[2][0] === "`" ? "`" : "~"}{${m[2].length},}\\s*$`), corpo = [];
       for (i++; i < ls.length && !fecha.test(ls[i]); i++) corpo.push(tirarRecuo(ls[i], m[1].length));
+      const fechou = i < ls.length, cod = corpo.join("\n"), lingua = String(m[3] || "");
+      // 18/12: o ```acao no nível de cima, aberto e fechado como no chat do PC (as três crases na coluna 0, a etiqueta
+      // colada em qualquer caixa, o fechamento só com ``` na coluna 0) e com o JSON válido: a caixa de comando. Conferido
+      // ANTES do i++ (o ls[i] é a linha que fecha a cerca)
+      const acao = topo && !m[1] && m[2] === "```" && etiquetaDe(l) === "acao" && fechou && FECHA_ACAO.test(ls[i]) ? lerAcao(cod) : null;
       i++;
-      out.push({tipo: "codigo", html: codigo(corpo.join("\n"), m[3])});
+      // 18/12 (o bloco vivo no chat): a cerca ```vivo fechada do nível de cima vira o lugar do bloco, com a caixa de código
+      // dentro (quem desenha o bloco troca a caixa por ele; o bloco ruim e a casca sem o vivo_chat.js ficam com a caixa)
+      if (topo && topo.vivos && fechou && RE_VIVO.test(l)) {
+        const k = topo.vivos.push(cod) - 1;
+        out.push({tipo: "vivo", html: `<div class="vv-lugar" data-vv-k="${k}">${codigo(cod, m[3])}</div>`});
+        continue;
+      }
+      // o encaixe do ⚡: o ```acao (com o porquê de não ter ⚡, se for o caso) e o bloco de PowerShell (ou sem etiqueta)
+      // do nível de cima, com o comando no teto
+      const cmd = acao ? acao.comando : RODAVEIS.includes(lingua.toLowerCase()) ? cod.trim() : "";
+      const enc = topo && topo.encaixes && cmd && (acao || cmd.length <= ACAO_COMANDO_MAX) ? {n: topo.encaixes.length} : null;
+      if (enc) topo.encaixes.push({n: enc.n, lingua: acao ? "acao" : lingua.toLowerCase(), comando: cmd, acao});
+      out.push({tipo: acao ? "acao" : "codigo", html: acao ? caixaAcao(acao, enc) : codigo(cod, m[3], enc)});
       continue;
     }
     if ((m = TITULO.exec(l))) {
@@ -368,10 +459,44 @@ function blocos(texto) {
 const juntar = bs => bs.map(b => b.html).join("");
 
 // O texto do Claude em HTML (o balão põe a classe "md": sem o pre-wrap, as quebras vêm daqui).
-const html = texto => juntar(blocos(texto));
+const html = texto => juntar(blocos(texto, {}));
+// 18/12: o HTML com os encaixes do ⚡ e os blocos que os têm ([{n, lingua ("acao", "powershell", "" …), comando, acao:
+// {pc, titulo, comando, id} | null}]), para a página pôr o botão (só no balão do Claude da central: chat.js
+// marcacaoComAcoes). Sem bloco com encaixe, o HTML é o mesmo do html().
+function comAcoes(texto) {
+  const topo = {encaixes: []}, h = juntar(blocos(texto, topo));
+  return {html: h, blocos: topo.encaixes};
+}
+// 18/12: a fala do Claude com os blocos vivos: {html, vivos}. Cada cerca ```vivo (só crases, «vivo» e nada mais na linha,
+// fechada, no nível de cima) vira <div class="vv-lugar" data-vv-k="k"> com a caixa de código dentro, e o JSON dela vai em
+// vivos[k]. Sem cerca vivo, o html é o mesmo do html(). Guarda os ~150 últimos (o chat se refaz a cada atualização).
+const RE_VIVO = /^\s{0,3}`{3,}vivo[ \t]*$/;
+const memoVivo = new Map(), memoVivoAcoes = new Map();
+function guardar(memo, k, r) {
+  memo.set(k, r);
+  if (memo.size > 150) memo.delete(memo.keys().next().value);
+  return r;
+}
+function partirVivo(texto) {
+  const k = String(texto ?? "");
+  if (memoVivo.has(k)) return memoVivo.get(k);
+  const o = {vivos: []};
+  return guardar(memoVivo, k, {html: juntar(blocos(k, o)), vivos: o.vivos});
+}
+// 18/12 (a release v55, a junção do bloco vivo com o raio-no-chat): a mesma fala com os dois, o lugar de cada ```vivo e os
+// encaixes do ⚡: {html, vivos, blocos}. Os índices batem com os dos outros dois, porque a cerca vivo nunca vira encaixe:
+// vivos[k] é o vivos[k] do partirVivo, e blocos[n] é o blocos[n] do comAcoes. O html é o do partirVivo com os encaixes
+// (sem encaixe, é igual a ele). Só o balão do Claude da central usa (o balaoComRaio, com bloco vivo na fala).
+function partirVivoComAcoes(texto) {
+  const k = String(texto ?? "");
+  if (memoVivoAcoes.has(k)) return memoVivoAcoes.get(k);
+  const o = {vivos: [], encaixes: []};
+  return guardar(memoVivoAcoes, k, {html: juntar(blocos(k, o)), vivos: o.vivos, blocos: o.encaixes});
+}
 const temTabela = texto => { const ls = String(texto ?? "").split(/\r?\n/); return ls.some((_, i) => comecaTabela(ls, i)); };
 
-const Markdown = {ICONE, html, linha, esc, limpo, celulas, tipoDaColuna, status, temTabela, dados, tabelaCheia, paraSheets, comoTexto, emMarkdown, TABELAS};
+const Markdown = {ICONE, html, partirVivo, partirVivoComAcoes, linha, esc, limpo, celulas, tipoDaColuna, status, temTabela, dados, tabelaCheia, paraSheets, comoTexto, emMarkdown, TABELAS,
+  comAcoes, lerAcao, ACAO_COMANDO_MAX, tituloLimpo, ACAO_TITULO_PADRAO};   // 18/12
 if (typeof module !== "undefined" && module.exports) module.exports = Markdown;
 else raiz.Markdown = Markdown;
 })(typeof window !== "undefined" ? window : globalThis);

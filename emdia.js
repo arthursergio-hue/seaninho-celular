@@ -37,7 +37,7 @@ const AVISO_FOLHA_MS = 8000;
 const GRUPO = {hokage: "hokage", quadro: "hokage", bloco: "hokage", fixada: "hokage",
   sessao: "sessoes", espera: "sessoes", arroba: "sessoes", nova: "sessoes", fim: "sessoes", imagem: "sessoes",
   entrega: "entregas", lote: "avisos", limite: "avisos", rotina: "avisos", sistema: "avisos", modo: "avisos", reuniao: "avisos"};
-const FILTROS = [["tudo", "Tudo"], ["hokage", "Hokage"], ["sessoes", "Sessões"], ["entregas", "Entregas"], ["avisos", "Avisos"]];
+const FILTROS = [["tudo", "Tudo"], ["hokage", "Hokage"], ["sessoes", "Ninjas"], ["entregas", "Entregas"], ["avisos", "Avisos"]];
 const ICONE = {hokage: "💬", quadro: "🗳️", bloco: "🧩", fixada: "📌", sessao: "🖥️", espera: "⏳", arroba: "＠", nova: "✨", fim: "🏁",
   imagem: "🖼️", entrega: "📦", lote: "🍃", limite: "⚠️", rotina: "🔁", sistema: "⚙️", modo: "🔀", reuniao: "🎧"};
 const TEXTOS = {

@@ -85,32 +85,44 @@ function nomeDoMaestro(o) {
   return /^[A-Za-zÀ-ÿ]{2,24}$/.test(n) ? n[0].toUpperCase() + n.slice(1).toLowerCase() : "Maestro";
 }
 // ---- 14/12 (pedido do Arthur às 17h09, pelo celular: «Quero o Hokage que win aqui.»): o Hokage do app é a central do
-// WIN, e a do notebook fica à parte, como «Hokage do Suna» ----------------------------------------------------------------
+// WIN, e a do notebook fica à parte (desde 17/12, com o nome do PC: o Kazekage) -------------------------------------------
 // Cada PC publica a orquestra dele (hoje.painel.orquestra; o agente de 14/12 põe no WIN a central do sessao-central.json,
 // a do Herdr em C:\dev\_maquina). A página usava a orquestra do PRIMEIRO PC da lista (o SEAZONE192, pela ordem do banco)
 // para tudo. Agora a PRINCIPAL (o Chat, o "Reabrir", o nome nos botões) é a do WIN quando ela tem sessão; sem ela, a de
-// antes (a primeira que publica, como o orquestraDe da página). As outras ficam com a vila no nome ("Hokage do Suna").
+// antes (a primeira que publica, como o orquestraDe da página). O nome vai pelo PC (o nomeDaCentral: Suna, o Kazekage).
 // O Para você e o quadro continuam com a orquestra do próprio PC (o orquestraDe), sem misturar com a sessão do WIN.
 const PC_DO_HOKAGE = "WIN-EAD6OD66GE7";
 // a regra do vilas.js (KonohaVilas, a frente das vilas, com os vilas-casos.json) enquanto ele não está na página
 const VILA_KONOHA = /^win(?:$|[-_ ])/i, VILA_SUNA = /seazone\s*192|notebook/i;
-function vilaDe(pc) {   // "Konoha", "Suna" ou "" (o PC sem vila)
+function vilaChave(pc) {   // "konoha", "suna" ou "" (a chave do mapa do vilas.js; sem ele, a mesma regra)
   const t = String(pc || "").trim(), V = raiz.KonohaVilas;
   if (!t) return "";
   if (V && typeof V.vila === "function" && V.VILAS) {
     const v = V.vila(t);
-    return (v && V.VILAS[v] && String(V.VILAS[v].curto || "")) || "";
+    return v && V.VILAS[v] ? String(v) : "";
   }
-  return VILA_KONOHA.test(t) ? "Konoha" : VILA_SUNA.test(t) ? "Suna" : "";
+  return VILA_KONOHA.test(t) ? "konoha" : VILA_SUNA.test(t) ? "suna" : "";
+}
+function vilaDe(pc) {   // "Konoha", "Suna" ou "" (o PC sem vila)
+  const v = vilaChave(pc), V = raiz.KonohaVilas;
+  if (!v) return "";
+  if (V && typeof V.vila === "function" && V.VILAS) return String(V.VILAS[v].curto || "");
+  return v === "konoha" ? "Konoha" : "Suna";
 }
 const pcCurto = pc => { const t = String(pc || ""); return t.length > 11 && t.includes("-") ? t.split("-")[0] : t; };
-// O nome de uma central na tela: a principal, o nome dela ("Hokage"); as outras, com a vila ("Hokage do Suna") ou, num PC
-// sem vila, com o PC ("Hokage · SALA", como era)
+// O nome de uma central na tela. 17/12 (a junção dos personagens, celular-naruto-0812): vai pelo PC, como no PC (o
+// personagens.py do konoha-local: a central de Konoha é o Hokage e a de Suna o Kazekage; o pedido do Arthur às 13h06 de
+// 09/12: «Lá não chama Hokage, lá vai chamar Kazekage»). O «Hokage do Suna» de 14/12 saiu: do 14/12 fica só qual central
+// abre no Chat (a principal). Konoha: o nome dela ("Hokage"); Suna: "Kazekage", seja ou não a do Chat. Num PC sem vila:
+// a principal, o nome dela; as outras, com o PC ("Hokage · SALA", como era). O Kazekage vai pela chave da vila («suna»),
+// não pelo nome curto (o vilas.js pode chamá-la de outro jeito na tela)
+const KAGE_DA_VILA = {suna: "Kazekage"};
 function nomeDaCentral(nome, pc, principal = false) {
   const n = String(nome || "").trim() || "Hokage";
-  if (principal) return n;
-  const v = vilaDe(pc);
-  return v ? `${n} do ${v}` : `${n} · ${pcCurto(pc)}`;
+  const v = vilaDe(pc), k = vilaChave(pc);
+  if (k && Object.prototype.hasOwnProperty.call(KAGE_DA_VILA, k)) return KAGE_DA_VILA[k];
+  if (v || principal) return n;
+  return `${n} · ${pcCurto(pc)}`;
 }
 const orquestraDoPainel = p => {
   const o = p && p.hoje && p.hoje.painel && p.hoje.painel.orquestra;

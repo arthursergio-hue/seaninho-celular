@@ -324,13 +324,19 @@ function peca(it, ctx, o, d) {
   const meta = [estadoTx, quando, pcNome].filter(Boolean).join(" · ");
   const partes = volta ? [["lim", "no limite"], ["volta", `volta ${volta}`], ["pc", pcNome], ["ha", quando]]
     : [["est", ROTULO[sit]], ["pc", pcNome], ["ha", quando]];
-  const rosto = sit === "repouso" && fn(ctx.ocio) ? String(ctx.ocio("Em repouso") || "") : "";
+  // personagens 08/12 (o cético): a sessão vai junto, e a página dá o Naruto só à central (Orq.ocio({central}))
+  const rosto = sit === "repouso" && fn(ctx.ocio) ? String(ctx.ocio("Em repouso", s) || "") : "";
+  // personagens 08/12 (PERSONAGENS.md §4 e §6): o retrato do personagem antes do nome (o nome já é o rótulo, pelo
+  // ctx.nomeDe); o da central com a «skill de Hokage» quando ela trabalha. HTML da página (Personagens.retratoHtml)
+  const retrato = !pessoal && fn(ctx.retrato) ? String(ctx.retrato(s, sit) || "") : "";
+  // 18/12 (o contrato dos nomes, «grande Kankuro, menor 360 altos»): o assunto, menor, depois do nome do personagem
+  const assunto = !pessoal && fn(ctx.assuntoDe) ? txt(ctx.assuntoDe(s), 40) : "";
   const classe = `gs-peca gs-${sit}${sit === "limite" ? " lim" : ""}${cor ? " pj" : ""}${central ? " central" : ""}${pessoal ? " pessoal" : ""}`;
   const estilo = `flex:${fmt(ar)} 1 0${cor ? `;--gs-cor:${cor}` : ""}`;
-  const voz = `${pessoal ? "Sessão pessoal " : ""}${nome}, ${meta}${p0 ? `, P0 ${txt(pj.nome, 30)}` : ""}`;
+  const voz = `${pessoal ? "Ninja pessoal " : ""}${nome}${assunto ? ` (${assunto})` : ""}, ${meta}${p0 ? `, P0 ${txt(pj.nome, 30)}` : ""}`;
   return `<button type="button" class="${classe}" data-abrir-pc="${esc(s.pc)}" data-abrir="${esc(s.id)}" style="${estilo}" aria-label="${esc(voz)}">`
     + `<span class="gs-quadro" style="aspect-ratio:${fmt(ar)}">${midia}${esq ? `<span class="gs-esq">${esq}</span>` : ""}${dir}${vivo}</span>`
-    + `<span class="gs-leg"><b>${pessoal ? "🔒 " : ""}${esc(nome)}</b><small>${rosto}${metaHtml(partes, /\s/.test(volta))}</small></span></button>`;
+    + `<span class="gs-leg"><b>${pessoal ? "🔒 " : ""}${retrato}${esc(nome)}${assunto ? `<span class="gs-ass"> ${esc(assunto)}</span>` : ""}</b><small>${rosto}${metaHtml(partes, /\s/.test(volta))}</small></span></button>`;
 }
 function gradeDe(itens, ctx, sufixo) {
   const usar = ctx.troca !== undefined && obj(ctx.troca);
@@ -355,31 +361,31 @@ function chipsDe(itens, ctx) {
   if (n.trabalhando) c.push(`<button type="button" class="gs-chip contador c-trab" data-ir="Claude" data-filtro="trabalhando"><i class="gs-chip-in"><i class="gs-c-ponto"></i><b>${n.trabalhando}</b><span>trabalhando</span></i></button>`);
   if (n.limite) c.push(`<button type="button" class="gs-chip contador c-lim" data-gs-piscar="limite" aria-label="${n.limite} no limite: mostrar as peças"><i class="gs-chip-in"><i class="gs-c-amp">${AMPULHETA}</i><b>${n.limite}</b><span>no limite</span></i></button>`);
   if (n.repouso) c.push(`<button type="button" class="gs-chip contador c-rep" data-ir="Claude"><i class="gs-chip-in"><b>${n.repouso}</b><span>em repouso</span>${rosto}</i></button>`);
-  return c.length ? `<div class="gs-chips" role="group" aria-label="Sessões por estado">${c.join("")}</div>` : "";
+  return c.length ? `<div class="gs-chips" role="group" aria-label="Ninjas por estado">${c.join("")}</div>` : "";
 }
 const chips = (sessoes, ctx = {}) => chipsDe(preparar(sessoes, ctx), ctx);
-const linkTodas = n => !n ? "" : `<button type="button" class="ir gs-todas" data-gs-todas aria-haspopup="dialog" aria-label="${n === 1 ? "Ver a sessão" : `Ver todas as ${n} sessões`}">${n === 1 ? "ver a sessão →" : `todas as ${n} →`}</button>`;
+const linkTodas = n => !n ? "" : `<button type="button" class="ir gs-todas" data-gs-todas aria-haspopup="dialog" aria-label="${n === 1 ? "Ver o ninja" : `Ver todos os ${n} ninjas`}">${n === 1 ? "ver o ninja →" : `todos os ${n} →`}</button>`;
 // O bloco do Início (#p-sessoes): o cabeçalho com "todas as N →", os chips, até 10 peças e o pé que a página monta
 // (Fechar as N paradas, as notas do maestro, a linha do PC desligado: ctx.rodape, HTML da página).
 function bloco(sessoes, ctx = {}) {
   const itens = preparar(sessoes, ctx), n = itens.length, max = Number(ctx.max) > 0 ? Math.floor(ctx.max) : MAX_INICIO;
   const pe = ctx.rodape ? `<div class="gs-pe">${ctx.rodape}</div>` : "";
-  const cab = `<h3>💬 Sessões ${linkTodas(n)}</h3>`;
-  if (!n) return `<section class="bloco gs-bloco">${cab}<p class="gs-vazia">Nenhuma sessão aberta agora.</p>${pe}</section>`;
+  const cab = `<h3>💬 Ninjas ${linkTodas(n)}</h3>`;
+  if (!n) return `<section class="bloco gs-bloco">${cab}<p class="gs-vazia">Nenhum ninja aberto agora.</p>${pe}</section>`;
   return `<section class="bloco gs-bloco">${cab}${chipsDe(itens, ctx)}${gradeDe(itens.slice(0, max), ctx, "")}${pe}</section>`;
 }
 // A camada "todas" (#galeriaTodas, telas.js 506-524): a aldeia atrás do topo, ‹, o título, "Lista ›" e todas as sessões
 // na mesma grade, rolando.
 function corpoTodas(itens, ctx) {
-  return itens.length ? gradeDe(itens, ctx, "t") : `<p class="gs-vazia">Nenhuma sessão aberta agora.</p>`;
+  return itens.length ? gradeDe(itens, ctx, "t") : `<p class="gs-vazia">Nenhum ninja aberto agora.</p>`;
 }
-function subTodas(n) { return n ? `${n === 1 ? "1 sessão" : `${n} sessões`} · as que esperam você primeiro` : "nenhuma aberta"; }
+function subTodas(n) { return n ? `${n === 1 ? "1 ninja" : `${n} ninjas`} · os que esperam você primeiro` : "nenhum aberto"; }
 function htmlTodas(sessoes, ctx = {}) {
   const itens = preparar(sessoes, ctx);
   return `<div class="gs-t-cena" data-gs-cena aria-hidden="true"></div>`
-    + `<div class="gs-t-topo"><button type="button" class="gs-t-voltar" data-gs-voltar aria-label="Fechar todas as sessões">‹</button>`
-    + `<b class="gs-t-tit">Todas as sessões<small data-gs-sub>${esc(subTodas(itens.length))}</small></b>`
-    + `<button type="button" class="gs-t-lista" data-gs-lista aria-label="Abrir a lista das sessões">Lista ›</button></div>`
+    + `<div class="gs-t-topo"><button type="button" class="gs-t-voltar" data-gs-voltar aria-label="Fechar todos os ninjas">‹</button>`
+    + `<b class="gs-t-tit">Todos os ninjas<small data-gs-sub>${esc(subTodas(itens.length))}</small></b>`
+    + `<button type="button" class="gs-t-lista" data-gs-lista aria-label="Abrir a lista dos ninjas">Lista ›</button></div>`
     + `<div class="gs-t-corpo" data-gs-corpo>${corpoTodas(itens, ctx)}</div>`;
 }
 
@@ -648,6 +654,7 @@ const CSS = `
 .gs-leg small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;font-size:12px;line-height:1.3;color:var(--muted)}
 .gs-mt{white-space:nowrap}
 .gs-leg .orq-ocio{width:18px;height:18px;margin-right:5px;vertical-align:-4px}
+.gs-leg .gs-ass{font-size:12px;font-weight:500;color:var(--muted)}   /* 18/12: o assunto, menor, depois do personagem */
 @container (max-width:171.98px){.gs-meta.longa .gs-m-lim{display:none}}
 .gs-peca.gs-espera .gs-leg small{color:var(--gs-coral-tx)}
 .gs-peca.gs-trabalhando .gs-leg small{color:var(--gs-verde)}

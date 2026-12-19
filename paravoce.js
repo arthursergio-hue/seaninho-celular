@@ -31,7 +31,7 @@ const FASE_SLACK = {enviando: "enviado", ok: "chegou", erro: "erro"};
 // pedido do maestro. alvo: a sessão de quem perguntou (o pvAlvo da página) ou null.
 function tipoDe(it, alvo, temComando, nomeMaestro) {
   if (temComando) return {icone: "🔧", rotulo: "Ação sua"};
-  if (alvo) return {icone: "💬", rotulo: "Uma sessão espera você"};
+  if (alvo) return {icone: "💬", rotulo: "Um ninja espera você"};
   return {icone: "🎼", rotulo: `Do ${nomeMaestro || "maestro"}`};
 }
 
@@ -44,11 +44,11 @@ function item(it, c) {
   const o = c || {}, a = o.alvo || null, k = esc(it.chave), curtoPc = o.pcCurto || (x => String(x || ""));
   const nomeM = o.nomeMaestro || "Maestro", meio = o.maestroMeio || "maestro";
   const botao = a && a.achou
-    ? `<button class="card-b ouro" data-pv="${k}" ${a.ligado ? "" : "disabled"} aria-label="Responder à sessão ${esc(a.nome)} sobre: ${esc(it.texto)}">${a.ligado ? "↩ Responder a " + esc(curto(a.nome, 24)) : esc(curtoPc(a.pc)) + " desligado"}</button>`
+    ? `<button class="card-b ouro" data-pv="${k}" ${a.ligado ? "" : "disabled"} aria-label="Responder ao ninja ${esc(a.nome)} sobre: ${esc(it.texto)}">${a.ligado ? "↩ Responder a " + esc(curto(a.nome, 24)) : esc(curtoPc(a.pc)) + " desligado"}</button>`
     : `<button class="card-b ouro" data-pv="${k}" ${o.maestro ? "" : "disabled"} aria-label="Responder ao ${esc(nomeM)} sobre: ${esc(it.texto)}">${o.maestro ? "↩ Responder ao " + esc(nomeM) : esc(nomeM) + " fechado"}</button>`;
   const ok = o.notas ? `<button class="card-b pv-ok" data-pv-ok="${k}" aria-label="Marcar como resolvido: ${esc(it.texto)}">✓ Resolvido</button>` : "";
   const link = linkSeguro(it.link) ? `<a class="card-b" href="${esc(linkSeguro(it.link))}" target="_blank" rel="noopener">Abrir o link</a>` : "";
-  const de = a ? `<div class="pv-de">💬 ${esc(a.nome)} · ${esc(curtoPc(a.pc))}${a.achou ? "" : ` · <span class="alerta">a sessão não está aberta: a resposta vai ao ${esc(meio)}</span>`}</div>` : "";
+  const de = a ? `<div class="pv-de">💬 ${esc(a.nome)} · ${esc(curtoPc(a.pc))}${a.achou ? "" : ` · <span class="alerta">o ninja não está aberto: a resposta vai ao ${esc(meio)}</span>`}</div>` : "";
   const texto = `${de}<div class="pv-t">${esc(it.texto)}</div>`;
   const t = tipoDe(it, a, !!o.rodar, nomeM), res = o.resposta;
   return C().card({cor: "ouro", icone: t.icone, titulo: it.titulo || t.rotulo, tituloInteiro: it.titulo || `${t.rotulo}: ${it.texto || ""}`,
@@ -69,7 +69,7 @@ function slack(it, c) {
        <textarea id="rasc-${k}" class="pv-rasc" data-pv-rasc="${k}" rows="3" placeholder="Escreva a resposta" ${st.fase === "enviando" ? "disabled" : ""}>${esc(o.rascunho || "")}</textarea>`;
   const botoes = st.fase === "ok" ? "" : `<button class="card-b ouro" data-pv-slack="${k}" ${o.bloqueio || st.fase === "enviando" ? "disabled" : ""}>${esc(o.bloqueio || (st.fase === "erro" ? "Tentar de novo" : "Enviar no Slack"))}</button>`
     + `<button class="card-b pv-ok" data-pv-ja="${k}" aria-label="Já respondi no Slack: ${esc(it.texto)}">Já respondi</button>`;
-  const resp = a && a.achou ? `<button class="card-b pv-sec" data-pv="${k}" ${a.ligado ? "" : "disabled"} aria-label="Responder à sessão ${esc(a.nome)} sobre: ${esc(it.texto)}">↩ Responder a ${esc(curto(a.nome, 22))}</button>` : "";
+  const resp = a && a.achou ? `<button class="card-b pv-sec" data-pv="${k}" ${a.ligado ? "" : "disabled"} aria-label="Responder ao ninja ${esc(a.nome)} sobre: ${esc(it.texto)}">↩ Responder a ${esc(curto(a.nome, 22))}</button>` : "";
   const link = linkSeguro(it.link) ? `<a class="card-b" href="${esc(linkSeguro(it.link))}" target="_blank" rel="noopener">Abrir no Slack</a>` : "";
   // com o título do quadro, a mensagem inteira fica no "ver a mensagem"; sem ele, à vista (como antes)
   const msg = !sl.texto ? "" : it.titulo
@@ -220,7 +220,7 @@ const iconeTipo = tipo => PL().iconeDoTipo(tipo === "feitos" ? "info" : tipo);
 // responder ({icone, attrs, aria, desligado} | null), resolver (o ✓ Resolvido: o agente do maestro leva a nota), linha
 // (a linha da ação do card comum: {fase, html|texto}), feito (no grupo "Respondidos agora": sem pílulas), velha (a lista
 // é antiga: o PC do maestro desligado ou sem rede), deslize ({dir, esq}: o rótulo do fundo de cada lado; sem ele, a
-// linha não desliza)}.
+// linha não desliza), central (18/12: o item do quadro de outra central, «do Hokage do Suna»; "" no da principal)}.
 function linha(c) {
   const o = c || {}, k = esc(o.chave), tipo = TIPOS[o.tipo] ? o.tipo : "info", t = TIPOS[tipo];
   const pc = o.pc ? C().chipCurto(o.pc) : "", link = linkSeguro(o.link);
@@ -230,25 +230,39 @@ function linha(c) {
   const icos = (link ? `<a class="pv-icb" href="${esc(link)}" target="_blank" rel="noopener" aria-label="Abrir o link" title="Abrir o link"><span aria-hidden="true">↗</span></a>` : "")
     + (o.feito ? "" : icone(o.responder) + (o.resolver ? icone({icone: "✓", attrs: {"data-pv-ok": o.chave}, aria: "Marcar como resolvido"}) : ""));
   const acoes = pils || icos ? `<div class="pv-acoes-l">${pils ? `<div class="pv-pils">${pils}</div>` : ""}${icos ? `<div class="pv-icos">${icos}</div>` : ""}</div>` : "";
-  const titulo = umaLinha(o.titulo, 200), sub = umaLinha(o.sub, 200);
-  const aria = `Abrir: ${titulo}${sub ? ". " + sub : ""}${pc ? ` (${pc})` : ""}`;
+  const titulo = umaLinha(o.titulo, 200), sub = umaLinha(o.sub, 200), de = umaLinha(o.central, 60);
+  const aria = `Abrir: ${titulo}${sub ? ". " + sub : ""}${pc ? ` (${pc})` : ""}${de ? `, ${de}` : ""}`;
+  // 18/12 (CONTRATO-raio-no-chat, seção A): o item do quadro de outra central leva a vila na 2ª linha («do Hokage do Suna»)
+  const l2 = de ? `<span class="pv-sub"><span class="pv-cen">${esc(de)}</span>${sub ? ` · ${esc(sub)}` : ""}</span>`
+    : sub ? `<span class="pv-sub">${esc(sub)}</span>` : "";
   return `<div class="pv-item pv-linha t-${tipo}${o.alta ? " alta" : ""}${o.feito ? " feito" : ""}${o.velha ? " velha" : ""}" data-pv-item="${k}" data-pv-tipo="${tipo}" role="listitem">${fundo}`
     + `<div class="pv-frente"><span class="pv-ic" aria-hidden="true">${iconeTipo(tipo)}${o.alta ? `<i class="pv-ponto"></i>` : ""}</span><div class="pv-corpo">`
     + `<button type="button" class="pv-abrir" data-pv-abrir="${k}" aria-label="${esc(aria)}"><span class="pv-l1"><span class="pv-tit">${esc(titulo)}</span>`
-    + `${pc ? `<span class="pv-pc" title="${esc(o.pc)}">${esc(pc)}</span>` : ""}</span>${sub ? `<span class="pv-sub">${esc(sub)}</span>` : ""}</button>`
+    + `${pc ? `<span class="pv-pc" title="${esc(o.pc)}">${esc(pc)}</span>` : ""}</span>${l2}</button>`
     + `${acoes}${C().linha(o.linha)}</div></div></div>`;
 }
 
 // ---- o grupo: {tipo, icone, rotulo, n, recolhido, linhas (o HTML de cada linha), mais (quantas o "Mostrar mais" traz)}
+// 18/12 (passo C): parado (o grupo da central de quadro parado: o rotulo inteiro, já com a hora e a conta, sem o "· n" e
+// sem a caixa alta, e o ícone do ⏸ no lugar do do tipo)
 function grupo(g) {
   const o = g || {}, tipo = String(o.tipo || "info"), t = TIPOS[tipo] || TIPOS.info;
   const rot = o.rotulo || t.rotulo, n = Number.isFinite(o.n) ? o.n : (o.linhas || []).length;
+  const gi = o.parado ? "⏸" : iconeTipo(tipo), cont = o.parado ? "" : ` · ${n}`;
   const cab = `<button type="button" class="pv-gcab" data-pv-recolher="${esc(tipo)}" aria-expanded="${o.recolhido ? "false" : "true"}"`
-    + ` aria-label="${esc(`${rot}, ${n} ${n === 1 ? "item" : "itens"}: ${o.recolhido ? "abrir" : "recolher"}`)}">`
-    + `<span class="pv-gt"><span class="pv-gi" aria-hidden="true">${iconeTipo(tipo)}</span> ${esc(rot)} · ${n}</span><span class="pv-gseta" aria-hidden="true"></span></button>`;
+    + ` aria-label="${esc(`${rot}${o.parado ? "" : `, ${n} ${n === 1 ? "item" : "itens"}`}: ${o.recolhido ? "abrir" : "recolher"}`)}">`
+    + `<span class="pv-gt"><span class="pv-gi" aria-hidden="true">${gi}</span> ${esc(rot)}${cont}</span><span class="pv-gseta" aria-hidden="true"></span></button>`;
   const mais = !o.recolhido && o.mais > 0 ? `<button type="button" class="pv-mostrar" data-pv-todos="${esc(tipo)}">Mostrar mais ${o.mais}</button>` : "";
   const corpo = o.recolhido ? "" : `<div class="pv-lista${tipo === "feitos" ? " feitos" : ""}" role="list" aria-label="${esc(rot)}">${(o.linhas || []).join("")}</div>${mais}`;
-  return `<div class="pv-grupo g-${esc(tipo)}${o.recolhido ? " recolhido" : ""}" data-pv-grupo="${esc(tipo)}">${cab}${corpo}</div>`;
+  return `<div class="pv-grupo g-${esc(tipo)}${o.parado ? " parado" : ""}${o.recolhido ? " recolhido" : ""}" data-pv-grupo="${esc(tipo)}">${cab}${corpo}</div>`;
+}
+// 18/12 (passo C): a linha discreta da faixa com o que ficou no grupo parado de cada central: [{tipo (o do grupo), n,
+// nome ("Hokage do Suna")}] → «+30 parados do Hokage do Suna»; o toque abre o grupo e rola até ele.
+function parados(lista) {
+  const ls = (Array.isArray(lista) ? lista : []).filter(x => x && x.n > 0);
+  if (!ls.length) return "";
+  return `<div class="pv-parados">${ls.map(x => `<button type="button" class="pv-parados-l" data-pv-parados="${esc(x.tipo)}"`
+    + ` aria-label="${esc(`${x.n} ${x.n === 1 ? "item parado" : "itens parados"} do ${x.nome}: abrir`)}">+${x.n} ${x.n === 1 ? "parado" : "parados"} do ${esc(umaLinha(x.nome, 40))}</button>`).join("")}</div>`;
 }
 
 // ---- os estados ---------------------------------------------------------------------------------------------------
@@ -396,6 +410,7 @@ const CSS = `
 .pv-linha .pv-tit{flex:1;min-width:0;margin:0;font-size:15px;font-weight:600;line-height:20px;color:var(--pv-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-pc{flex:none;font-size:11px;font-weight:600;letter-spacing:.3px;color:var(--pv-suave)}
 .pv-sub{display:block;margin-top:2px;font-size:13px;line-height:18px;color:var(--pv-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-cen{font-weight:600;color:var(--pv-texto);opacity:.85}
 .pv-acoes-l{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .pv-pils{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;flex:1 1 0%}
 .pv-icos{display:flex;align-items:center;gap:12px;margin-left:auto;margin-right:-4px;flex:none}
@@ -432,6 +447,11 @@ const CSS = `
 .pv-vazio b{font-size:15px;font-weight:600;color:var(--pv-texto)}
 .pv-vazio small{font-size:12.5px;color:var(--pv-suave)}
 .pv-vazio+.pv-grupo{margin-top:16px}
+.pv-grupo.parado .pv-gcab{text-transform:none;letter-spacing:0;font-weight:600;font-size:12.5px}
+.pv-grupo.parado .pv-gi{font-size:11px;opacity:.8}
+.pv-parados{display:flex;flex-wrap:wrap;gap:0 12px;margin:-10px 0 10px}
+.pv-parados-l{min-height:32px;padding:0 2px;color:var(--pv-suave);font-size:12.5px;background:none;border:0;text-align:left}
+.pv-parados-l:hover{text-decoration:underline}
 .pv-aviso{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:4px 4px 4px 12px;min-height:44px;border-radius:12px;background:rgba(255,90,79,.11);color:#FFB8B2;font-size:13.5px;line-height:1.35}
 .pv-aviso span{flex:1;min-width:0;padding:6px 0}
 .pv-tentar{flex:none;min-height:44px;padding:0 12px;border-radius:10px;color:var(--pv-texto);font-size:13.5px;font-weight:650;background:rgba(255,255,255,.08);border:0}
@@ -501,6 +521,7 @@ body.pv-folha-aberta #appAviso{z-index:10}
 
 const ParaVoce = {item, slack, faseResposta, FASE_SLACK, tipoDe,
   TIPOS, trava, autoriza, negativa, soAdia, semCodigo, RX_AUTORIZA, direcaoGesto, gesto, LIMIAR, faixa, chipFica, pilula, icone, linha, grupo,   // pro-105
+  parados,   // 18/12 (passo C)
   esqueleto, vazio, aviso, textoHtml, folha, caixaFrase, anexo, CSS};
 if (typeof module !== "undefined" && module.exports) module.exports = ParaVoce;
 else raiz.ParaVoce = ParaVoce;

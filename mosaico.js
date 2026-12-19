@@ -25,8 +25,8 @@ const TEXTO_MAX = 4000;              // o que o PC entrega (o mesmo teto da caix
 const ENTREGUE_VALE_MS = 90e3;       // o "✓✓ Entregue" do ladrilho some depois disso
 const ERRO_VALE_MS = 10 * 60e3;      // o "⚠ Não entrou" fica 10 min (ou até a conversa abrir)
 const SEGURAR_MS = 500;              // o toque longo abre o menu da sessão (o mesmo da lista)
-const ESTADOS = {esperando: ["❓", "Esperando você"], trabalhando: ["●", "Trabalhando"], ociosa: ["◌", "Ociosa"],
-  parada: ["◌", "Parada"], desligado: ["⏻", "PC desligado"]};
+const ESTADOS = {esperando: ["❓", "Esperando você"], trabalhando: ["●", "Trabalhando"], ociosa: ["◌", "Ocioso"],
+  parada: ["◌", "Parado"], desligado: ["⏻", "PC desligado"]};
 const ANDANDO = ["novo", "escrevendo", "pronto", "enviar", "enviando"];
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -171,7 +171,7 @@ function envioDe(s, pedido, agora = Date.now()) {
     return agora - fim < ERRO_VALE_MS ? {k: "erro", texto: "⚠ Não entrou: " + umaLinha(p.erro || "o PC não conseguiu", 110)} : null;
   }
   if (p.estado === "cancelado") return {k: "erro", texto: "Cancelada"};
-  if (ANDANDO.includes(p.estado)) return {k: "ok", texto: p.estado === "enviando" ? "✓ Escrevendo na sessão…" : "✓ Na fila do PC"};
+  if (ANDANDO.includes(p.estado)) return {k: "ok", texto: p.estado === "enviando" ? "✓ Escrevendo no ninja…" : "✓ Na fila do PC"};
   return {k: "ok", texto: "✓ Enviada"};
 }
 
@@ -184,7 +184,12 @@ function ladrilho(s, op = {}) {
   const [icEst, rotEst] = ESTADOS[k] || ESTADOS.ociosa;
   const cen = centralDe(s, op.extras), q = cen ? quadroDe(s, op.extras) : null;
   const cor = cen ? (cen.cor || COR_PADRAO) : "";
-  const titulo = umaLinha((cen && cen.nome) || s.titulo || "Sessão", TITULO_MAX);
+  // 18/12 (o contrato dos nomes; «Não só esse mas todos! Foto e nome certinho»): op.pers(s) -> {nome, assunto, retrato} (a
+  // página: o personagem que o PC deu, o assunto e o HTML do retrato, já escapado); na que não é a central, o rosto antes
+  // do título, o nome do personagem grande e o assunto menor. Sem ele, o título de sempre
+  const pn = !cen && typeof op.pers === "function" ? (() => { try { const x = op.pers(s); return obj(x) && x.nome ? x : null; } catch (e) { return null; } })() : null;
+  const titulo = umaLinha((cen && cen.nome) || (pn && pn.nome) || s.titulo || "Sessão", TITULO_MAX);
+  const assPn = pn ? umaLinha(pn.assunto, 40) : "";
   const icone = cen ? (cen.icone || ICONE_PADRAO) : icEst;
   const estilo = cen ? ` style="--mz-cor:${cor};--mz-rgb:${rgbDe(cor)}"` : "";
   const fala = typeof op.previa === "function" ? umaLinha(op.previa(s), FALA_MAX) : "";
@@ -247,7 +252,7 @@ function ladrilho(s, op = {}) {
   const rosto = !cen && (k === "ociosa" || k === "parada") && !!(globalThis.Orq && globalThis.Orq.ocio);
   const st = envioDe(s, op.pedido, op.agora);
   return `<div class="mz-t est-${esc(k)}${cen ? " mz-central" : ""}${s.desligado ? " off" : ""}" data-mz-t data-pc="${esc(s.pc)}" data-id="${esc(s.id)}"${estilo}>
-  <button type="button" class="mz-cab" data-mz-abrir aria-label="Abrir a conversa: ${esc(titulo)}${op.varios ? ", " + esc(s.pc) : ""}"><span class="mz-ic${rosto ? " mz-ic-orq" : ""}" aria-hidden="true">${rosto ? globalThis.Orq.ocio({classe: "mz"}) : esc(icone)}</span><span class="mz-tit">${esc(titulo)}</span>${op.varios ? `<span class="mz-pc" title="${esc(s.pc)}">${esc(siglaPc(s.pc))}</span>` : ""}</button>
+  <button type="button" class="mz-cab" data-mz-abrir aria-label="Abrir a conversa: ${esc(titulo)}${assPn ? ` (${esc(assPn)})` : ""}${op.varios ? ", " + esc(s.pc) : ""}"><span class="mz-ic${rosto ? " mz-ic-orq" : ""}" aria-hidden="true">${rosto ? globalThis.Orq.ocio({classe: "mz"}) : esc(icone)}</span>${pn && pn.retrato ? `<span class="mz-pn" aria-hidden="true">${String(pn.retrato)}</span>` : ""}<span class="mz-tit">${esc(titulo)}${assPn ? `<span class="mz-ass"> ${esc(assPn)}</span>` : ""}</span>${op.varios ? `<span class="mz-pc" title="${esc(s.pc)}">${esc(siglaPc(s.pc))}</span>` : ""}</button>
   ${corpo}${pe}${st ? `<p class="mz-envio ${st.k}" role="status">${esc(st.texto)}</p>` : ""}
 </div>`;
 }
@@ -270,7 +275,7 @@ function html(janela, fundo, op = {}) {
 
 // O [Mosaico | Lista] do alto da aba.
 function seletor(modo = estado.modo) {
-  return `<div class="mz-topo"><b class="mz-rot">Sessões</b><div class="mz-seg" role="group" aria-label="Ver as sessões em">${MODOS.map(([v, rot]) =>
+  return `<div class="mz-topo"><b class="mz-rot">Ninjas</b><div class="mz-seg" role="group" aria-label="Ver os ninjas em">${MODOS.map(([v, rot]) =>
     `<button type="button" data-mz-modo="${v}" aria-pressed="${v === modo}" class="${v === modo ? "on" : ""}">${v === "mosaico" ? "▦" : "☰"} ${rot}</button>`).join("")}</div></div>`;
 }
 
@@ -356,6 +361,8 @@ const CSS = `
 .mz-ic.mz-ic-orq{width:30px;height:30px;background:none;overflow:visible}
 .mz-central .mz-ic{background:rgba(var(--mz-rgb),.38);color:#fff;font-size:14px}
 .mz-tit{flex:1;min-width:0;font-weight:650;font-size:14.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mz-pn{flex:none;display:grid}   /* 18/12: o rosto do personagem antes do nome */
+.mz-ass{font-size:12.5px;font-weight:500;color:var(--muted)}
 .mz-pc{flex:none;font-size:10.5px;font-weight:750;letter-spacing:.3px;padding:2px 5px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--muted)}
 .mz-central .mz-pc{background:rgba(var(--mz-rgb),.3);color:var(--ink)}
 .mz-fala{margin:0;font-size:13.5px;line-height:1.36;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

@@ -21,6 +21,16 @@
 // enquanto busca, e o «Nenhuma mensagem nova» / «2 novas» do puxar para atualizar do Gmail, com a hora exata do «Updated
 // 14:12:31» do Frame.io); a linha de baixo, com o que mudou, copia a do «Atualizado agora» da barra do Mail do iPhone; o aro
 // verde dos quadros novos é o do vestir do foco.js do PC.
+// (18/12) A arrumação do Foco (o pedido do Arthur pelo celular às 06h5x: «Deveria ser como se eu pedisse a vc para
+// ataualizar o foco. Retirar o que já foi e colocar o que está sendo trabalhado. [...] Nunca tive de clicar para ter
+// qualquerr alteração.»; o desenho é o da frente foco-atualizar do konoha-local, seção 5): o toque do PC tira o que já foi,
+// põe o que as ninjas estão fazendo e troca a imagem atrasada, e a resposta vem com a frase pronta («tirei 3, pus 2,
+// atualizei 4 imagens», «nada novo desde 06:50», «ainda conferindo»), que o agente repassa conferida (frase, curto, tirei,
+// pus, atualizei, pedidos, nada_desde, arrumou). A régua é a do PC: a resposta com frase passa pelo comFrase (usaFrase e
+// comFrase iguais aos do web/foco_atualizar.js de lá; os casos comuns no foco-arrumar-casos.json, byte a byte igual ao do
+// konoha-local), e a resposta sem frase (o PC de antes) segue as frases de antes. E o «arruma sozinho»: com o sinal
+// trazendo "sozinho" (a chave foco_sozinho do retrato do PC), uma linha logo embaixo do título do Foco diz «arruma sozinho ·
+// última mudança 07:10: tirei 1 imagem» (a arrumação roda sozinha no PC a cada 3 min e quando uma ninja entrega).
 // Não mexe no foco.js: a linha entra logo depois do título do bloco que ele desenha (o #p-foco é refeito por innerHTML
 // quando muda; um MutationObserver só nos filhos do #p-foco a põe de volta, a mesma, com o estado). Freio: um pedido por
 // vez e 5 s entre o fim de um e o próximo toque (o freio do PC); o PC desligado não recebe o pedido. Texto só por
@@ -39,6 +49,17 @@ const ARO_MS = 12000;                   // o aro verde nos quadros que mudaram
 const BOTAO = "Atualizar", RODANDO = "atualizando…";
 const RX_HORA = /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
 const FIM = ["entregue", "erro", "cancelado"];
+// (18/12) a arrumação: o «desde» da última mudança («06:50» ou «17/12 18:43», o nada_desde do agente) e as linhas de baixo
+// (a dica do PC em palavras: o celular não tem o «passar o mouse»)
+const RX_DESDE = /^(?:\d\d:\d\d|\d\d\/\d\d \d\d:\d\d)$/;
+// a frase e a forma curta: as expressões do "rx" do foco-arrumar-casos.json (as do agente; o teste confere letra a letra).
+// A que não casa (um agente torto, o JSON do banco mexido) sai inteira, nunca cortada, como no agente: o «:/» de um
+// endereço ou de um caminho («https://…», «C:/…») também
+const RX_FRASE = /^[0-9A-Za-zÀ-ÖØ-öø-ÿ·.\-(),:/ ]{1,120}$/, RX_CURTO = /^[0-9A-Za-zÀ-ÖØ-öø-ÿ·.\-(),:/ ]{1,40}$/;
+const conferido = (v, rx) => typeof v === "string" && rx.test(v) && !/[A-Za-z]:\//.test(v) ? v : "";
+const CONFERINDO = "A arrumação ainda está conferindo as ninjas, o diário e as pastas: a tela mostra quando terminar.";
+const CONFERI = "Conferi as ninjas, o diário e as pastas";
+const SOZINHO = "arruma sozinho";
 
 const obj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = v => Array.isArray(v) ? v : [];
@@ -56,6 +77,45 @@ const carimbo = hora => hora ? `atualizado às ${hora}` : "";
 // «V3·02» -> «V3 (cenário 02)» (o vistaTela do PC)
 const vistaTela = k => { const [b, c] = String(k || "").split("·"); return c ? `${b} (cenário ${c})` : b; };
 
+// (18/12) A régua do PC (desenho 5.2, o web/foco_atualizar.js do konoha-local): a resposta com frase passa pelo comFrase;
+// a do freio, a do prazo e a sem frase (o PC de antes) seguem as frases de antes. status: o HTTP da rota do PC (o agente
+// só devolve a resposta que deu certo: aqui vale como 200 com ok)
+function usaFrase(r, status) {
+  return obj(r) && status !== 429 && !r.freio && !r.prazo && !!r.ok && typeof r.frase === "string" && !!r.frase;
+}
+const conta = v => Number.isInteger(v) && v > 0 ? Math.min(v, 999) : 0;
+const somaDe = r => conta(r.tirei) + conta(r.pus) + conta(r.atualizei);
+// A linha de baixo do «nada novo» (a dica do PC, o frase_toque do foco_arrumar.py): o que foi conferido, às que horas, e
+// quando foi a última mudança na tela («às 06:50» hoje, «em 17/12 18:43» outro dia)
+function dicaNada(hora, desde) {
+  const d = typeof desde === "string" && RX_DESDE.test(desde) ? desde : "";
+  const quando = d && !d.includes("/") ? `às ${d}` : d ? `em ${d}` : "";
+  return `${CONFERI}${hora ? " às " + hora : ""}${quando ? `: a última mudança na tela foi ${quando}.` : ": nada mudou na tela."}`;
+}
+// -> {texto, curto, dica, tipo, hora}. tipo: «novo» com tirei + pus + atualizei > 0; «nada» com arrumou e zero; «carimbo»
+// com arrumou false (a arrumação não terminou no prazo: nunca «nada novo» sem ter conferido). texto = frase + « · » + hora,
+// curto = curto + « · » + hora, dica = a do PC ou o carimbo
+function comFrase(r, hora) {
+  const soma = somaDe(r), h = hora ? ` · ${hora}` : "";
+  const tipo = r.arrumou === false ? "carimbo" : soma > 0 ? "novo" : r.arrumou === true ? "nada" : "carimbo";
+  const frase = String(r.frase), c = typeof r.curto === "string" && r.curto ? r.curto : frase;
+  return {texto: frase + h, curto: c + h, dica: typeof r.dica === "string" && r.dica ? r.dica : carimbo(hora), tipo, hora};
+}
+// O «arruma sozinho» do sinal ({frase, hora}, o agente já conferiu; aqui de novo) -> {frase, hora} ou null
+function sozinhoDe(s) {
+  if (!obj(s)) return null;
+  const frase = typeof s.frase === "string" ? curto(s.frase, 120) : "";
+  return {frase, hora: frase && typeof s.hora === "string" && RX_DESDE.test(s.hora) ? s.hora : ""};
+}
+// A linha embaixo do título do Foco: «arruma sozinho · última mudança 07:10: tirei 1 imagem»; sem mudança ainda, só
+// «arruma sozinho»; sem o sinal, ""
+function linhaSozinho(s) {
+  const z = sozinhoDe(s);
+  if (!z) return "";
+  if (!z.frase) return SOZINHO;
+  return `${SOZINHO} · última mudança${z.hora ? " " + z.hora : ""}: ${z.frase}`;
+}
+
 // O PC que oferece o ↻ (o melhor primeiro: o que tem o vigia do Foco, depois o ligado, depois o da Orquestradora aberta), ou
 // null. ctx: {online(pc)}. (11/12, o cético) Com Konoha e Suna ligadas e as duas Orquestradoras abertas, o empate ficava na
 // ordem da lista (alfabética: o SEAZONE192 antes) e o toque ia a Suna, sem vigia: «nada novo» sempre. O vigia vem primeiro
@@ -68,7 +128,8 @@ function sinal(pcs, ctx = {}) {
     if (!p || !p.pc) continue;
     const s = painelDe(p)[CHAVE];
     if (!obj(s) || s.v !== 1 || s.pode !== true) continue;
-    out.push({pc: String(p.pc), aberta: s.aberta === true, online: !!online(String(p.pc)), vigia: s.vigia === true});
+    const soz = sozinhoDe(s.sozinho);   // (18/12) o «arruma sozinho» do PC (só com a arrumação rodando lá)
+    out.push({pc: String(p.pc), aberta: s.aberta === true, online: !!online(String(p.pc)), vigia: s.vigia === true, ...(soz ? {sozinho: soz} : {})});
   }
   out.sort((a, b) => (b.vigia - a.vigia) || (b.online - a.online) || (b.aberta - a.aberta));
   return out[0] || null;
@@ -106,23 +167,35 @@ function resultado(row) {
     sub: "A rodada passou de 20 s e segue sozinha: as imagens chegam quando ela acabar."};
   if (r.sem_vigia === true) return {...base, tipo: "nada", texto: `nada novo (o vigia roda em Konoha)${em}`,
     sub: "Neste PC o vigia do Foco não roda: nada foi relido."};
+  // (18/12) a arrumação: a frase pronta do PC (o comFrase); embaixo, o que mudou (os nomes, com «(saiu)» e «(entrou)») ou o
+  // que foi conferido. A frase vem com «nada novo» só quando o PC conferiu (arrumou); o «ainda conferindo» é um carimbo.
+  // A frase torta (fora do RX_FRASE) não passa: as frases de antes; a forma curta torta vira a própria frase
+  const fr = {...r, ok: true, frase: conferido(r.frase, RX_FRASE), curto: conferido(r.curto, RX_CURTO)};
+  if (usaFrase(fr, 200)) {
+    const c = comFrase(fr, hora), novo = c.tipo === "novo";
+    const sub = novo ? nomes.join(", ") : c.tipo === "nada" ? dicaNada(hora, r.nada_desde) : CONFERINDO;
+    return {tipo: c.tipo, texto: c.texto, curto: c.curto, sub, hora, vistas: novo ? vistas : [], novas: novo ? (n || somaDe(r) || 1) : 0};
+  }
   if (!n) return {...base, tipo: "nada", texto: `nada novo${em}`, sub: "O vigia releu as pastas e nenhuma imagem mudou."};
   return {tipo: "novo", texto: `${imagens(n)}${em}`, sub: nomes.join(", "), hora, vistas, novas: n};
 }
-// Onde o pedido está, para a linha ao lado do botão enquanto anda. fase: mandando | andando | chegando; nome: o do PC
-function andamento(fase, row, nome) {
+// Onde o pedido está, para a linha ao lado do botão enquanto anda. fase: mandando | andando | chegando; nome: o do PC;
+// arruma (18/12): o PC tem a arrumação (o sinal com o «arruma sozinho»): o toque confere as ninjas, não só as pastas
+function andamento(fase, row, nome, arruma = false) {
   if (fase === "mandando") return `pedindo ao ${nome}…`;
   if (fase === "chegando") return "trazendo as imagens…";
-  if (obj(row) && row.estado === "escrevendo") return "o vigia está relendo as pastas…";
+  if (obj(row) && row.estado === "escrevendo") return arruma ? "conferindo as ninjas, o diário e as pastas…" : "o vigia está relendo as pastas…";
   return `esperando o ${nome}…`;
 }
 
 const PURO = {ACAO, CHAVE, MOSTRAR_MS, FREIO_MS, ESPERA_FOCO_MS, SEM_RESPOSTA_MS, BOTAO, RODANDO, imagens, carimbo, vistaTela,
-  sinal, geradoDe, pedido, resultado, andamento, chaveVista};
+  sinal, geradoDe, pedido, resultado, andamento, chaveVista, usaFrase, comFrase, dicaNada, sozinhoDe, linhaSozinho, CONFERINDO,
+  SOZINHO, RX_FRASE, RX_CURTO};
 
 // ==== a tela (só no navegador) ==========================================================================================
 // fase: pronto | mandando | andando | chegando. ultimo: o último resultado; hora: a do último que trouxe hora (o carimbo).
-const E = {op: null, doc: null, el: null, bt: null, tx: null, res: null, sub: null, lista: [], sinal: null, fase: "pronto",
+// soz (18/12): a linha do «arruma sozinho», logo embaixo do título (antes da do botão).
+const E = {op: null, doc: null, el: null, bt: null, tx: null, res: null, sub: null, soz: null, lista: [], sinal: null, fase: "pronto",
   id: "", pc: "", desde: 0, row: null, gerado0: 0, chegou: null, chegandoAte: 0, ultimo: null, mostrarAte: 0, hora: "",
   proxToque: 0, freioAte: 0, novos: new Set(), aroAte: 0, tid: 0, relogio: 0, mo: null};
 const agoraMs = () => (E.op && fn(E.op.agora) ? Number(E.op.agora()) || Date.now() : Date.now());
@@ -155,15 +228,30 @@ const texto = (el, s) => { if (el && el.textContent !== s) el.textContent = s; }
 const attr = (el, k, v) => { if (el && el.getAttribute(k) !== v) el.setAttribute(k, v); };
 
 // A linha logo depois do título do bloco do Foco (o h3, ou a caixa .esp-cab que o espaco.js põe em volta dele); sem o bloco
-// (o Foco não publicado) ou sem o PC que oferece, ela sai.
+// (o Foco não publicado) ou sem o PC que oferece, ela sai. (18/12) Com o «arruma sozinho» do PC (ligado), ele vem antes,
+// logo embaixo do título; com o PC fora do ar, sai (lá a arrumação não está rodando).
 function colocar() {
   const doc = E.doc;
   if (!doc) return;
   const sec = doc.querySelector("#p-foco > section.fc");
-  if (!sec || !E.sinal) { if (E.el && E.el.isConnected) E.el.remove(); return; }
+  const fora = () => { for (const x of [E.el, E.soz]) if (x && x.isConnected) x.remove(); };
+  if (!sec || !E.sinal) return fora();
   if (!E.el) criarLinha(doc);
   const cab = sec.querySelector(":scope > .esp-cab") || sec.querySelector(":scope > h3");
   if (!cab) return;
+  const zs = E.sinal.online ? linhaSozinho(E.sinal.sozinho) : "";
+  if (zs) {
+    if (!E.soz) {
+      E.soz = doc.createElement("p");
+      E.soz.className = "fca-soz";
+      E.soz.title = "A arrumação do Foco roda sozinha no PC a cada 3 min e quando uma ninja entrega: tira o que já foi, põe o que está sendo feito e troca a imagem atrasada.";
+    }
+    texto(E.soz, zs);
+    if (cab.nextElementSibling !== E.soz) cab.after(E.soz);
+    if (E.soz.nextElementSibling !== E.el) E.soz.after(E.el);
+    return;
+  }
+  if (E.soz && E.soz.isConnected) E.soz.remove();
   if (cab.nextElementSibling !== E.el) cab.after(E.el);
 }
 // O aro verde nos quadros que mudaram (o foco.js refaz os quadros quando a imagem chega: põe de novo)
@@ -184,11 +272,13 @@ function pintarLinha() {
   attr(E.bt, "aria-disabled", String(rodando));
   E.bt.classList.toggle("rodando", rodando);
   texto(E.tx, rodando ? RODANDO : BOTAO);
-  const nome = nomePc(E.pc || (E.sinal && E.sinal.pc));
-  attr(E.bt, "aria-label", rodando ? `Atualizando o Foco: ${andamento(E.fase, E.row, nome)}`
-    : `Atualizar o Foco agora (o vigia do ${nome} relê as pastas e traz as imagens mais novas)`);
+  const nome = nomePc(E.pc || (E.sinal && E.sinal.pc)), arruma = !!(E.sinal && E.sinal.sozinho);
+  // (18/12) com a arrumação no PC, o botão diz o que o toque faz agora (a DICA do botão do PC)
+  attr(E.bt, "aria-label", rodando ? `Atualizando o Foco: ${andamento(E.fase, E.row, nome, arruma)}`
+    : arruma ? `Atualizar o Foco agora: tira o que já foi, põe o que as ninjas estão fazendo e troca a imagem atrasada (o mesmo roda sozinho no ${nome} a cada 3 min)`
+      : `Atualizar o Foco agora (o vigia do ${nome} relê as pastas e traz as imagens mais novas)`);
   let res = "", sub = "", tipo = "carimbo";
-  if (rodando) { res = andamento(E.fase, E.row, nome); tipo = "andando"; }
+  if (rodando) { res = andamento(E.fase, E.row, nome, arruma); tipo = "andando"; }
   else if (freio) { res = `aguarde ${Math.max(1, Math.ceil((E.proxToque - agora) / 1000))} s`; tipo = "freio"; }
   else if (mostrando) { res = E.ultimo.texto; sub = E.ultimo.sub || ""; tipo = E.ultimo.tipo; }
   else {

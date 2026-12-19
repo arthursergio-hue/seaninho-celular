@@ -35,12 +35,12 @@ const ESTADOS_WF = ["rodando", "terminado", "parado", "falhou", "interrompido"];
 const CHIP = {
   rodando: ["Rodando", "anda"], esperando: ["Esperando você", "espera"], terminado: ["Terminado", "ok"],
   parado: ["Parado antes do fim", "off"], falhou: ["Falhou", "erro"], interrompido: ["Interrompido", "erro"],
-  fechada: ["Sessão fechada", "espera"], espera: ["Em espera", "off"], outro: ["Sem estado conhecido", "off"],
+  fechada: ["Ninja fechado", "espera"], espera: ["Em espera", "off"], outro: ["Sem estado conhecido", "off"],
   // 0.9.1.1: a delegação que o maestro tirou da lista sem STATUS: (não entregue, a sessão sumiu, cancelada); o
   // estado continua "outro" (como no trabalhos.py), só o chip e a voz mudam
   encerrada: ["Encerrada sem resultado", "off"]};
 const VOZ = {rodando: "rodando", esperando: "esperando você", terminado: "terminado", parado: "parado antes do fim",
-  falhou: "falhou", interrompido: "interrompido", fechada: "com a sessão fechada", espera: "em espera",
+  falhou: "falhou", interrompido: "interrompido", fechada: "com o ninja fechado", espera: "em espera",
   outro: "sem estado conhecido", encerrada: "encerrada sem resultado"};
 const chaveChip = it => it.estado === "outro" && it.tipo === "delegacao" ? "encerrada" : it.estado;
 const FALHAS = new Set(["falhou", "interrompido", "fechada"]);       // as que o Dispensar tira do Ativos
@@ -109,7 +109,7 @@ function duracao(d) {
   if (h < 24) return r ? `${h} h ${r} min` : `${h} h`;
   return plural(Math.floor(h / 24), "dia", "dias");
 }
-const nomeCurtoPc = pc => String(pc || "").length > 11 && String(pc).includes("-") ? String(pc).split("-")[0] : String(pc || "");
+const nomeCurtoPc = pc => (typeof window !== "undefined" && window.KonohaVilas) ? window.KonohaVilas.curto(String(pc || "")) : String(pc || "").length > 11 && String(pc).includes("-") ? String(pc).split("-")[0] : String(pc || "");   // 09/12: Konoha / Suna
 const juntarNomes = l => l.length <= 1 ? (l[0] || "") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`;
 const versaoN = v => String(v || "").replace(/^v/i, "").split("-")[0].split(".").map(x => parseInt(x, 10) || 0);
 function compararVersao(a, b) {
@@ -143,9 +143,20 @@ const painelDe = p => (p && p.hoje && p.hoje.painel) || {};
 // O banco já tem a coluna trabalhos (v10)? O cel_estado novo traz o trabalhos_em em cada PC, mesmo vazio.
 const bancoV10 = pcs => listaPcs(pcs).some(p => Object.prototype.hasOwnProperty.call(p, "trabalhos_em"));
 // O PC do maestro: o que publica o quadro da orquestra (como o orquestraDe da página).
-function maestroDe(pcs) {
-  for (const p of listaPcs(pcs)) { const o = painelDe(p).orquestra; if (o) return {...o, pc: p.pc}; }
-  return null;
+// 18/12 (CONTRATO-raio-no-chat, seção A): a MESMA escolha do orquestraDe da página: com mais de uma central, a principal
+// (Pcs.principal, a do Chat: a do WIN ligado com sessão; sem ela, a de um PC ligado com sessão…), nunca a primeira que
+// publica (o Suna vem antes do WIN na lista, parado). Com uma central só, ou sem o pcs.js (a casca troca um arquivo por
+// vez), a primeira que publica, como era. agora: o relógio da página (o online() de 150 s).
+const PcsMod = () => (typeof module !== "undefined" && module.exports ? (() => { try { return require("./pcs.js"); } catch (e) { return null; } })() : raiz.Pcs);
+function maestroDe(pcs, agora = Date.now()) {
+  const com = listaPcs(pcs).filter(p => painelDe(p).orquestra);
+  let p = com[0];
+  const P = com.length > 1 ? PcsMod() : null;
+  if (P && typeof P.principal === "function") {
+    const c = P.principal(com, {online: x => online(x, agora)});
+    p = (c && com.find(x => x.pc === c.pc)) || p;
+  }
+  return p ? {...painelDe(p).orquestra, pc: p.pc} : null;
 }
 // "O WIN está desligado" | "O WIN está sem sinal" (de 150 s a 10 min).
 const foraDoAr = (p, nome, agora) => `O ${nomeCurtoPc(nome || (p && p.pc))} está ${!p || desligado(p, agora) ? "desligado" : "sem sinal"}`;
@@ -275,7 +286,7 @@ function estadoDelegacao(d, s) {
       ? {estado: "terminado", status: guardada, fim: ms(d.fim)} : {estado: "rodando", status: guardada};
     if (pede(s)) return viva && viva.tipo !== "precisa" ? {estado: "terminado", status: viva, fim: (s.desde || 0) * 1000}
       : {estado: "esperando", status: depois ? st : null};
-    if (!depois) return {estado: "rodando", status: null, nota: "A mensagem ainda não entrou na sessão"};
+    if (!depois) return {estado: "rodando", status: null, nota: "A mensagem ainda não entrou no ninja"};
     if ((st && st.tipo === "precisa") || s.paraVoce) return {estado: "esperando", status: st};
     if (st && st.tipo === "andamento") return {estado: "rodando", status: st};  // 0.9.0.7
     // 0.9.0.7 (revisão): "STATUS: parado, sem acesso ao Drive" / "pausada até amanhã" não é Terminado: é o "Parado
@@ -367,7 +378,7 @@ function completar(it, {agora, pcs, sessoes}) {
     it.nota = `sem sinal há mais de ${duracao(Math.max(calado, SEM_SINAL_MS))}`;
   else if (!it.nota && it.motivo) it.nota = it.motivo;   // o PC diz o porquê do "interrompido" ("A sessão fechou antes do fim")
   // 0.9.1.1: o PC voltou, mas a sessão ainda não apareceu: o maestro diz na próxima volta
-  if (it.incerto && !it.congelado && !it.nota) it.nota = "Ainda sem notícia desta sessão";
+  if (it.incerto && !it.congelado && !it.nota) it.nota = "Ainda sem notícia deste ninja";
   // 0.9.1.1: o que deu, em uma linha (cartão e detalhe): a frase do STATUS:, o resumo ou, sem os dois, o resultado
   // que o PC mandou (o diário antigo só traz o "resultado")
   it.resultadoLinha = txt((it.status && it.status.frase) || it.resumo || (typeof it.resultado === "string" ? it.resultado : ""), 300);
@@ -657,7 +668,7 @@ function estadoTela({carregando = false, erro = "", rede = {}, lidoEm = 0, pcs =
     if (!agenteNovo(p)) out.faixas.push({texto: `${oQue} do ${nomeCurtoPc(p.pc)} aparecem quando o Seaninho do celular for atualizado lá`, cor: "espera"});
     else if (desligado(p, agora) && comLista.has(p.pc)) out.faixas.push({texto: `O ${nomeCurtoPc(p.pc)} está desligado: o que é dele ficou como estava (visto ${horaOuDia(vistoMs(p), agora)})`, cor: "off"});
   }
-  const o = maestroDe(pcs), pm = o && pcDe(pcs, o.pc);
+  const o = maestroDe(pcs, agora), pm = o && pcDe(pcs, o.pc);
   if (aba === "workflows" && o && (!online(pm, agora) || o.vigia === false))
     out.faixas.push({texto: !online(pm, agora) ? `O maestro está desligado (${nomeCurtoPc(o.pc)}): as delegações são da última leitura`
       : "A vigia do maestro está desligada: as delegações podem estar atrasadas", cor: "espera"});
@@ -728,7 +739,7 @@ function arquivosDoResultado(it, sessoes) {
 function abrirResultado(it, {pcs = [], sessoes = [], agora = Date.now(), rede = true, noAparelho = null, sumiu = null} = {}) {
   let arqs = arquivosDoResultado(it, sessoes);
   const previa = (arqs.find(a => a.tipo === "imagem" && a.src) || {}).src || "";
-  if (!arqs.length) return {ok: false, motivo: "A sessão não mostrou nenhum arquivo do resultado", arquivos: [], previa};
+  if (!arqs.length) return {ok: false, motivo: "O ninja não mostrou nenhum arquivo do resultado", arquivos: [], previa};
   if (sumiu) { const ficam = arqs.filter(a => !sumiu(a)); if (!ficam.length) return {ok: false, motivo: "O arquivo não está mais no PC", arquivos: [], previa}; arqs = ficam; }
   const p = pcDe(pcs, it.pc), fora = semRede(rede) || !online(p, agora);
   if (!fora) return {ok: true, motivo: "", arquivos: arqs, previa};
@@ -744,7 +755,7 @@ function abrirResultado(it, {pcs = [], sessoes = [], agora = Date.now(), rede = 
 // (motivo_entrega); com o agente de antes no PC da sessão, fora do VS Code, o aviso é atualizar.
 function responder(it, {pcs = [], sessoes = [], agora = Date.now(), rede = true} = {}) {
   if (it.tipo === "espera") {
-    const o = maestroDe(pcs), pm = o && pcDe(pcs, o.pc);
+    const o = maestroDe(pcs, agora), pm = o && pcDe(pcs, o.pc);
     const ok = !semRede(rede) && !!o && online(pm, agora) && !!o.sessao;
     return {acao: "responder_maestro", texto: "Responder ao maestro", ok, conversa: null, resolvido: true,
       motivo: ok ? "" : semRede(rede) ? "Sem internet" : !o || !o.sessao ? "O maestro não está aberto" : foraDoAr(pm, o.pc, agora)};
@@ -753,14 +764,14 @@ function responder(it, {pcs = [], sessoes = [], agora = Date.now(), rede = true}
   const base = {acao: "responder", texto: "Responder", conversa, avisarMaestro: it.tipo === "delegacao"};
   if (semRede(rede)) return {...base, ok: false, motivo: "Sem internet"};
   if (!online(p, agora)) return {...base, ok: false, motivo: foraDoAr(p, it.pc, agora)};
-  if (!s) return {...base, ok: false, motivo: "A sessão foi fechada: responder pelo maestro chega numa próxima versão"};
+  if (!s) return {...base, ok: false, motivo: "O ninja foi fechado: responder pelo maestro chega numa próxima versão"};
   if (s.onde && s.onde !== "VS Code" && !s.entregavel) {
     const pcS = pcDe(pcs, s.pc) || p;
     if (!pcS || compararVersao(pcS.versao, AGENTE_QUALQUER) < 0)
-      return {...base, ok: false, motivo: `A sessão está no ${s.onde}: o ${nomeCurtoPc(s.pc || it.pc) || "PC"} precisa do Seaninho do celular ${AGENTE_QUALQUER} para entregar nela`};
+      return {...base, ok: false, motivo: `O ninja está no ${s.onde}: o ${nomeCurtoPc(s.pc || it.pc) || "PC"} precisa do Seaninho do celular ${AGENTE_QUALQUER} para entregar nele`};
     // a pergunta com opções e a permissão que o PC responde daqui (respondivel) vão pelos botões do chat, sem a caixa
     if (!(s.respondivel && (s.enquete || s.permissao)))
-      return {...base, ok: false, motivo: txt(s.motivo_entrega, 200) || `A sessão está no ${s.onde} e agora nenhum caminho chega até ela`};
+      return {...base, ok: false, motivo: txt(s.motivo_entrega, 200) || `O ninja está no ${s.onde} e agora nenhum caminho chega até ele`};
   }
   return {...base, ok: true, motivo: ""};
 }
@@ -958,7 +969,7 @@ function rodarAgora(a, {agora = Date.now(), rede = true, pcs = [], toque = null,
   if (["enviado", "recebido", "rodando"].includes(st)) return {etapa: st, texto: ETAPA[st][0], cor: ETAPA[st][1], ref, botao: botao(false, "Já pedida: acompanhe aqui")};
   const fim = st && agora - quando < RODAR_MOSTRA_MS ? {etapa: st, texto: ETAPA[st][0], cor: ETAPA[st][1], ref} : null;
   // o botão: cinza com o motivo, nesta ordem
-  const o = maestroDe(pcs), pm = o && pcDe(pcs, o.pc), pa = pcDe(pcs, a.pc);
+  const o = maestroDe(pcs, agora), pm = o && pcDe(pcs, o.pc), pa = pcDe(pcs, a.pc);
   const lMaestro = o && linhasValidas(linhas).find(l => l.pc === o.pc);
   let motivo = "";
   if (a.pessoal) motivo = "Pessoal: rode no próprio PC";
@@ -1387,11 +1398,11 @@ function botoesDaFrente(it, {pcs = [], sessoes = [], agora = Date.now(), rede = 
   if (s) mensagem = {acao: "conversa", texto: "Mandar mensagem", ok: !s.desligado, motivo: s.desligado ? foraDoAr(p, it.pc, agora) : "",
     conversa: {pc: s.pc, id: s.id}};
   else if (it.f && it.f.fonte === "bg") {
-    const o = maestro !== undefined ? maestro : maestroDe(pcs), pm = o && pcDe(pcs, o.pc);
+    const o = maestro !== undefined ? maestro : maestroDe(pcs, agora), pm = o && pcDe(pcs, o.pc);
     const mot = !o || !o.sessao ? `O ${nomeMaestro} não está aberto` : !online(pm, agora) ? foraDoAr(pm, o.pc, agora) : "";
     mensagem = {acao: "maestro", texto: `Falar com o ${nomeMaestro}`, ok: !mot, motivo: mot,
       conversa: o && o.sessao ? {pc: o.pc, id: o.sessao} : null, rascunho: `Sobre a frente “${it.titulo}” (${curto}): `};
-  } else mensagem = {acao: "conversa", texto: "Mandar mensagem", ok: false, motivo: "A sessão desta frente está fechada", conversa: null};
+  } else mensagem = {acao: "conversa", texto: "Mandar mensagem", ok: false, motivo: "O ninja desta frente está fechado", conversa: null};
   return {pasta: abrirPasta, mensagem};
 }
 
@@ -1451,7 +1462,7 @@ function detalheDaFrente(it, {linhas = null, semFuncao = false, erro = "", agora
 // As faixas do topo e o texto da lista vazia: {vazio, faixas: [{texto, cor}]}. maestro: o orquestraDe da página.
 function faixasDasFrentes(vista, {pcs = [], agora = Date.now(), maestro} = {}) {
   if (!vista || !vista.maestro) {
-    const o = maestro !== undefined ? maestro : maestroDe(pcs), pm = o && pcDe(pcs, o.pc);
+    const o = maestro !== undefined ? maestro : maestroDe(pcs, agora), pm = o && pcDe(pcs, o.pc);
     const versao = pm && compararVersao(pm.versao, AGENTE_FRENTES) < 0 ? ` (o ${nomeCurtoPc(pm.pc)} está com a ${pm.versao || "versão antiga"})` : "";
     return {vazio: SEM_MAESTRO + versao, faixas: []};
   }
@@ -1489,7 +1500,7 @@ function montar(linhas, ctx = {}) {
   const skills = juntarSkills(linhas);
   const cont = contagens(itens, {agora, dispensadas: ctx.dispensadas});
   return {itens, automacoes, skills, andamentos: andamentosDe(linhas), totalHoje: totalHoje(linhas), contagens: cont,
-    bancoV10: bancoV10(ctx.pcs), maestro: maestroDe(ctx.pcs),
+    bancoV10: bancoV10(ctx.pcs), maestro: maestroDe(ctx.pcs, agora),
     abas: {workflows: cont.rodando + cont.esperando + cont.falharam, automacoes: automacoes.filter(a => a.situacao === "com_erro" && !a.congelado).length,
       skills: skills.itens.filter(desatualizadaDeVerdade).length}};
 }

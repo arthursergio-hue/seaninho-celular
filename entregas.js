@@ -22,14 +22,14 @@ const ESTADOS = ["nova", "aprovada", "ajuste", "refeita"];
 const MARCAS = ["aprovada", "ajuste", "nova"];
 const ROT_ESTADO = {nova: "Nova", aprovada: "Aprovada", ajuste: "Ajuste pedido", refeita: "Refeita"};
 const DICA_ESTADO = {nova: "Ainda não vista: Aprovar ou Pedir ajuste", aprovada: "Você aprovou esta entrega",
-  ajuste: "Você pediu um ajuste", refeita: "A sessão entregou a nova versão depois do ajuste"};
+  ajuste: "Você pediu um ajuste", refeita: "O ninja entregou a nova versão depois do ajuste"};
 const ROT_TIPO = {codigo: "Código", arquivo: "Arquivo", mensagem: "Mensagem", automacao: "Automação",
   publicacao: "Publicação"};
 // O card comum: a cor da faixa pelo estado e o ícone pelo tipo (a pessoal: cinza, com o 🔒).
 const COR_ESTADO = {nova: "ouro", aprovada: "verde", ajuste: "laranja", refeita: "azul"};
 const ICONE_TIPO = {codigo: "💻", arquivo: "📄", mensagem: "💬", automacao: "⚙️", publicacao: "📣"};
 const ICONE_SEM_TIPO = "📦", ICONE_PESSOAL = "🔒";
-const TITULO_PESSOAL = "Entrega de uma sessão pessoal";
+const TITULO_PESSOAL = "Entrega de um ninja pessoal";
 const ONLINE_MS = 150000;       // o mesmo online() da página
 const COMENTARIO_MAX = 3000;    // o TEXTO_MAX do Monitor (o pedido inteiro cabe nas 8000 letras do cel_pedir)
 const MOTIVO_NC_MAX = 160;      // 26/11: o porquê do ajuste que não chegou (o MOTIVO_NC_MAX do agente)
@@ -59,7 +59,10 @@ function cortar(t, n) {
   const s = String(t ?? "").replace(/\s+/g, " ").trim(), cs = Array.from(s);
   return cs.length > n ? cs.slice(0, n - 1).join("").trimEnd() + "…" : s;
 }
-const nomeCurto = pc => String(pc || "").length > 11 && String(pc).includes("-") ? String(pc).split("-")[0] : String(pc || "");
+// 18/12 (a junção da celular-naruto-0812): o nome de tela do PC pelo mapa das vilas (Konoha / Suna), como o resto da página
+// (o «Pedi ao …» que o index.html pinta já dizia «Konoha»; este dizia «WIN», e os dois se alternavam na mesma linha)
+const nomeCurto = pc => (typeof window !== "undefined" && window.KonohaVilas) ? window.KonohaVilas.curto(String(pc || ""))
+  : String(pc || "").length > 11 && String(pc).includes("-") ? String(pc).split("-")[0] : String(pc || "");
 // O horário em ms: o ISO do contrato ("2026-11-11T18:40:00-03:00") ou, se vier, segundos/ms da época.
 function ms(v) {
   if (typeof v === "number" && Number.isFinite(v)) return v < 1e12 ? v * 1000 : v;
@@ -285,7 +288,7 @@ function semCelularAprovado(p) {
 function pedidoMarcar(it, marca, comentario) {
   if (!it || !idValido(it.id)) return {erro: "Essa entrega não está mais na lista"};
   if (!MARCAS.includes(marca)) return {erro: "Marca desconhecida"};
-  if (it.pessoal) return {erro: "Entrega de uma sessão pessoal: peça na própria sessão, no PC"};
+  if (it.pessoal) return {erro: "Entrega de um ninja pessoal: peça no próprio ninja, no PC"};
   const c = String(comentario ?? "").trim();
   if (marca === "ajuste" && !c) return {erro: "Escreva o que ajustar"};
   if (c.length > COMENTARIO_MAX) return {erro: `O ajuste passou ${(c.length - COMENTARIO_MAX).toLocaleString("pt-BR")} letras do limite (${COMENTARIO_MAX.toLocaleString("pt-BR")}): encurte. Nada foi cortado.`};
@@ -296,7 +299,7 @@ function pedidoMarcar(it, marca, comentario) {
 // Explorer. {pc, ligado, pedido} ou {erro}: a pessoal, o PC sem o agente novo e o PC desligado não pedem nada.
 function pedidoAbrirPc(it, pcs) {
   if (!it || !idValido(it.id)) return {erro: "Essa entrega não está mais na lista"};
-  if (it.pessoal) return {erro: "Entrega de uma sessão pessoal: abra no PC"};
+  if (it.pessoal) return {erro: "Entrega de um ninja pessoal: abra no PC"};
   const p = infoPc(pcs, it.pc), curto = nomeCurto(it.pc || (p && p.nome)) || "PC";
   if (!p || !versaoMin(p.versao, AGENTE_ENT1)) return {erro: `O agente do ${curto} é de antes da ${AGENTE_ENT1}: abra no PC.`};
   if (!p.ligado) return {erro: `O ${curto} está desligado: abra quando ele ligar.`};
@@ -307,7 +310,7 @@ function pedidoAbrirPc(it, pcs) {
 // fica no PC). {pc, ligado, rotulo, pedido} ou {erro}.
 function pedidoBotao(it, chave, pcs = null) {
   if (!it || !idValido(it.id)) return {erro: "Essa entrega não está mais na lista"};
-  if (it.pessoal) return {erro: "Entrega de uma sessão pessoal: peça na própria sessão, no PC"};
+  if (it.pessoal) return {erro: "Entrega de um ninja pessoal: peça no próprio ninja, no PC"};
   const b = RX_CHAVE.test(String(chave || "")) ? limparAcoes(it.acoes).find(x => x.acao === chave) : null;
   if (!b) return {erro: "Esse botão saiu da lista: atualize."};
   if (!it.acoesDe) return {erro: "Nenhum PC publicou esse botão agora"};
@@ -367,7 +370,7 @@ function botoesDe(it, o, a, detalhe) {
 // 26/11: a linha do Pedir ajuste que não chegou à sessão (o porquê e o caminho: o ✎ Ajuste manda de novo); "" sem.
 function htmlNaoChegou(it) {
   if (!it || it.pessoal || !it.naoChegou) return "";
-  return `<p class="ent-nc" role="status">⚠ O ajuste não chegou à sessão${it.motivoNc ? ` (${esc(it.motivoNc)})` : ""}. Toque em ✎ Ajuste para mandar de novo.</p>`;
+  return `<p class="ent-nc" role="status">⚠ O ajuste não chegou ao ninja${it.motivoNc ? ` (${esc(it.motivoNc)})` : ""}. Toque em ✎ Ajuste para mandar de novo.</p>`;
 }
 // O card da lista (o card comum): a faixa da cor do estado, o ícone do tipo, o título, o chip do PC e o "há X" com a
 // bolinha do PC ligado; o selo e o tipo, e "projeto · quem" numa linha só dela (ao lado da prova, a coluna é estreita:
@@ -376,7 +379,7 @@ function htmlNaoChegou(it) {
 function cartao(it, o, agora, K) {
   const s = estadoDe(it), a = pedidoDe(o, it), aberto = o.ajuste === it.id, enviando = !!a && a.fase === "enviando";
   const meta = metaTexto(it);
-  const corpo = it.pessoal ? `<p class="ent-txt mudo">Peça o que precisar na própria sessão, no PC.</p>`
+  const corpo = it.pessoal ? `<p class="ent-txt mudo">Peça o que precisar no próprio ninja, no PC.</p>`
     : `${htmlNaoChegou(it)}${it.resumo ? `<p class="ent-txt">${esc(it.resumo)}</p>` : ""}`;
   return K.card({cor: corDe(it), icone: iconeDe(it), titulo: it.titulo, pc: it.pc, quando: it.quando, agora,
     ligado: ligadoDe(it, o.pcs), sub: `${selo(it)}${tipoHtml(it)}${meta ? `<span class="ent-meta">${meta}</span>` : ""}`,
@@ -398,7 +401,7 @@ function htmlLista(itens, filtro, op) {
   const todas = itens || [], novas = todas.filter(ehNova), lista = f === "novas" ? novas : todas;
   const topo = `<div class="ent-filtros" role="group" aria-label="Quais entregas">${chip("novas", "Novas", novas.length, f)}${chip("todas", "Todas", todas.length, f)}</div>`;
   if (!todas.length) {
-    return `${topo}<div class="ent-vazio"><b>Nenhuma entrega nos últimos 14 dias.</b><p>Toda sessão que entrega um trabalho registra aqui a prova (o print, o cartão ou a página do PDF), com a skill registrar-entrega.</p></div>`;
+    return `${topo}<div class="ent-vazio"><b>Nenhuma entrega nos últimos 14 dias.</b><p>Todo ninja que entrega um trabalho registra aqui a prova (o print, o cartão ou a página do PDF), com a skill registrar-entrega.</p></div>`;
   }
   if (!lista.length) {
     return `${topo}<div class="ent-vazio"><b>Nenhuma entrega nova 🎉</b><p>Você já aprovou ou pediu ajuste em todas.</p><button type="button" class="card-b ent-b" data-ent-filtro="todas">Ver todas</button></div>`;
@@ -434,7 +437,7 @@ function htmlDetalhe(it, op) {
   if (!K) return SEM_CARDS;
   const a = pedidoDe(o, it);
   let prova;
-  if (it.pessoal) prova = `<div class="ent-prova vazio pessoal"><span>🔒 Sessão pessoal</span><small>A prova fica só no PC.</small></div>`;
+  if (it.pessoal) prova = `<div class="ent-prova vazio pessoal"><span>🔒 Ninja pessoal</span><small>A prova fica só no PC.</small></div>`;
   else if (!it.mini) prova = `<div class="ent-prova vazio"><span>Esta entrega não tem imagem</span></div>`;
   else {
     const alta = srcSeguro((o.altas || {})[it.mini]), mini = srcSeguro((o.minis || {})[it.mini]);
@@ -451,7 +454,7 @@ function htmlDetalhe(it, op) {
     <h3 class="ent-titulo grande">${esc(it.titulo)}</h3>${metaHtml(it)}
     <div class="ent-quando">${esc([it.pc ? "no " + nomeCurto(it.pc) : "", quando].filter(Boolean).join(" · "))}</div>
     ${htmlNaoChegou(it)}${it.resumo ? `<p class="ent-resumo">${esc(it.resumo)}</p>` : ""}
-    ${it.pessoal ? `<p class="ent-txt mudo">Entrega de uma sessão pessoal: peça o que precisar na própria sessão, no PC.</p>` : ""}
+    ${it.pessoal ? `<p class="ent-txt mudo">Entrega de um ninja pessoal: peça o que precisar no próprio ninja, no PC.</p>` : ""}
     ${link}${K.linha(linhaDe(a))}${o.ajuste === it.id ? htmlAjuste(it, o) : ""}${K.botoes(botoesDe(it, o, a, true))}
   </div>
 </div>`;
@@ -468,8 +471,8 @@ function contadorAjuste(id, n) {
 function htmlAjuste(it, op) {
   if (!it || it.pessoal) return "";
   const o = op || {}, id = esc(it.id), rasc = String((o.rascunhos || {})[it.id] ?? "");
-  const quem = it.quem ? `a sessão ${umaLinha(it.quem, 40)}` : "a sessão que entregou";
-  const para = it.destino ? `→ Vai para ${quem}, no ${nomeCurto(it.pc || it.destino)} (se ela estiver fechada, para a sessão central)`
+  const quem = it.quem ? `o ninja ${umaLinha(it.quem, 40)}` : "o ninja que entregou";
+  const para = it.destino ? `→ Vai para ${quem}, no ${nomeCurto(it.pc || it.destino)} (se ele estiver fechado, para o ninja central)`
     : "⚠ Nenhum PC ligado publicou esta entrega agora";
   return `<div class="ent-ajuste" data-ent-form="${id}">
   <label class="ent-aj-rot" for="ent-aj-${id}">O que ajustar?</label>

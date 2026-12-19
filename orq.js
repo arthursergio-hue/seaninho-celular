@@ -8,18 +8,29 @@
 (function (raiz) {
 const NOME = "Orquestradora";
 const ROSTO = {p: "orq/hokage-rosto-96.png", g: "orq/hokage-rosto-192.png"};
-const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// personagens 08/12 (docs/PERSONAGENS.md do konoha-local, §6): o Hokage passa a ser o Naruto Hokage; o rosto de antes (ROSTO)
+// fica como a reserva (o data-reserva que o Personagens.ligar põe no lugar quando o arquivo novo ainda não chegou)
+const NARUTO = {p: "orq/naruto-hokage-96.png", g: "orq/naruto-hokage-192.png"};
+// 09/12: a central de Suna (o notebook) é o Kazekage (o Personagens.KAZEKAGE), com a mesma reserva
+const KAZEKAGE = {p: "orq/kazekage-96.png", g: "orq/kazekage-192.png"};
+const esc =v => String(v == null ? "" : v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Os estados que são "repouso": a sessão aberta que não trabalha nem espera você (ociosa há pouco, ou parada há mais de 1 h)
 const REPOUSO = ["ociosa", "parada"];
 const emRepouso = estado => REPOUSO.includes(estado);
-// O personagem. opcoes: {tam: "p"|"g" (o arquivo), classe: classe extra, rotulo: o texto de acessibilidade}.
-// role="img" + aria-label: o leitor de tela diz "Ociosa" sem o texto estar em destaque na tela.
-function ocio({tam = "p", classe = "", rotulo = "Ociosa"} = {}) {
+// O personagem. opcoes: {tam: "p"|"g" (o arquivo), classe: classe extra, rotulo: o texto de acessibilidade, central: o
+// repouso é o da central (o Hokage)}. role="img" + aria-label: o leitor de tela diz "Ociosa" sem o texto estar em destaque.
+// O cético de 08/12: o ocio é o sinal de repouso de QUALQUER sessão (a legenda da galeria, o chip do topo, o ladrilho do
+// Mosaico), e o Naruto é só da central (PERSONAGENS.md §1). Por isso o Naruto Hokage (com o rosto de antes como reserva)
+// só com central: true (a central em repouso, o "Hokage em repouso" do Chat e do Andamento); nas outras, o mascote de
+// antes da Orquestradora, como era. 09/12: central: "kazekage" é a central de Suna (o notebook), com o Kazekage.
+function ocio({tam = "p", classe = "", rotulo = "Ocioso", central = false} = {}) {
+  const f = central === "kazekage" ? KAZEKAGE : central ? NARUTO : null;
+  const img = f ? `src="${f[tam] || f.p}" data-reserva="${ROSTO[tam] || ROSTO.p}"` : `src="${ROSTO[tam] || ROSTO.p}"`;
   return `<span class="orq-ocio${classe ? " " + esc(classe) : ""}" role="img" aria-label="${esc(rotulo)}">`
-    + `<img src="${ROSTO[tam] || ROSTO.p}" alt="" width="96" height="96" decoding="async" draggable="false">`
+    + `<img ${img} alt="" width="96" height="96" decoding="async" draggable="false">`
     + `<i class="orq-olho e"></i><i class="orq-olho d"></i></span>`;
 }
-const Orq = {NOME, ROSTO, REPOUSO, emRepouso, ocio};
+const Orq = {NOME, ROSTO, NARUTO, KAZEKAGE, REPOUSO, emRepouso, ocio};
 if (typeof module !== "undefined" && module.exports) module.exports = Orq;
 else raiz.Orq = Orq;
 })(typeof window !== "undefined" ? window : globalThis);
