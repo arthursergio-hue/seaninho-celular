@@ -292,13 +292,25 @@ function pedidosDaSessao(pedidos, sessao) {
     || respostaDeEnquete(p, sessao) || respostaDePermissao(p, sessao)).sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)));
 }
 
-// Sessão de agente antigo (sem "conversa"): o último pedido e a última fala, como antes.
+// 18/12 (celular-sem-resposta-1812, pedido da central): a resposta interna da central ao recado de rotina que não pede
+// nada do Arthur. O balão do Claude que é só ela, sem imagens, PDFs nem enquete, sai do chat: o mesmo critério do
+// conversa.sem_resposta do agente e do externo.py (SEM_RESPOSTA). A página filtra também porque o retrato no banco
+// segue com esses balões até o agente 0.9.0.43. A fala que só contém a frase junto de outro texto fica.
+const SEM_RESPOSTA = "No response requested.";
+const ANEXOS_DO_CLAUDE = ["imagens", "pdfs", "enquete", "fotos", "docs"];
+const cheio = v => (v && typeof v === "object" ? Object.keys(v).length > 0 : !!v);   // como o "if v" do Python
+function semResposta(m) {
+  return !!m && typeof m === "object" && m.de === "claude" && typeof m.texto === "string"
+    && m.texto.trim() === SEM_RESPOSTA && !ANEXOS_DO_CLAUDE.some(k => cheio(m[k]));
+}
+
+// Sessão de agente antigo (sem "conversa"): o último pedido e a última fala, como antes. 18/12: sem o semResposta.
 function conversaDe(s) {
-  if (Array.isArray(s.conversa)) return s.conversa;
+  if (Array.isArray(s.conversa)) return s.conversa.filter(m => !semResposta(m));
   const out = [];
   if (s.pedido) out.push({id: "antigo-eu", de: "eu", texto: s.pedido, t: 0});
   if (s.resposta) out.push({id: "antigo-claude", de: "claude", texto: s.resposta, t: s.desde || 0});
-  return out;
+  return out.filter(m => !semResposta(m));
 }
 
 // As linhas do chat: as mensagens da conversa, os pedidos (casados com a mensagem que entrou na conversa, ou como
@@ -644,7 +656,8 @@ const Chat = {SINAL, normalizar, versaoMin, montar, estadoDoPedido, pelaCaixa, p
   daOrquestra, temAnexo, corpoDaOrquestra, NOME_ORQ, FOTO_LADO, FOTO_QUALIDADE, FOTO_PEQUENA, FOTO_MAX, PC_GUARDA, tipoDosBytes, orientacaoExif,
   ladoReduzido, bytesDoBase64, comoVaiAFoto,
   rotuloDia, marcacao, escolhidas, completas, acaoResponder, conversaDe, imagemDaColagem, imagemDosItens, esc,
-  marcacaoComAcoes};   // 18/12
+  marcacaoComAcoes,   // 18/12
+  SEM_RESPOSTA, semResposta};   // 18/12, à noite (celular-sem-resposta-1812)
 if (typeof module !== "undefined" && module.exports) module.exports = Chat;
 else raiz.Chat = Chat;
 })(typeof window !== "undefined" ? window : globalThis);
