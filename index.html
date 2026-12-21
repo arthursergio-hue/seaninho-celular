@@ -1603,7 +1603,7 @@ body.tela24 #appAviso{z-index:8}
   <section id="tabAjustes" class="hidden">
     <h2 id="fundoTitulo">Aparência</h2>
     <div id="fundoAjustes" role="radiogroup" aria-labelledby="fundoTitulo"></div>
-    <p class="note" id="fundoNota">Atrás do topo das telas, no chat do Hokage e na Batelada. Fica só neste aparelho.</p>
+    <p class="note" id="fundoNota">Atrás do topo das telas, no chat dos Kages (cada um na sua vila) e na Batelada. Fica só neste aparelho.</p>
     <h2>Hokage</h2>
     <div id="prefLinha"></div>
     <h2>Notificações</h2>
@@ -1952,7 +1952,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.41";   // esta página (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.41";   // esta página (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -6417,6 +6417,7 @@ function fechar() {
   aberta = null; menuAnexo(false);
   if (window.CaixaTexto) CaixaTexto.sair();   // caixa 12/12: a folha, a espera (cancelada no banco) e a tira do Desfazer
   $("detalhe").classList.add("hidden");
+  if (aba === "Chat") kcTabChat();   // kages_chat: 20/12, a faixa e o «Chat vazio» na escolha de agora, a mesma do topo da aba (ele já está na vila dela)
   if (fotoEsperando.length) { const f = fotoEsperando; fotoEsperando = []; f.forEach(r => r()); }   // 07/12: as fotos da galeria que esperavam
   document.body.style.overflow = "";
   if (location.hash) history.replaceState(null, "", location.pathname);
@@ -8342,14 +8343,22 @@ addEventListener("resize", () => { clearTimeout(desenharCeu.t); desenharCeu.t = 
 // fundo do body (--aldeia). Uma vez por tamanho; sem animação, para não gastar bateria. Sem o aldeia.js, fica o fundo de sempre.
 let aldeiaTopoUrl = "", aldeiaTopoChave = "";
 const ALDEIA_TOPO_H = 168;
+// 20/12 (o pedido do Arthur às 12h50: o fundo do chat segue a vila do Kage aberto): na aba Chat (o «Chat vazio» com a
+// faixa dos Kages), o topo é a vila do Kage aceso nela (a mesma conta da faixa: a escolha guardada ou a principal); nas
+// outras telas, Konoha, como sempre
+function vilaDoTopo() {
+  if (aba !== "Chat" || !kcTem()) return "konoha";   // kages_chat
+  const o = hokageDe(Object.values(pcs));
+  return KagesChat.acesa(kcEscolha(), o && o.pc) || "konoha";   // kages_chat
+}
 function desenharAldeiaTopo() {
-  if (window.Fundo) return Fundo.topo({largura: innerWidth, altura: ALDEIA_TOPO_H});   // 07/12: o fundo escolhido (fundo.js)
+  if (window.Fundo) return Fundo.topo({largura: innerWidth, altura: ALDEIA_TOPO_H, vila: vilaDoTopo});   // 07/12: o fundo escolhido (fundo.js); 20/12: a vila na hora de pintar
   try {
     if (!window.Aldeia) return;
-    const W = innerWidth, chave = W + "x" + ALDEIA_TOPO_H;
+    const W = innerWidth, vila = vilaDoTopo(), chave = W + "x" + ALDEIA_TOPO_H + ":" + vila;
     if (chave === aldeiaTopoChave) return;
     const lugar = document.createElement("div");
-    Aldeia.montar(lugar, {largura: W, altura: ALDEIA_TOPO_H});
+    Aldeia.montar(lugar, {largura: W, altura: ALDEIA_TOPO_H, vila});
     const dpr = Math.min(2, devicePixelRatio || 1), cv = document.createElement("canvas");
     cv.width = Math.round(W * dpr); cv.height = Math.round(ALDEIA_TOPO_H * dpr);
     const g = cv.getContext("2d");
@@ -9387,13 +9396,23 @@ function desenharAldeiaDoChat() {
   $("dLote").classList.toggle("hidden", !cen);
   if (window.Arroba) Arroba.naCentral(cen && s ? `${s.pc}|${s.id}` : "");   // 04/12: o botão @ ao lado do Lote (arroba.js)
   if (window.Historico) Historico.naCentral(cen && s ? `${s.pc}|${s.id}` : "");   // historico: o 🕓 das últimas só na conversa do Hokage
-  if (!cen) { loteLigado = false; if (aldeiaChave) { Aldeia.limpar($("aldeiaFundo")); aldeiaChave = ""; } }
+  if (!cen) { loteLigado = false; delete $("detalhe").dataset.fundoVila; if (aldeiaChave) { Aldeia.limpar($("aldeiaFundo")); aldeiaChave = ""; } }
   else {
     const n = btPendentes().length;
     $("dBateladaN").textContent = n; $("dBateladaN").classList.toggle("hidden", !n);
     // 07/12: o fundo escolhido (fundo.js). No pergaminho, sem o sol e o selo: as falas passam por cima do fundo inteiro
     // (o kakejiku com "muito vazio atrás do texto"; a conferência dos prints viu o selo atrás da linha de aviso)
-    (window.Fundo ? Fundo.montar : Aldeia.montar)($("aldeiaFundo"), {largura: innerWidth, altura: Math.min(360, Math.round(innerHeight * 0.45)), enfeites: false});
+    // 20/12 (o print do chat do Kazekage): a vila do Kage da conversa, pelo PC dela (o Hokage no WIN, Konoha; o Kazekage no
+    // notebook, Suna; o Raikage na VPS, Kumo). A troca de Kage repinta aqui mesmo, no mesmo passo que abre a conversa
+    // A casca misturada (a revisão do PR 87, VilasDoChatTest.test_8): o fundo.js velho guardado no aparelho (sem o Fundo.VILAS)
+    // não traz os véus que deixam o texto legível sobre Suna e Kumo (o #dKages e o .chat-topo de noite, no CSS do fundo.js
+    // novo); com ele, o chat fica em Konoha, como antes, até a casca nova chegar
+    const vila = window.Fundo && !Fundo.VILAS ? "konoha" : (window.Kages && Kages.vila(s.pc)) || "konoha";   // kages: a vila do PC da central
+    $("detalhe").dataset.fundoVila = vila;   // 20/12: a vila do fundo do chat (o data-fundo-vila; o data-vila é do Contas e IA)
+    (window.Fundo ? Fundo.montar : Aldeia.montar)($("aldeiaFundo"), {largura: innerWidth, altura: Math.min(360, Math.round(innerHeight * 0.45)), enfeites: false, vila});
+    // 20/12: o topo da aba Chat, embaixo da conversa, na vila dela (ao fechar, ele aparece pronto), pintado depois do quadro: a
+    // troca de Kage mostra a conversa nova e o fundo dela sem esperar a pintura do topo, que fica escondido
+    if (aba === "Chat") { clearTimeout(desenharAldeiaTopo.t); desenharAldeiaTopo.t = setTimeout(desenharAldeiaTopo, 150); }
     aldeiaChave = "on";
     if (window.NavOrq) NavOrq.marcarLido(s);   // 07/12: o selo #nChat zera com a conversa do Hokage na tela (o app no fundo não lê)
   }
@@ -10241,6 +10260,10 @@ function mostrarAba(nome) {
     const vistos = lerJson("seaninho.aparelhosVistos", []), novos = aparelhosNovos().map(a => a.id);   // a faixa do Início sai
     if (novos.length) { store.set("seaninho.aparelhosVistos", JSON.stringify([...vistos, ...novos].slice(-30))); desenharInicio(); }
   }
+  // 20/12: o topo da aba (na aba Chat, a vila do Kage aceso; já pintada, troca na hora). Por último: no Pergaminho o plano do
+  // sol e do selo é medido na tela, e antes do scrollTo e do desenho da aba nova ele saía com a tela velha (o sol aparecia e
+  // o vigia o tirava ~300 ms depois; a revisão do PR 87, VilasDoChatTest.test_7)
+  desenharAldeiaTopo();
 }
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => mostrarAba(b.dataset.tab)));
 $("gear").addEventListener("click", () => mostrarAba(aba === "Ajustes" ? "Inicio" : "Ajustes"));

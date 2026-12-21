@@ -35,8 +35,23 @@ const VEU = {dia: [0.7, 0.6], noite: [0.62, 0.5], pergaminho: [0.72, 0.62]};
 // véu. Na vila, o azul da página; no pergaminho, o sépia da tinta (o papel à sombra continua papel, quente, e não vira o
 // cinza-azulado do azul por cima do creme). O contraste do texto é o mesmo (medido no test_web_fundo, test_5).
 const VEU_COR = {dia: [5, 12, 36], noite: [5, 12, 36], pergaminho: [40, 27, 16]};
-const NOTA = "Atrás do topo das telas, no chat do Hokage e na Batelada. Fica só neste aparelho.";
+// 20/12: o véu do topo de Suna e de Kumo (a aba Chat com o Kazekage ou o Raikage aceso). A câmera delas põe o sol e a lua
+// altos (o cena.js l.1458: 0,22 da altura), bem atrás das chips dos PCs no canto de cima; com o véu de Konoha, o «Pool» da
+// chip caía a 4,3:1 de dia e 3,7:1 de noite contra o --ink (medido no test_web_fundo, VilasDoChatTest.test_3)
+const VEU_VILA = {suna: {dia: [0.78, 0.64], noite: [0.74, 0.6]}, kumo: {dia: [0.84, 0.7], noite: [0.74, 0.6]}};
+const NOTA = "Atrás do topo das telas, no chat dos Kages (cada um na sua vila) e na Batelada. Fica só neste aparelho.";
 const DIA_DE = 6, NOITE_DE = 18;   // konoha-local web/tema.js l.7
+// 20/12 (o pedido do Arthur às 12h50, com o print do chat do Kazekage: «o fundo aqui do Chat não muda de acordo com a
+// Vila»): as três vilas dos Kages, os nomes do vilas.js da página. O fundo do chat de um Kage (e o topo da aba Chat) é a
+// vila dele: Konoha (o Hokage), Suna (o Kazekage) ou Kumo (o Raikage), que o aldeia.js pinta pelo op.vila. A escolha do
+// Ajustes › Aparência vale para as três (a vila de dia e a de noite em cada uma); o pergaminho é um só, sem vila.
+const VILAS = ["konoha", "suna", "kumo"];
+const validaVila = v => VILAS.includes(v) ? v : "konoha";
+function vilaDoTema(tema, v) {
+  if (tema === "pergaminho") return "konoha";
+  try { return validaVila(typeof v === "function" ? v() : v); } catch (e) { return "konoha"; }
+}
+const naChave = vila => vila === "konoha" ? "" : ":" + vila;   // a chave de Konoha fica a de sempre ("390x168:dia")
 
 // ==== contas puras (o relógio entra como argumento) =====================================================================
 const valida = v => ESCOLHAS.includes(v) ? v : "auto";
@@ -355,6 +370,9 @@ const planos = {};   // o último plano de cada lugar (o sol, o selo, o papel e 
 
 // Pinta no el o fundo resolvido: a vila (dia ou noite) pelo Aldeia.montar, ou o pergaminho num canvas só. A chave
 // WxH:tema fica em el.dataset.fundo (não repinta à toa: o chat chama a cada volta); a pintura troca no lugar.
+// 20/12: op.vila ("konoha", "suna" ou "kumo"; outra coisa é Konoha) diz qual vila: ela vai ao Aldeia.montar e entra na
+// chave ("390x360:dia:suna"; a de Konoha fica "390x360:dia"). A troca de vila é a mesma troca de chave: os planos novos
+// são pintados fora da tela e entram de uma vez no lugar dos velhos (replaceChildren), sem quadro vazio no meio.
 // No pergaminho, op.evitar (um seletor, medido em relação ao el, ou a lista de retângulos) e op.enfeites dizem onde o sol
 // e o selo podem ir (ou op.plano, o plano já decidido: o topo e a prévia); o plano escolhido fica em el.dataset.fundoPlano
 // e repinta só quando muda.
@@ -362,7 +380,7 @@ function montar(el, op = {}) {
   if (!el || !temDoc()) return null;
   const W = Math.round(op.largura || el.clientWidth), H = Math.round(op.altura || el.clientHeight);
   if (!W || !H) return null;
-  const tema = TEMAS.includes(op.tema) ? op.tema : temaAtual(), chave = `${W}x${H}:${tema}`;
+  const tema = TEMAS.includes(op.tema) ? op.tema : temaAtual(), vila = vilaDoTema(tema, op.vila), chave = `${W}x${H}:${tema}${naChave(vila)}`;
   let pl = null, assin = "";
   if (tema === "pergaminho") {
     let evitar = op.evitar;
@@ -392,7 +410,8 @@ function montar(el, op = {}) {
     el.dataset.fundoPlano = assin;
   } else {
     if (!raiz.Aldeia) return null;
-    volta = raiz.Aldeia.montar(el, {...op, largura: W, altura: H, tema});
+    // 20/12: a pintura que falhar (o aldeia.js velho na casca, sem a vila) não derruba o chat: fica a pintura de antes
+    try { volta = raiz.Aldeia.montar(el, {...op, largura: W, altura: H, tema, vila}); } catch (e) { return null; }
     if (!el.firstChild) return null;
     delete el.dataset.fundoPlano;
   }
@@ -489,7 +508,7 @@ function vigiarTopo() {
   for (const a of alvos) vigia.observe(a, {childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"]});
 }
 // A cor e a força do véu do fundo (o degradê do body): [r, g, b] e [no alto, a 45%]
-const veuDe = tema => ({cor: VEU_COR[tema] || VEU_COR.noite, a: VEU[tema] || VEU.noite});
+const veuDe = (tema, vila) => ({cor: VEU_COR[tema] || VEU_COR.noite, a: (VEU_VILA[vila] || {})[tema] || VEU[tema] || VEU.noite});
 // O véu pintado num canvas (a prévia): o mesmo degradê do body, da cor do fundo a a1 no alto, a2 a 45% e o azul da
 // página (#050C24) no fim da faixa.
 function pintarVeu(g, w, h, tema) {
@@ -498,14 +517,44 @@ function pintarVeu(g, w, h, tema) {
   g.fillStyle = d; g.fillRect(0, 0, w, h);
 }
 
+// 20/12: as imagens do topo já pintadas, por chave e plano (a vila, o tema e o tamanho): voltar a uma vila já vista (o
+// Hokage depois do Kazekage, na aba Chat) só troca a imagem, na hora, sem pintar de novo. Poucas (cada uma é um JPEG de
+// umas dezenas de KB na memória); a mais velha sai, e o blob dela é solto se não estiver na tela.
+const topoGuardado = new Map(), TOPO_GUARDA = 6;
+function guardarTopo(id, url) {
+  const velha = topoGuardado.get(id);
+  topoGuardado.delete(id); topoGuardado.set(id, url);
+  if (velha && velha !== url && velha !== topoUrl) URL.revokeObjectURL(velha);
+  for (const [id2, u] of topoGuardado) {
+    if (topoGuardado.size <= TOPO_GUARDA) break;
+    topoGuardado.delete(id2);
+    if (u !== topoUrl) URL.revokeObjectURL(u);
+  }
+}
+// põe a imagem (e o véu do tema) no fundo do body; a de antes é solta se não ficou guardada
+function usarTopo(url, H, tema, chave, assin, vila) {
+  const html = document.documentElement, {cor, a} = veuDe(tema, vila), antes = topoUrl;
+  html.style.setProperty("--aldeia", `url("${url}")`);
+  html.style.setProperty("--aldeia-h", H + "px");
+  html.style.setProperty("--fundo-veu-cor", cor.join(","));
+  html.style.setProperty("--fundo-veu-1", String(a[0]));
+  html.style.setProperty("--fundo-veu-2", String(a[1]));
+  topoUrl = url;
+  topoPronto = chave;
+  estado.topoAssin = assin;
+  if (antes && antes !== url && ![...topoGuardado.values()].includes(antes)) URL.revokeObjectURL(antes);
+}
+
 // A faixa do topo das telas principais: os planos pintados fora da tela, compostos numa imagem só (JPEG .88, um blob:
 // na memória) posta em --aldeia, como o desenharAldeiaTopo da página (index.html l.6841-6866), com o véu do fundo.
+// 20/12: op.vila (o nome, ou uma função que a página chama na hora de pintar: o vigia repinta com o op guardado e assim
+// pega a vila de agora) é a vila do topo: a do Kage aceso na aba Chat; nas outras telas, Konoha.
 function topo(op = {}) {
   try {
     if (!temDoc()) return;
     topoOp = op;
-    const html = document.documentElement, W = Math.round(op.largura || innerWidth), H = Math.round(op.altura || 168);
-    const tema = temaAtual(), chave = `${W}x${H}:${tema}`;
+    const W = Math.round(op.largura || innerWidth), H = Math.round(op.altura || 168);
+    const tema = temaAtual(), vila = vilaDoTema(tema, op.vila), chave = `${W}x${H}:${tema}${naChave(vila)}`;
     marcar(tema);
     vigiarTopo();
     esperarAssentar(600);
@@ -514,8 +563,10 @@ function topo(op = {}) {
     const usado = tema === "pergaminho" && estado.assentado ? pl : SEM;
     const assin = tema === "pergaminho" ? assinatura(usado) : "";
     if (!W || !H || (chave === topoChave && assin === topoAssin)) return;
+    const id = chave + "|" + assin, ja = topoGuardado.get(id);
+    if (ja) { topoChave = chave; topoAssin = assin; usarTopo(ja, H, tema, chave, assin, vila); return; }   // já pintada: na hora
     const t0 = relogioMs(), lugar = document.createElement("div");
-    montar(lugar, {largura: W, altura: H, tema, onde: "topo", plano: usado});
+    montar(lugar, {largura: W, altura: H, tema, onde: "topo", plano: usado, vila});
     if (!lugar.firstChild) return;   // sem o aldeia.js: fica o fundo de sempre
     const dpr = Math.min(2, raiz.devicePixelRatio || 1), cv = document.createElement("canvas");
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -524,17 +575,10 @@ function topo(op = {}) {
     medir(tema, "topo", relogioMs() - t0);
     topoChave = chave; topoAssin = assin;
     cv.toBlob(b => {
-      if (!b || topoChave !== chave || topoAssin !== assin) return;   // a resposta velha (outra troca já pediu outra imagem) não entra
-      const url = URL.createObjectURL(b), {cor, a} = veuDe(tema);
-      html.style.setProperty("--aldeia", `url("${url}")`);
-      html.style.setProperty("--aldeia-h", H + "px");
-      html.style.setProperty("--fundo-veu-cor", cor.join(","));
-      html.style.setProperty("--fundo-veu-1", String(a[0]));
-      html.style.setProperty("--fundo-veu-2", String(a[1]));
-      if (topoUrl) URL.revokeObjectURL(topoUrl);
-      topoUrl = url;
-      topoPronto = chave;
-      estado.topoAssin = assin;
+      if (!b) return;
+      const url = URL.createObjectURL(b);
+      guardarTopo(id, url);   // a resposta velha (outra troca já pediu outra imagem) não entra na tela, mas fica guardada
+      if (topoChave === chave && topoAssin === assin) usarTopo(url, H, tema, chave, assin, vila);
     }, "image/jpeg", 0.88);
   } catch (e) { /* o topo é enfeite: nunca derruba a página */ }
 }
@@ -670,6 +714,21 @@ ${claros(".painel-topo .err")}{color:#FFD9D5}
    --muted caía a 2,6:1; com o véu, >= 4,5:1 nos 3 fundos (medido no test_web_fundo) */
 html[data-fundo] #detalhe.aldeia .msgs .aviso span{background:rgba(11,30,63,.9)}
 html[data-fundo] #detalhe.aldeia .msgs .aviso.sessao span{background:rgba(16,40,78,.92)}
+/* 20/12 (o fundo do chat na vila do Kage): a faixa dos Kages (o #dKages do kages_chat.js) fica logo abaixo do topo do chat,
+   sobre a vila, com o véu de .46. Medido no test_web_fundo (VilasDoChatTest.test_5): no dia e no papel ele não bastava nem em
+   Konoha (2,8:1 contra o --ink sobre a nuvem branca, já na main de 20/12); de noite, a lua alta da câmera de Suna fica atrás
+   do Raikage (3,2:1) e, com o recorte do iPhone (--top 47), a de Konoha atrás dos nomes das vilas (2,4:1 com o --muted
+   deles). Aqui o véu do topo do chat, nas três vilas: a faixa e o topo leem como uma banda só, e o nome da vila (o --muted,
+   no botão aceso com o dourado por cima) fica >= 4,5:1 com a cor de verdade, também sobre o sol e a lua */
+${claros("#detalhe.aldeia #dKages")}{background:rgba(5,12,36,.92)}
+html[data-fundo="noite"] #detalhe.aldeia #dKages{background:rgba(5,12,36,.9)}
+/* de noite, a lua da câmera alta de Suna e de Kumo fica atrás do topo do chat: com o recorte do iPhone, nos de 402 a 440 px,
+   o «Parado» do #dChip caía a 3,5:1 contra o --ink. Nessas duas, o véu do dia no topo do chat também de noite */
+html[data-fundo="noite"] #detalhe.aldeia[data-fundo-vila="suna"] .chat-topo,html[data-fundo="noite"] #detalhe.aldeia[data-fundo-vila="kumo"] .chat-topo{background:linear-gradient(rgba(5,12,36,.94),rgba(5,12,36,.82))}
+/* a mesma faixa no alto da aba Chat (o «Chat vazio»), sobre o topo: no dia e no papel, o nome do Kage cinza (o --muted) caía
+   a 4,2:1 com a cor de verdade (já na main, em Konoha). Um fundo escuro nos botões, com o dourado do aceso por cima */
+${claros("#tabChat .kc-bt")}{background-color:rgba(5,12,36,.5)}
+${claros("#tabChat .kc-bt.on")}{background:linear-gradient(rgba(226,184,74,.15),rgba(226,184,74,.15)) rgba(5,12,36,.5)}
 .fd-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
 .fd-cartao{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;min-height:44px;padding:6px 6px 9px;
   border-radius:14px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--stroke);color:var(--ink);text-align:left;transition:box-shadow .15s}
@@ -696,7 +755,7 @@ function instalarCss(doc) {
   doc.head.append(s);
 }
 
-const Fundo = {CHAVE, ESCOLHAS, TEMAS, ROTULO, SUB, VEU, NOTA, FOLGA, FOLGA_TOPO, valida, ler, gravar, temaDaHora, resolver, proximaTroca, legendaAuto,
+const Fundo = {CHAVE, ESCOLHAS, TEMAS, ROTULO, SUB, VEU, VEU_VILA, NOTA, FOLGA, FOLGA_TOPO, VILAS, validaVila, valida, ler, gravar, temaDaHora, resolver, proximaTroca, legendaAuto,
   geometria, plano, pintarPergaminho, montar, limpar, topo, armar, aplicar, ligarAjustes, medida, CSS, instalarCss, SEL_TOPO, VEU_COR,
   pintarVeu, evitarDoTopo: (H = 168, W) => evitarDoTopo(H, W),
   planoDe: onde => planos[onde] ? JSON.parse(JSON.stringify(planos[onde])) : null,

@@ -805,23 +805,34 @@ window.Aldeia = (() => {
   let pontos = null;
   const PLANOS = [["ceu", ceu], ["nuvens", nuvens], ["serras", serras], ["vila", vila], ["frente", frente], ["galho", galho]];
 
+  // 20/12 (o pedido do Arthur às 12h50, com o print do chat do Kazekage: «o fundo aqui do Chat não muda de acordo com a
+  // Vila»): op.vila diz qual vila pintar, como o montar() do cena.js (l.1445-1470), que a pega do data-vila do PC. "suna"
+  // pinta Sunagakure com o que já veio de lá em 09/12 (as paletas AREIA_DIA e AREIA_NOITE e os PLANOS_AREIA, no fim deste
+  // arquivo) e o sol mais alto do montar() de lá (l.1457-1458); sem op.vila, Konoha, como sempre. A vila entra na chave (a
+  // mesma caixa repintada noutra vila troca a pintura, sem ficar presa na de antes); a chave de Konoha fica a de sempre.
+  // 20/12: "kumo" pinta Kumogakure (KUMO_DIA, KUMO_NOITE e PLANOS_KUMO, também no fim), com a câmera de Suna: o sol alto,
+  // porque os picos de pedra dos lados também são altos.
   function montar(el, op = {}) {
     if (!el) return null;
     const W = Math.round(op.largura || el.clientWidth), H = Math.round(op.altura || el.clientHeight);
     if (!W || !H) return null;
     const vx0 = 0, vw = W, noite = op.tema !== "dia";   // 07/12: op.tema "dia" pinta a paleta DIA (a do cena.js); sem ele, a noite de sempre
     const chao = op.chao || "#08142E";
-    const chave = `${W}x${H}:${noite ? "n" : "d"}`;
+    const vila = op.vila === "suna" || op.vila === "kumo" ? op.vila : "konoha", suna = vila === "suna", kumo = vila === "kumo";
+    const chave = `${W}x${H}:${noite ? "n" : "d"}${vila === "konoha" ? "" : ":" + vila}`;
     if (el.dataset.aldeia === chave && el.firstChild) return pontos;
     const inicio = performance.now();
     const k = Math.max(0.52, Math.min(1.25, H / 340, W / 560)), dpr = Math.min(2, devicePixelRatio || 1);
-    const sr = Math.max(11, 23 * k), sx = vx0 + vw * (vw < 600 ? 0.84 : 0.72), sy = H * (vw < 600 ? 0.4 : 0.235);
+    // na areia o sol fica mais alto (o paredão dos lados é alto e o esconderia nas janelas estreitas): o cena.js l.1457-1458
+    const alto = suna || kumo;
+    const sr = Math.max(11, 23 * k), sx = vx0 + vw * (vw < 600 ? (alto ? 0.8 : 0.84) : 0.72), sy = H * (alto ? (vw < 600 ? 0.22 : 0.2) : (vw < 600 ? 0.4 : 0.235));
     const gx = vx0 + vw - 4;
     const p = {W, H, k, kv: k, chao: n(H * 0.86), centros: [n(vx0 + vw * 0.25), n(vx0 + vw * 0.72)], lanternas: [], respiros: [], acesas: [], bandeiras: [], cachoeira: null,
-      monumento: [], nichos: [], astro: [n(sx), n(sy), n(sr)], galho: [n(gx), n(60 * k)], janela: [vx0, vx0 + vw], ms: 0};
-    const e = {W, H, k, vx0, vw, noite, chao, dpr, sx, sy, sr, gx, P: noite ? NOITE : DIA, pontos: p, R: null, Rj: null, frente: false};
+      monumento: [], nichos: [], astro: [n(sx), n(sy), n(sr)], galho: [n(gx), n(60 * k)], janela: [vx0, vx0 + vw], vila, ms: 0};
+    const P = suna ? (noite ? AREIA_NOITE : AREIA_DIA) : kumo ? (noite ? KUMO_NOITE : KUMO_DIA) : (noite ? NOITE : DIA);
+    const e = {W, H, k, vx0, vw, noite, chao, dpr, sx, sy, sr, gx, P, pontos: p, R: null, Rj: null, frente: false};
     const nos = [];
-    for (const [nome, pintar] of PLANOS) {
+    for (const [nome, pintar] of suna ? PLANOS_AREIA : kumo ? PLANOS_KUMO : PLANOS) {
       const c = document.createElement("canvas"), sobra = nome === "nuvens" ? Math.ceil(70 * k) : 0;
       c.className = "plano"; c.dataset.plano = nome;
       c.width = Math.ceil((W + sobra) * dpr); c.height = Math.ceil(H * dpr);
@@ -851,9 +862,9 @@ window.Aldeia = (() => {
   // sua vila ao fundo (o WIN, Konoha: a vila da Folha; o notebook, Suna: a Vila Oculta da Areia). Daqui até o return, cópia
   // literal do cena.js: o bloco de Sunagakure (as paletas AREIA_DIA e AREIA_NOITE e os planos ceuAreia, nuvensAreia,
   // serrasAreia, vilaAreia, frenteAreia e galhoAreia), o PLANOS_AREIA e o retrato(W, H, vila, noite), exportado no
-  // window.Aldeia. O montar() daqui não muda: o fundo do app continua Konoha. Acrescentado no fim para as linhas de cima
-  // não mudarem de lugar (o fundo.js cita os números). O test_fundo.cjs confere que o texto é o do cena.js e que o
-  // desenho sai o mesmo, chamada por chamada (quando o de lá está neste PC).
+  // window.Aldeia. Acrescentado no fim para as linhas de cima não mudarem de lugar (o fundo.js cita os números). O
+  // test_fundo.cjs confere que o texto é o do cena.js e que o desenho sai o mesmo, chamada por chamada (quando o de lá está
+  // neste PC). 20/12: o montar() daqui também pinta Suna, com op.vila "suna" (o fundo do chat do Kazekage); sem ela, Konoha.
 
   // ==== Sunagakure, a vila oculta da areia (09/12) =====================================================
   // O fundo do outro PC (o notebook): a mesma câmera, os mesmos seis planos e o mesmo traço de Konoha, num deserto.
@@ -1514,6 +1525,994 @@ window.Aldeia = (() => {
     retratos.set(chave, url);
     return url;
   }
+
+  // ==== Kumogakure, a vila oculta da nuvem (20/12) =====================================================
+  // O fundo do chat do Raikage (a central da Kumo, a VPS): a mesma câmera de Suna, os mesmos seis planos e o mesmo traço
+  // de Konoha, nos picos de pedra acima das nuvens. Desenho próprio, sem personagem, símbolo nem texto: nada copiado de
+  // quadro nem da arte oficial. No lugar da mesa com a cachoeira, um pico de granito de alto redondo, partido em blocos,
+  // com a vila subindo a escarpa em terraços (mais clara e azulada quanto mais alto, porque fica mais longe): os muros de
+  // arrimo, as escadarias em zigue-zague, as casas caiadas (uma ou outra de ocre ou de vermelho-terra) com a faixa escura
+  // de madeira no alto, as janelas de madeira e os telhados de ardósia e de cobre, o templo grande no meio e uma galeria
+  // de madeira presa na pedra por estacas; dos lados, pilares menores saindo do mar de nuvens, e fiapos de nuvem passando
+  // pela face. No lugar das árvores grandes e das dunas altas, os penhascos de perto com os pinheiros de escarpa deitados
+  // para o vão; no lugar do chão, o mar de nuvens. A luz vem do mesmo lado (da direita, onde fica o sol): a face dos
+  // blocos virada para lá pega a luz quente; a da esquerda, a sombra fria. Ao longe, à esquerda, uma nuvem de tempestade
+  // com a bigorna puxada para um lado só e a cortina de chuva, e nela um raio fino e ramificado, com a ponta sumindo atrás
+  // de um pilar: só um detalhe, nunca o foco (a caixa dele vai em pontos.raio).
+  // Referências (o nível, não a peça):
+  // - o granito de alto redondo partido em blocos, os pinheiros de copa chata saindo das fendas e o mar de nuvens
+  //   (yúnhǎi): Huangshan;
+  // - os pilares de pedra saindo do mar de nuvens: Zhangjiajie (Hunan); a casinha no alto de um pilar: Meteora;
+  // - a vila agarrada na escarpa, as paredes caiadas com a faixa escura no alto, as janelas de moldura preta e as
+  //   janelas de madeira saltadas: o Taktsang (Butão) e o Thiksey (Ladakh);
+  // - a galeria de madeira em estacas na parede de pedra: o Templo Suspenso de Hengshan (Xuankong);
+  // - as escadarias presas na pedra: o Huashan;
+  // - a noite índigo com poucas janelas quentes: Kawase Hasui, como em Konoha.
+  const KUMO_DIA = {
+    ceu: ["#2A71BB", "#82BBE3", "#EAF1EE"], astro: "#FFF8DC", halo: "255,240,198",
+    nuvem: ["#B6C7DD", "#EEF2F5", "#FFFEF8"], cumulo: ["#A6B9D2", "#DFE7EF", "#FFFDF4"], mar: ["#9AABC2", "#BFCAD8", "#F7F5EE"],
+    tormenta: ["#7A849D", "#98A1B6", "#BCC3D0"], raio: "#FFFBEC", clarao: "255,246,222",
+    longe: ["#A9C2DB", "#93AECB"], ar: "#D8E5EF",
+    rocha: ["#C3B59D", "#8F8F96", "#535A6C", "#EBDCC0"], perto: ["#938878", "#646366", "#363A47", "#C2AF90"],
+    muro: ["#B1A794", "#6E6964"],
+    paredes: ["#F7F4ED", "#F0EBE1", "#FAF7F1", "#EAE4D8", "#F4EFE6", "#E7E1D5", "#E6C792", "#B8644A"],
+    telhas: ["#44516A", "#3D8A7F", "#57647A", "#8A4B3B", "#317068", "#4F5A70"],
+    faixa: "#5E2D29", madeira: "#5A3B2C", linha: "rgba(40,36,48,.55)", sombra: "rgba(58,66,104,.26)", luz: "rgba(255,247,226,.42)",
+    janela: "#3D3A45", moldura: "#2A2424", metal: "#8C8F93", ouro: "#D9AE55", verm: "#A9453A",
+    mata: ["#1E3A33", "#2E5246", "#4A735A", "#86A574"], mataL: ["#45655F", "#5A7B71", "#7A9886", "#A9C2A0"],
+    tronco: ["#4C3B33", "#76604F", "#2E2421"],
+    panos: ["#3F6FAE", "#F1ECE2", "#C04A3B", "#4E8F5F", "#DDB13F"],
+  };
+  const KUMO_NOITE = {
+    ceu: NOITE.ceu, astro: NOITE.astro, halo: NOITE.halo, nuvem: NOITE.nuvem,
+    cumulo: ["#1F284F", "#2C3765", "#435089"], mar: ["#1F2850", "#2A345F", "#3C4980"],
+    tormenta: ["#1B2244", "#262E58", "#36416F"], raio: "#EEF2FF", clarao: "196,210,255",
+    longe: ["#2B3866", "#232E56"], ar: "#363F6E",
+    rocha: ["#434C78", "#323A5E", "#1F2440", "#58628E"], perto: ["#30344D", "#24273D", "#141628", "#454868"],
+    muro: ["#454A6A", "#333657"],
+    paredes: ["#5D638A", "#585E84", "#62688E", "#545A7F", "#5F658B", "#51577B", "#5E5B7C", "#4E4466"],
+    telhas: ["#1E2537", "#1B3A44", "#272E42", "#3A2531", "#163337", "#242B3C"],
+    faixa: "#2A1C29", madeira: "#1E1620", linha: "rgba(6,6,16,.6)", sombra: "rgba(5,6,22,.4)", luz: "rgba(150,165,235,.16)",
+    janela: "#151624", moldura: "#100F19", metal: "#3E4256", ouro: "#6F6A70", verm: "#3A2430",
+    mata: ["#09131C", "#101F29", "#1A2E37", "#2C4651"], mataL: ["#16283A", "#1E3548", "#2A4858", "#3D6076"],
+    tronco: NOITE.tronco,
+    panos: ["#2A3658", "#5B5F80", "#4A2633", "#24402F", "#58502F"],
+  };
+
+  // muitos riscos da mesma cor num traço só: cada risco é [x0, y0, x1, y1]
+  function riscosKumo(g, l, cor, larg) {
+    if (!l.length) return;
+    g.strokeStyle = cor; g.lineWidth = larg; g.lineCap = "round"; g.beginPath();
+    for (const [a, b, c, d] of l) { g.moveTo(a, b); g.lineTo(c, d); }
+    g.stroke();
+  }
+  const topoKumo = t => t.reduce((m, p) => p[1] < m[1] ? p : m, t[0]);
+  // o cel do nuvem() para um monte de elipses [x, y, rx, ry]: a silhueta na cor da sombra; por dentro dela, o corpo e a
+  // luz puxados para o sol (para cima, à direita). Os pratos dos pinheiros grandes da frente usam este
+  function celKumo(g, formas, cores) {
+    const p = new Path2D();
+    for (const [x, y, rx, ry] of formas) { p.moveTo(x + rx, y); p.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU); }
+    g.fillStyle = cores[0]; g.fill(p);
+    g.save(); g.clip(p);
+    const camada = (cor, dx, dy, f) => { g.fillStyle = cor; g.beginPath(); for (const [x, y, rx, ry] of formas) { const cx = x + rx * dx, cy = y - ry * dy; g.moveTo(cx + rx * f, cy); g.ellipse(cx, cy, Math.max(0.1, rx * f), Math.max(0.1, ry * f), 0, 0, TAU); } g.fill(); };
+    camada(cores[1], 0.1, 0.2, 0.92);
+    if (cores[2]) camada(cores[2], 0.26, 0.42, 0.58);
+    g.restore();
+  }
+
+  // ---- a geometria comum: as serras pintam os picos, a vila sobe nos terraços do pico do meio, o raio cai no vão da esquerda
+  // o perfil de uma coluna de pedra [cx, meia largura, topo, torto, forma]: forma ~2 é o alto redondo do granito (maior, o
+  // topo mais chato; menor, mais pontudo)
+  function colunaKumo([cx, hw, topo, torto, p = 2.2], x, base) {
+    const t = (x - cx) / hw;
+    if (Math.abs(t) >= 1) return Infinity;
+    const u = Math.min(1, Math.abs(t + torto * (1 - t * t) * 0.5));
+    return base - (base - topo) * Math.pow(Math.max(0, 1 - Math.pow(u, p)), 0.12 * p + 0.1);
+  }
+  function geoKumo(e) {
+    const {H, k, vx0, vw} = e, R = sorteio(316);
+    // o pico ocupa uns dois terços da janela e o cume fica a ~0,22 da altura: sobra céu dos dois lados (o do sol e o da
+    // tempestade), como em volta da mesa de Konoha
+    const hw = Math.min(vw * 0.34, H * 0.78), cx = vx0 + vw * 0.52, base = H * 0.9, X = d => cx + d * hw, Y = t => H * (0.9 - (0.9 - t) * 0.93);
+    // o pico do meio: o corpo largo da montanha (três domos que se fundem) e, por cima dele, as agulhas: a parede da
+    // esquerda (a da galeria), o cume um pouco à esquerda com a agulha do lado, a agulha fina, o ombro da direita e os
+    // blocos que descem para o sol; cada agulha com um ombro mais baixo encostado (a silhueta em degraus)
+    const colunas = [[0.02, 1.02, 0.54, 0, 1.35], [-0.24, 0.62, 0.31, 0.05, 1.5], [0.3, 0.52, 0.37, -0.05, 1.6],
+      [-0.58, 0.19, 0.33, -0.25, 2.6], [-0.36, 0.12, 0.245, -0.1, 2], [-0.12, 0.25, 0.165, 0.05, 2.3], [0.08, 0.14, 0.225, 0.2, 2.2], [0.2, 0.055, 0.255, 0.1, 1.8],
+      [0.37, 0.2, 0.31, -0.1, 2.4], [0.6, 0.16, 0.43, 0.15, 2.2], [0.8, 0.13, 0.55, 0, 2.2]].map(([d, l, t, torto, p]) => [X(d), l * hw, Y(t), torto, p]);
+    for (const [x, l, t] of colunas.slice(3, 10)) { const s = R() > 0.5 ? 1 : -1; colunas.push([x + s * l * (0.5 + R() * 0.2), l * (0.42 + R() * 0.15), t + H * (0.03 + R() * 0.04), (R() - 0.5) * 0.4, 2 + R() * 0.6]); }
+    const pico = x => Math.min(base, ...colunas.map(c => colunaKumo(c, x, base)));
+    // o vão da esquerda, entre o penhasco de perto e o pico do meio: a nuvem de tempestade [x do meio, base, largura, altura]
+    const borda = vx0 + H * 0.1, vao = X(-0.78) - borda;
+    const tormenta = [borda + vao * 0.8, H * 0.42, H * 0.2, H * 0.14];
+    // os pilares menores dos lados, mais longe (de topo um pouco mais chato que o das agulhas): grupos de dois ou três, mais
+    // baixos para fora; no alto de alguns, uma ermida. O que cai embaixo do raio baixa: só a ponta dele some atrás da pedra
+    const lados = [], ermidas = [], xr = tormenta[0] - tormenta[2] * 0.2, yr = tormenta[1] + tormenta[3] * 1.1 * 0.72;
+    for (const s of [-1, 1]) {
+      for (let x = X(s * 1.1), i = 0; s < 0 ? x > vx0 - H * 0.2 : x < vx0 + vw + H * 0.2; i++) {
+        const l = H * (0.035 + R() * 0.025), t0 = H * (0.42 + R() * 0.07 + Math.min(i, 3) * 0.03), topo = s < 0 && Math.abs(x - xr) < l * 2.6 ? Math.max(t0, yr) : t0, grupo = [[x, l, topo, (R() - 0.5) * 0.2, 2.8 + R() * 0.8]];
+        grupo.push([x - s * l * 1.5, l * (0.75 + R() * 0.3), topo + H * (0.05 + R() * 0.06), (R() - 0.5) * 0.3, 2.4 + R() * 0.8]);
+        if (R() > 0.35) grupo.push([x + s * l * 1.6, l * (0.65 + R() * 0.3), topo + H * (0.09 + R() * 0.06), (R() - 0.5) * 0.3, 2.4 + R() * 0.8]);
+        lados.push(grupo);
+        const soGalho = x > vx0 + vw - 190 * Math.max(0.7, k) && topo < 120 * Math.max(0.7, k);   // (nem embaixo do galho)
+        if (i % 2 === 0 && x > vx0 + H * 0.1 && x < vx0 + vw - H * 0.17 && !soGalho) ermidas.push([x, topo, l * 1.7]);   // (não atrás dos penhascos de perto)
+        x += s * (l * 5 + H * (0.05 + R() * 0.1));
+      }
+    }
+    // os terraços de cada fileira: [x0, x1, piso, altura do muro]
+    const T = (a, b, y, m) => [X(a), X(b), H * y, H * m];
+    const terracos = {
+      fundo: [T(-0.2, 0.04, 0.385, 0.035), T(0.26, 0.44, 0.44, 0.035)],
+      meio: [T(-0.32, -0.04, 0.6, 0.045), T(0.5, 0.72, 0.645, 0.045)],
+      frente: [T(-0.74, -0.3, 0.805, 0.045), T(-0.24, 0.22, 0.78, 0.045), T(0.28, 0.72, 0.8, 0.045), T(0.78, 1.04, 0.825, 0.045)],
+    };
+    const cume = [colunas[5][0] + hw * 0.02, pico(colunas[5][0] + hw * 0.02)];
+    const marcos = {galeria: [X(-0.78), X(-0.47), H * 0.52], templo: [X(0.27), H * 0.585, Math.min(hw * 0.42, 85 * k), H * 0.21], torre: [X(0.62), H * 0.645, H * 0.18], cume};
+    // as escadarias: [x, y de baixo, y de cima, largura do lance, subida do lance]; lances iguais, e o de cima chega ao piso
+    // do terraço (o do fundo em número ímpar, para acabar do lado de dentro dele); a do cume em quatro lances curtos
+    const escadas = {
+      meio: [[X(-0.14), H * 0.78, H * 0.6, hw * 0.1, H * 0.045], [X(0.1), H * 0.78, marcos.templo[1], hw * 0.08, (H * 0.78 - marcos.templo[1]) / 4]],
+      fundo: [[X(-0.25), H * 0.6, H * 0.385, hw * 0.1, H * 0.215 / 5], [X(-0.08), H * 0.385, cume[1] + 3 * k, hw * 0.07, (H * 0.385 - cume[1] - 3 * k) / 4]],
+    };
+    return {cx, hw, base, colunas, pico, lados, ermidas: ermidas.filter(([x]) => Math.abs(x - tormenta[0]) > tormenta[2] * 0.8), terracos, marcos, escadas, tormenta};
+  }
+
+  // ---- céu, nuvens e o raio ----
+  // o céu de altitude: o degradê, os raios largos do sol (os de Konoha), o céu que clareia em volta dele e o ar úmido no pé
+  // (os de Suna); de noite, as estrelas e a lua
+  function ceuKumo(g, e) {
+    const {W, H, P, noite, sx, sy, sr} = e;
+    const d = g.createLinearGradient(0, 0, 0, H * 0.72);
+    d.addColorStop(0, P.ceu[0]); d.addColorStop(0.55, P.ceu[1]); d.addColorStop(1, P.ceu[2]);
+    ret(g, 0, 0, W, H, d);
+    if (noite) {   // no alto, mais estrelas
+      const R = sorteio(79);
+      for (let i = 0; i < Math.round(W / 9); i++) disco(g, R() * W, R() * H * 0.55, (0.35 + R() * R() * 1.2), `rgba(240,236,220,${n(0.2 + R() * 0.65)})`);
+    } else {
+      g.save(); g.translate(sx, sy);
+      for (let i = 0; i < 7; i++) {
+        const a = 0.6 + i * 0.36, l = H * 2.2, ab = 0.045 + (i % 3) * 0.022;
+        const f = g.createLinearGradient(0, 0, Math.cos(a) * l, Math.sin(a) * l);
+        f.addColorStop(0, `rgba(${P.halo},.28)`); f.addColorStop(0.6, `rgba(${P.halo},0)`);
+        poli(g, [[0, 0], [Math.cos(a - ab) * l, Math.sin(a - ab) * l], [Math.cos(a + ab) * l, Math.sin(a + ab) * l]], f);
+      }
+      g.restore();
+      const c = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.95);
+      c.addColorStop(0, `rgba(${P.halo},.4)`); c.addColorStop(1, `rgba(${P.halo},0)`);
+      ret(g, 0, 0, W, H, c);
+    }
+    const p = g.createLinearGradient(0, H * 0.3, 0, H * 0.66);
+    p.addColorStop(0, alfa(P.ar, 0)); p.addColorStop(1, alfa(P.ar, noite ? 0.2 : 0.45));
+    ret(g, 0, H * 0.3, W, H * 0.7, p);
+    const rh = sr * (noite ? 5.5 : 6.5), h = g.createRadialGradient(sx, sy, 0, sx, sy, rh);
+    h.addColorStop(0, `rgba(${P.halo},${noite ? 0.85 : 0.9})`); h.addColorStop(0.24, `rgba(${P.halo},.33)`); h.addColorStop(1, `rgba(${P.halo},0)`);
+    disco(g, sx, sy, rh, h);
+    disco(g, sx, sy, sr, P.astro);
+    if (noite) { disco(g, sx - sr * 0.3, sy - sr * 0.15, sr * 0.2, "rgba(150,140,160,.22)"); disco(g, sx + sr * 0.26, sy + sr * 0.3, sr * 0.13, "rgba(150,140,160,.2)"); disco(g, sx + sr * 0.12, sy - sr * 0.42, sr * 0.09, "rgba(150,140,160,.18)"); }
+  }
+  // o raio: um só, fino e ramificado, descendo da barriga da nuvem em passos curtos e tortos; os galhos saem do tronco e se
+  // apagam. O brilho largo e fraco por baixo, o fio claro por cima (discreto; de noite, sob o véu do topo, mais ainda). Cabe
+  // em 6% da largura (aperta em volta do x de cima); devolve a caixa [x0, y0, x1, y1]
+  function raioKumo(g, R, x, y, alt, P, k, noite, W) {
+    const passo = Math.max(1.6, alt / 14), deriva = (R() - 0.5) * 0.3, tronco = [[x, y]];
+    for (let px = x, py = y; py < y + alt;) { py += passo * (0.6 + R() * 0.8); px += passo * ((R() - 0.5) * 1.1 + deriva); tronco.push([px, Math.min(py, y + alt)]); }
+    const galhos = [];
+    for (let i = 0; i < 3; i++) {
+      const j = 1 + Math.floor(R() * tronco.length * 0.55), lado = i % 2 ? -1 : 1, pts = [tronco[j]];
+      let [qx, qy] = tronco[j];
+      for (let s = 0, q = 4 - i + Math.floor(R() * 2); s < q; s++) { qy += passo * (0.5 + R() * 0.6); qx += lado * passo * (0.45 + R() * 0.6); pts.push([qx, qy]); }
+      galhos.push(pts);
+    }
+    const xs = [...tronco, ...galhos.flat()].map(p => p[0]), cabe = Math.min(1, W * 0.06 / Math.max(1, Math.max(...xs) - Math.min(...xs)));
+    const ap = l => l.map(([px, py]) => [x + (px - x) * cabe, py]), T = ap(tronco), Gs = galhos.map(ap);
+    const brilho = noite ? 0.08 : 0.12, fio = noite ? 0.4 : 0.62;   // de noite, sob o véu do topo, mais apagado (não puxa o olho depois da lua)
+    for (const p of Gs) traco(g, p, `rgba(${P.clarao},${brilho * 0.6})`, Math.max(1.1, 2 * k));
+    traco(g, T, `rgba(${P.clarao},${brilho})`, Math.max(1.5, 2.8 * k));
+    for (const p of Gs) traco(g, p, alfa(P.raio, fio * 0.75), Math.max(0.5, 0.55 * k));
+    traco(g, T, alfa(P.raio, fio), Math.max(0.7, 0.95 * k));
+    const todos = [...T, ...Gs.flat()];
+    return [Math.min(...todos.map(p => p[0])), y, Math.max(...todos.map(p => p[0])), Math.max(...todos.map(p => p[1]))];
+  }
+  // a nuvem de tempestade ao longe (o cumulonimbo): a base larga de montes, a torre encaroçada em couve-flor que estreita
+  // para cima e o alto achatado que o vento de cima puxa para um lado só (a bigorna nascendo, para a direita, em cunha);
+  // em cel (a silhueta na sombra, o corpo em montes e a luz numa beira fina do lado do sol), a barriga escura e chata, e
+  // apagada pelo ar (está longe). Embaixo, a cortina de chuva inclinada; o raio desce por ela e o clarão dele acende a
+  // barriga. `x` o meio da nuvem, `y` a base, `w` a largura, `h` a altura; devolve a caixa do raio
+  function tormentaKumo(g, e, R, x, y, w, h) {
+    const {P, dpr, k, noite} = e, T = P.tormenta, folga = h * 0.3, chuva = h * 1.1, cw = w + folga * 2, ch = h + folga * 2 + chuva;
+    const ox = x - w / 2 - folga, oy = y - h - folga, c = document.createElement("canvas");
+    c.width = Math.ceil(cw * dpr); c.height = Math.ceil(ch * dpr);
+    const o = c.getContext("2d"); o.scale(dpr, dpr);
+    const base = h + folga, x0 = folga, montes = [];
+    for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9, corpo = Math.sin(Math.PI * t) ** 0.7, r = h * (0.1 + 0.12 * corpo * (0.7 + R() * 0.6)); montes.push([x0 + w * (0.04 + t * 0.78), base - r * (0.6 + R() * 0.25), r]); }
+    for (let i = 0; i < 11; i++) { const t = R(), sobe = 0.22 + 0.5 * (i / 10) + R() * 0.06, larg = 0.5 - 0.22 * (i / 10); montes.push([x0 + w * (0.42 - larg / 2 + t * larg), base - h * sobe, h * (0.13 + R() * 0.07)]); }
+    const big = [[0.42, 0.79, 0.2, 0.1], [0.58, 0.84, 0.17, 0.075], [0.73, 0.87, 0.13, 0.05], [0.84, 0.885, 0.08, 0.03]].map(([bx, by, rx, ry]) => [x0 + w * bx, base - h * by, w * rx, h * ry]);
+    // a luz: a silhueta inteira na cor da luz e, por cima, a mesma silhueta puxada para longe do sol, na sombra; a luz fica
+    // só na beira de cima (e um pouco da direita), uma faixa fina e contínua que segue os montes, sem bolinhas soltas por
+    // dentro. O corpo em montes vai deslocado com a sombra (fica dentro dela; a beira da sombra embaixo à esquerda de cada um)
+    const forma = (dx, dy) => {
+      const p = new Path2D();
+      for (const [mx, my, r] of montes) { p.moveTo(mx + dx + r, my + dy); p.arc(mx + dx, my + dy, r, 0, TAU); }
+      for (const [bx, by, rx, ry] of big) { p.moveTo(bx + dx + rx * Math.cos(0.03), by + dy - rx * Math.sin(0.03)); p.ellipse(bx + dx, by + dy, rx, ry, -0.03, 0, TAU); }
+      p.rect(x0 + w * 0.05 + dx, base - h * 0.14 + dy, w * 0.74, h * 0.14);
+      return p;
+    };
+    const dl = h * 0.065, longe = forma(-dl * 0.45, dl * 0.9);
+    o.save(); o.beginPath(); o.rect(0, 0, cw, base); o.clip();   // a base chata
+    o.fillStyle = T[2]; o.fill(forma(0, 0));
+    o.globalCompositeOperation = "source-atop";
+    o.fillStyle = T[0]; o.fill(longe);
+    o.fillStyle = T[1]; o.beginPath();
+    for (const [mx, my, r] of montes) { const cx = mx - dl * 0.45 + r * 0.05, cy = my + dl * 0.9 - r * 0.1; o.moveTo(cx + r * 0.9, cy); o.arc(cx, cy, r * 0.9, 0, TAU); }
+    for (const [bx, by, rx, ry] of big) { const cx = bx - dl * 0.45 + rx * 0.03, cy = by + dl * 0.9 - ry * 0.2; o.moveTo(cx + rx * 0.95 * Math.cos(0.03), cy - rx * 0.95 * Math.sin(0.03)); o.ellipse(cx, cy, rx * 0.95, ry * 0.78, -0.03, 0, TAU); }
+    o.fill();
+    const b = o.createLinearGradient(0, base - h * 0.45, 0, base);
+    b.addColorStop(0, alfa(T[0], 0)); b.addColorStop(1, alfa(T[0], 0.95));
+    ret(o, 0, base - h * 0.45, cw, h * 0.45, b);
+    const xr = x0 + w * 0.3, cl = o.createRadialGradient(xr, base - h * 0.1, 0, xr, base - h * 0.1, h * 0.45);
+    cl.addColorStop(0, `rgba(${P.clarao},${noite ? 0.5 : 0.34})`); cl.addColorStop(1, `rgba(${P.clarao},0)`);
+    ret(o, 0, 0, cw, base, cl);
+    o.restore();
+    // a cortina de chuva, inclinada para a esquerda: o degradê sai do meio da barriga e some para baixo e para os dois lados
+    // (a elipse de um degradê radial, deitada na inclinação da chuva); o raio aparece contra ela
+    const lc = chuva * 0.95, l = [], a = noite ? 0.6 : 0.5;
+    o.save(); o.translate(x0 + w * 0.43, base - 1); o.transform(1, 0, -0.13 * w / lc, 1, 0, 0); o.scale(w * 0.4 / lc, 1);
+    const v = o.createRadialGradient(0, 0, 0, 0, 0, lc);
+    v.addColorStop(0, alfa(T[0], a)); v.addColorStop(0.4, alfa(T[0], a * 0.86)); v.addColorStop(1, alfa(T[0], 0));
+    o.fillStyle = v; o.fillRect(-lc, 0, lc * 2, lc + 1);
+    o.restore();
+    for (let i = 0; i < 9; i++) { const t = 0.14 + R() * 0.56; l.push([x0 + w * t, base, x0 + w * (t - 0.07), base + chuva * (0.5 + R() * 0.4)]); }
+    riscosKumo(o, l, alfa(T[0], 0.22), Math.max(0.5, 0.8 * k));
+    o.globalCompositeOperation = "source-atop"; ret(o, 0, 0, cw, ch, alfa(P.ar, noite ? 0.1 : 0.22)); o.globalCompositeOperation = "source-over";
+    g.drawImage(c, ox, oy, cw, ch);
+    return raioKumo(g, R, ox + xr, y - 1.5 * k, chuva, P, k, noite, e.W);
+  }
+  // a vila da nuvem tem mais nuvem que Konoha: o banco de cúmulos atrás do ombro direito do pico, que pega o sol (no cel
+  // mais marcado do P.cumulo), os do horizonte, um pequeno no alto e, ao longe à esquerda, a tempestade com o raio; os
+  // fiapos altos, de pincel quase seco
+  function nuvensKumo(g, e) {
+    const {H, P, k, vx0, vw, dpr, noite} = e, R = sorteio(46), G = geoKumo(e), f = noite ? 0.8 : 0.95, Pc = {...P, nuvem: P.cumulo};
+    for (const [fx, fy, fw, fh] of [[0.56, 0.575, 0.17, 0.13], [0.66, 0.56, 0.14, 0.19], [0.75, 0.58, 0.15, 0.12]]) nuvem(g, R, vx0 + vw * fx, H * fy, vw * fw, H * fh, Pc, dpr, f);
+    // o de trás do pico (nas telas largas, só um pedaço sai da borda da pedra): a sombra e a luz perto do tom do corpo, para
+    // os montes não virarem esferas claras soltas
+    nuvem(g, R, vx0 + vw * 0.3, H * 0.52, vw * 0.2, H * 0.12, {...P, nuvem: [mistura(P.cumulo[0], P.cumulo[1], 0.45), P.cumulo[1], mistura(P.cumulo[1], P.cumulo[2], 0.3)]}, dpr, f * 0.85);
+    nuvem(g, R, vx0 + vw * 1.0, H * 0.55, vw * 0.26, H * 0.18, Pc, dpr, f * 0.9);
+    nuvem(g, R, vx0 + vw * 0.56, H * 0.12, vw * 0.1, H * 0.05, P, dpr, f * 0.7);
+    const [tx, ty, tw, th] = G.tormenta;
+    e.pontos.raio = tormentaKumo(g, e, R, tx, ty, tw, th).map(n);
+    for (const [fx, fy, l] of [[0.5, 0.08, 0.13], [0.6, 0.13, 0.2], [0.92, 0.06, 0.15], [1.08, 0.11, 0.2], [0.3, 0.05, 0.09]])
+      for (let i = 0; i < 4; i++) elipse(g, vx0 + vw * fx + i * 22 * k, H * fy + i * 3.4 * k, vw * l * (0.5 - i * 0.08), (2.2 - i * 0.4) * k, -0.025, alfa(P.nuvem[2], (noite ? 0.34 : 0.46) - i * 0.08));
+  }
+
+  // ---- a pedra, os pinheiros e o mar de nuvens ----
+  // as colunas de pedra coladas umas nas outras (o granito de Huangshan), pintadas como blocos: a silhueta lascada em retas;
+  // a face em fileiras de blocos desencontrados, e o valor de cada bloco vem de onde ele fica no domo (à direita do eixo, a
+  // luz quente com a quina de cima mais clara; perto da borda esquerda, a sombra fria; no meio, o tom da pedra). As juntas
+  // deitadas acompanham o alto redondo perto do cume e se endireitam embaixo. No alto, o crescente da sombra; onde uma
+  // coluna encosta na outra, a fenda escura; uma fenda torta desce a face (a beira clara do lado do sol) e a água escorre.
+  // Devolve os trechos do alto de cada coluna e as saliências (para os pinheiros). `vila` = [x0, y0, x1, y1] de cada terraço
+  // com as casas: ali o bloco claro desce um tom, ganha a faceta de sombra embaixo à esquerda e as juntas mais fortes (a
+  // pedra não se confunde com as paredes caiadas e de ocre)
+  function granitoKumo(o, R, colunas, base, P, k, vila = null) {
+    const x0 = Math.min(...colunas.map(c => c[0] - c[1])), x1 = Math.max(...colunas.map(c => c[0] + c[1])), perfil = [], de = [], passo = Math.max(1.5, 2 * k);
+    for (let x = x0; x < x1 + passo; x += passo) {
+      const xx = Math.min(x, x1 - 0.01);
+      let m = base, d = -1;
+      colunas.forEach((c, j) => { const y = colunaKumo(c, xx, base); if (y < m) { m = y; d = j; } });
+      perfil.push([xx, m]); de.push(d);
+    }
+    for (let i0 = 0, y0 = perfil[0][1]; i0 < perfil.length - 1;) {   // a silhueta lascada
+      const i1 = Math.min(perfil.length - 1, i0 + Math.max(2, Math.round((5 + R() * 7) * k / passo))), y1 = Math.min(base, perfil[i1][1] + (i1 < perfil.length - 1 ? (R() - 0.5) * 1.6 * k : 0));
+      for (let m = i0 + 1; m < i1; m++) perfil[m][1] = y0 + (y1 - y0) * (m - i0) / (i1 - i0);
+      perfil[i1][1] = y1; i0 = i1; y0 = y1;
+    }
+    const forma = [...perfil, [x1, base + 4], [x0, base + 4]], em = x => perfil[Math.max(0, Math.min(perfil.length - 1, Math.round((x - x0) / passo)))][1];
+    // perto da vila, o bloco claro com dois cantos opostos lascados (o de cima de um lado e o de baixo do outro): pedra
+    // cortada, não parede de casa. Sorteio à parte (`Rc`), para o resto da pedra sair igual
+    const Rc = sorteio(Math.round(x0 * 13 + base * 7) >>> 0);
+    const lasca = ([[ax, ay], [bx, by], [cx, cy], [dx, dy]]) => {
+      const lw = bx - ax, c1 = Math.max(0, Math.min(lw * 0.3, (cy - by) * 0.45, (1.8 + Rc() * 2.6) * k)), c2 = Math.max(0, Math.min(lw * 0.25, (cy - by) * 0.35, (1.2 + Rc() * 2) * k)), f = c1 * 1.3 / lw;
+      return Rc() < 0.55 ? [[ax, ay + c1], [ax + c1 * 1.3, ay + (by - ay) * f], [bx, by], [cx, cy - c2], [cx - c2 * 1.3, cy], [dx, dy], c1 * 1.3, 0]
+        : [[ax, ay], [bx - c1 * 1.3, by - (by - ay) * f], [bx, by + c1], [cx, cy], [dx + c2 * 1.3, dy], [dx, dy - c2], 0, c1 * 1.3];
+    };
+    poli(o, forma, P.rocha[1]);
+    o.save(); caminho(o, forma); o.clip();
+    const trechos = [], saliencias = [], juntas = [], juntasV = [], quinas = [], fendas = [], labios = [], manchas = [];
+    const naVila = (x, y) => !!vila && vila.some(([a, b, c, d]) => x > a && x < c && y > b && y < d), luzV = mistura(P.rocha[0], P.rocha[1], 0.14);
+    for (let i = 0, ini = 0; i <= perfil.length; i++) if (i === perfil.length || de[i] !== de[ini]) { if (de[ini] >= 0 && i - ini > 2) trechos.push([perfil.slice(ini, i), colunas[de[ini]]]); ini = i; }
+    for (const [t, col] of trechos) {
+      const xa = t[0][0], xb = t[t.length - 1][0], lw = xb - xa, cc = col[0], ch = col[1];
+      let iTopo = 0; t.forEach((p, i) => { if (p[1] < t[iTopo][1]) iTopo = i; });
+      const alto = t[iTopo][1], fundo = base - alto;
+      const curva = (x, y) => y + (em(x) - alto) * Math.max(0, 1 - (y - alto) / (fundo * 0.4)) * 0.9;
+      // o capacete do alto: a luz à direita do eixo
+      const xc = Math.max(xa, cc - ch * 0.05), cima = t.filter(p => p[0] >= xc);
+      let ya = alto + (5 + R() * 7) * k;
+      if (cima.length > 1) poli(o, [...cima, [xb + 1, curva(xb, ya)], [xc, curva(xc, ya)]], P.rocha[0]);
+      // os blocos: mais largos e com menos juntas que um muro (a pedra lê pelas massas de luz e de sombra, não pelas linhas)
+      // os blocos de cada valor num caminho só por trecho (não se sobrepõem: o mesmo desenho, com menos pinturas)
+      const luz = new Path2D(), escuro = new Path2D(), leve = new Path2D(), claros = new Path2D(), facetas = new Path2D();
+      const quad = (p, q) => { p.moveTo(q[0][0], q[0][1]); p.lineTo(q[1][0], q[1][1]); p.lineTo(q[2][0], q[2][1]); p.lineTo(q[3][0], q[3][1]); p.closePath(); };
+      for (let j = 0; ya < base; j++) {
+        const yb = Math.min(base + 6, ya + (10 + R() * 14) * k * (1 + j * 0.22));
+        for (let ba = xa - R() * 14 * k; ba < xb;) {
+          const bb = Math.min(xb + 1, ba + (15 + R() * 24) * k * (1 + j * 0.08)), u = ((ba + bb) / 2 - cc) / ch + (R() - 0.5) * 0.34;
+          const q = [[ba, curva(ba, ya)], [bb, curva(bb, ya)], [bb, curva(bb, yb)], [ba, curva(ba, yb)]], nv = naVila((ba + bb) / 2, (q[0][1] + q[3][1]) / 2), jt = nv ? juntasV : juntas;
+          if (u > -0.06) {
+            const l = nv ? lasca(q) : q, ea = l[6] || 0, eb = l[7] || 0;
+            if (nv) { claros.moveTo(l[0][0], l[0][1]); for (let m = 1; m < 6; m++) claros.lineTo(l[m][0], l[m][1]); claros.closePath(); }
+            else quad(luz, q);
+            if (nv) { const h = q[3][1] - q[0][1]; facetas.moveTo(ba, q[3][1]); facetas.lineTo(ba, q[0][1] + h * 0.42); facetas.lineTo(ba + (bb - ba) * 0.3, q[3][1] - h * 0.3); facetas.lineTo(ba + (bb - ba) * 0.62, q[3][1]); facetas.closePath(); }
+            if (R() < 0.7) quinas.push([ba + Math.max(1.2 * k, ea), q[0][1] + 1.1 * k + (q[1][1] - q[0][1]) * ea / (bb - ba), bb - Math.max(0.8 * k, eb), q[1][1] + 1.1 * k - (q[1][1] - q[0][1]) * eb / (bb - ba)]);
+            if (ya < base - 8 * k && ya > em((ba + bb) / 2) + 4 * k && bb - ba > 8 * k) saliencias.push([(ba + bb) / 2, q[0][1]]);
+          } else if (u < -0.6) quad(escuro, q);
+          else if (R() < 0.18) quad(leve, q);
+          if (ba > xa + 2 * k && R() < 0.7) jt.push([ba, q[0][1], ba + (R() - 0.5) * 1.2 * k, q[3][1]]);
+          if (R() < 0.45) jt.push([ba, q[3][1], bb, q[2][1]]);
+          ba = bb;
+        }
+        ya = yb;
+      }
+      o.fillStyle = P.rocha[0]; o.fill(luz); o.fillStyle = alfa(P.rocha[2], 0.42); o.fill(escuro); o.fillStyle = alfa(P.rocha[2], 0.14); o.fill(leve);
+      if (vila) { o.fillStyle = luzV; o.fill(claros); o.fillStyle = alfa(P.rocha[1], 0.34); o.fill(facetas); }
+      // o crescente da sombra no flanco esquerdo do alto e a fenda escura do encontro com a vizinha
+      const s = Math.max(2.5 * k, lw * 0.11);
+      poli(o, [...t.slice(0, iTopo + 1), ...t.slice(0, iTopo + 1).reverse().map(([x, y], i) => [x + s * (0.2 + 0.8 * Math.min(1, i / (iTopo + 1) * 2.2)), y + s * 0.6])], alfa(P.rocha[2], 0.75));
+      const ys0 = t[0][1], fim = Math.min(base + 4, ys0 + (base - ys0) * (0.28 + R() * 0.3));
+      poli(o, [[xa - 0.5 * k, ys0], [xa + s * 0.9, ys0 + 3 * k], [xa + s * 0.4, (ys0 + fim) / 2], [xa + s * 0.15, fim], [xa - s * 0.3, fim]], alfa(P.rocha[2], 0.85));
+      // uma fenda torta descendo pela face
+      if (lw > 22 * k) { let x = xa + lw * (0.3 + R() * 0.55), y = em(x) + (6 + R() * 14) * k; const y1 = Math.min(base, y + fundo * (0.3 + R() * 0.4));
+        while (y < y1) { const nx = x + (R() - 0.5) * 3 * k, ny = Math.min(y1, y + (8 + R() * 10) * k); fendas.push([x, y, nx, ny]); if (R() < 0.6) labios.push([x - 1.1 * k, y + 1.5 * k, nx - 1.1 * k, ny - 1 * k]); x = nx; y = ny; } }
+      { const x = xa + lw * (0.15 + R() * 0.7), y = em(x) + fundo * (0.08 + R() * 0.35); manchas.push([x, y, x + (R() - 0.5) * 2 * k, y + fundo * (0.12 + R() * 0.3)]); }
+    }
+    riscosKumo(o, manchas, alfa(P.rocha[2], 0.1), 2.6 * k);
+    riscosKumo(o, juntas, alfa(P.rocha[2], 0.38), Math.max(0.6, 0.9 * k));
+    riscosKumo(o, juntasV, alfa(P.rocha[2], 0.55), Math.max(0.7, 1.05 * k));
+    riscosKumo(o, quinas, alfa(P.rocha[3], 0.6), Math.max(0.6, 1 * k));
+    riscosKumo(o, fendas, alfa(P.rocha[2], 0.65), Math.max(0.6, 1 * k));
+    riscosKumo(o, labios, alfa(P.rocha[3], 0.55), Math.max(0.5, 0.8 * k));
+    o.restore();
+    // o brilho da borda do alto, do cume para a direita
+    for (const [t] of trechos) {
+      let iTopo = 0; t.forEach((p, i) => { if (p[1] < t[iTopo][1]) iTopo = i; });
+      const fim = Math.max(iTopo + 2, Math.round(t.length * 0.9));
+      if (fim - iTopo > 2) traco(o, t.slice(Math.max(0, iTopo - 2), fim).map(([x, y]) => [x - 0.5 * k, y + 1.1 * k]), alfa(P.rocha[3], 0.85), Math.max(0.6, 1.3 * k));
+    }
+    trechos.saliencias = saliencias;
+    return trechos;
+  }
+  // o pinheiro de escarpa (Huangshan): o tronco torto saindo da fenda e a copa em pratos chatos nas pontas dos galhos
+  // deitados, em três valores (a massa escura embaixo, o tom do meio em montinhos e a luz no alto à direita); de longe, só
+  // o tufo baixo de dois pratos (sem o tronco comprido, que de longe vira alfinete)
+  function pinheiroKumo(g, R, x, y, h, cores, tronco, k, lado = 1) {
+    if (h < 13 * k) {
+      const a = [x + lado * h * 0.16, y - h * 0.42], b = [x + lado * h * 0.05, y - h * 0.68];
+      traco(g, [[x, y], a], tronco[0], Math.max(0.6, h * 0.09));
+      elipse(g, a[0], a[1], h * 0.5, h * 0.19, 0, cores[0]); elipse(g, b[0], b[1], h * 0.36, h * 0.16, 0, cores[0]);
+      elipse(g, a[0] + h * 0.08, a[1] - h * 0.06, h * 0.36, h * 0.11, 0, cores[1]); elipse(g, b[0] + h * 0.07, b[1] - h * 0.05, h * 0.25, h * 0.09, 0, cores[1]);
+      elipse(g, b[0] + h * 0.13, b[1] - h * 0.08, h * 0.11, h * 0.055, 0, cores[2]);
+      return;
+    }
+    const larg = Math.max(0.6, h * 0.045), c1 = [x + lado * h * 0.28, y - h * 0.38], fim = [x + lado * h * (0.14 + R() * 0.2), y - h], esp = [];
+    for (let i = 0; i <= 6; i++) { const t = i / 6, u = 1 - t; esp.push([u * u * x + 2 * u * t * c1[0] + t * t * fim[0], u * u * y + 2 * u * t * c1[1] + t * t * fim[1], larg * (1 - t * 0.6)]); }
+    poli(g, [...esp.map(([px, py, l]) => [px - l, py]), ...esp.slice().reverse().map(([px, py, l]) => [px + l, py])], tronco[0]);
+    if (h > 16 * k) traco(g, esp.map(([px, py, l]) => [px + l * 0.45, py]), tronco[1], Math.max(0.5, larg * 0.4));
+    const pratos = [[fim[0], fim[1], h * 0.24, h * 0.08]], q = h > 22 * k ? 4 : 2;
+    for (let i = 0; i < q; i++) {
+      const [px, py] = esp[2 + Math.floor(i * 3.4 / q)], s = i % 2 ? -lado : lado, l = h * (0.34 - i * 0.04) * (0.8 + R() * 0.4) * (s === lado ? 1 : 0.65);
+      const fx = px + s * l, fy = py - h * (0.02 + R() * 0.06);
+      traco(g, [[px, py], [px + s * l * 0.5, fy + h * 0.035], [fx, fy]], tronco[0], Math.max(0.5, larg * 0.55));
+      pratos.push([fx, fy, h * (0.15 + R() * 0.08), h * (0.055 + R() * 0.025)]);
+    }
+    for (const [px, py, rx, ry] of pratos) elipse(g, px, py, rx, ry, 0, cores[0]);
+    for (const [px, py, rx, ry] of pratos) for (let j = -1; j <= 1; j++) elipse(g, px + rx * (j * 0.44 + 0.06), py - ry * (0.3 + (j === 0 ? 0.15 : 0)), rx * 0.42, ry * 0.62, 0, cores[1]);
+    for (const [px, py, rx, ry] of pratos) elipse(g, px + rx * 0.32, py - ry * 0.55, rx * 0.34, ry * 0.4, 0, cores[2]);
+  }
+  // o pinheiro grande da beira do penhasco, visto de perto: o tronco sobe um pouco e se deita para o vão (`lado`), com um
+  // ramo que sobe; a copa em pratos chatos e largos abertos de lado, cada um no cel (a massa escura, o tom do meio puxado
+  // para o sol e a luz no alto à direita), com as agulhas penduradas embaixo
+  function pinheiroLadoKumo(g, R, x, y, h, lado, P, k, cores = P.mata) {
+    const L = lado, t0 = [x, y], t1 = [x + L * h * 0.08, y - h * 0.3], t2 = [x + L * h * 0.16, y - h * 0.5], t3 = [x + L * h * 0.7, y - h * 0.56];
+    const u0 = bez(t0, t1, t2, t3, 0.45), u1 = [u0[0] - L * h * 0.08, u0[1] - h * 0.22], u2 = [x + L * h * 0.12, y - h * 0.9];
+    const esp = Math.max(1.2, h * 0.085);
+    const ramo = (a, b, c, d, l) => { g.strokeStyle = P.tronco[0]; g.lineWidth = l; g.lineCap = "round"; g.beginPath(); g.moveTo(...a); g.bezierCurveTo(...b, ...c, ...d); g.stroke();
+      g.strokeStyle = alfa(P.tronco[1], 0.85); g.lineWidth = l * 0.34; g.beginPath(); g.moveTo(a[0] + l * 0.2, a[1]); g.bezierCurveTo(b[0] + l * 0.2, b[1] - l * 0.2, c[0] + l * 0.1, c[1] - l * 0.3, d[0], d[1] - l * 0.3); g.stroke(); };
+    ramo(t0, t1, t2, t3, esp);
+    ramo(u0, [u0[0] - L * h * 0.02, u0[1] - h * 0.1], u1, u2, esp * 0.6);
+    const m = bez(t0, t1, t2, t3, 0.78);
+    for (const [cx, cy, rx] of [[t3[0] + L * h * 0.04, t3[1] - h * 0.04, h * 0.3], [m[0], m[1] - h * 0.07, h * 0.2], [u2[0], u2[1], h * 0.26], [u1[0] + L * h * 0.04, u1[1] + h * 0.02, h * 0.16]]) {
+      const ry = rx * 0.3, formas = [[cx, cy, rx * 0.8, ry]];
+      for (let i = 0; i < 5; i++) formas.push([cx + (i / 4 - 0.5) * rx * 1.3 + (R() - 0.5) * rx * 0.2, cy + (R() - 0.2) * ry * 0.6, rx * (0.3 + R() * 0.18), ry * (0.7 + R() * 0.35)]);
+      celKumo(g, formas, cores);
+      const agulhas = [];
+      for (let i = 0; i < 8; i++) { const ax = cx - rx * 0.8 + R() * rx * 1.6; agulhas.push([ax, cy + ry * 0.5, ax + (R() - 0.5) * 1.6 * k, cy + ry * (0.85 + R() * 0.25)]); }
+      riscosKumo(g, agulhas, cores[0], Math.max(0.6, 0.9 * k));
+      for (let i = 0; i < 3; i++) elipse(g, cx + rx * (0.05 + R() * 0.5), cy - ry * (0.35 + R() * 0.3), rx * 0.1, ry * 0.26, 0, cores[3]);
+    }
+  }
+  // os pinheiros no alto de cada coluna e um ou outro numa saliência da face. `livre` = [x, meia largura]: o trecho do alto
+  // onde fica o pavilhão do cume; o pinheiro que cairia nele desce pela borda da pedra para o lado (o mesmo sorteio)
+  function pinhosKumo(o, R, trechos, cores, tronco, k, dens = 1, livre = null) {
+    const fora = (t, x, y, dy) => {
+      if (!livre || Math.abs(x - livre[0]) >= livre[1]) return [x, y + dy];
+      const s = x < livre[0] ? -1 : 1, alvo = livre[0] + s * livre[1];
+      let i = t.findIndex(p => s > 0 ? p[0] >= alvo : p[0] > alvo) - (s > 0 ? 0 : 1);
+      if (i < 0 || i >= t.length) i = s > 0 ? t.length - 1 : 0;
+      return [t[i][0], t[i][1] + dy];
+    };
+    for (const [t] of trechos) {
+      if (t.length < 5) continue;
+      let iTopo = 0; t.forEach((p, i) => { if (p[1] < t[iTopo][1]) iTopo = i; });
+      const [x, y] = t[iTopo], lw = t[t.length - 1][0] - t[0][0];
+      if (R() < 0.85 * dens) { const [px, py] = fora(t, x + (R() - 0.3) * lw * 0.3, y, 2 * k); pinheiroKumo(o, R, px, py, (9 + R() * 9) * k, cores, tronco, k, R() > 0.4 ? 1 : -1); }
+      if (R() < 0.4 * dens) { const i = Math.max(0, iTopo - 1 - Math.floor(R() * iTopo * 0.6)), [px, py] = fora(t, t[i][0], t[i][1], 2.5 * k); pinheiroKumo(o, R, px, py, (7 + R() * 5) * k, cores, tronco, k, -1); }
+    }
+    // nas saliências da face (a quina de cima de um bloco), poucos, saindo da fenda para o lado do sol
+    for (const [x, y] of trechos.saliencias || []) if (R() < 0.08 * dens) pinheiroKumo(o, R, x, y + 1.5 * k, (6 + R() * 7) * k, cores, tronco, k, R() > 0.3 ? 1 : -1);
+  }
+  // o mar de nuvens (yúnhǎi): fileiras de montes miúdos e colados, numa linha que ondula (uns trechos sobem); cada fileira
+  // em cel como o nuvem() (a silhueta na cor da sombra e, por dentro dela, o corpo e a luz puxados para o sol) e a da
+  // frente cobre o pé da de trás; `relevo(x)` ergue o mar em morros (os cúmulos que sobem dele). cores = [sombra, corpo,
+  // luz]; `sol` = [x, raio]: a luz dos montes só forte do lado do sol, sumindo para longe dele
+  function marKumo(g, R, x0, x1, y, r, fileiras, cores, fundo, relevo = null, sol = null) {
+    for (let f = 0; f < fileiras; f++) {
+      const rr = r * (1 + f * 0.6), yy = y + f * r * 1.6, fase = R() * 6, onda = rr * (1.4 + R() * 1), montes = [];
+      for (let x = x0 - rr; x < x1 + rr; x += rr * (0.42 + R() * 0.4)) {
+        const sobe = Math.pow(Math.max(0, Math.sin(x / (rr * 6) + fase)), 1.5) * onda + (relevo ? relevo(x) / (1 + f) : 0), mr = rr * (0.4 + R() * 0.5) * (1 + Math.min(1.2, sobe / onda * 0.5));
+        montes.push([x, yy - sobe - mr * 0.2 + R() * rr * 0.25, mr]);
+      }
+      const p = new Path2D();
+      for (const [mx, my, mr] of montes) { p.moveTo(mx + mr, my); p.arc(mx, my, mr, 0, TAU); if (my < yy) p.rect(mx - mr * 0.92, my, mr * 1.84, yy - my + 1); }
+      p.rect(x0 - rr * 2, yy, x1 - x0 + rr * 4, fundo - yy);
+      g.fillStyle = cores[0]; g.fill(p);
+      g.save(); g.clip(p);
+      g.fillStyle = cores[1]; g.beginPath();
+      for (const [mx, my, mr] of montes) { g.moveTo(mx + mr, my - mr * 0.2); g.arc(mx + mr * 0.12, my - mr * 0.2, mr * 0.88, 0, TAU); }
+      g.fill();
+      if (sol) { const s = g.createRadialGradient(sol[0], yy, 0, sol[0], yy, sol[1]); s.addColorStop(0, alfa(cores[2], 1)); s.addColorStop(1, alfa(cores[2], 0.2)); g.fillStyle = s; }
+      else g.fillStyle = cores[2];
+      g.beginPath();
+      for (const [mx, my, mr] of montes) { g.moveTo(mx + mr * 0.82, my - mr * 0.42); g.arc(mx + mr * 0.3, my - mr * 0.42, mr * 0.52, 0, TAU); }
+      g.fill();
+      g.restore();
+    }
+  }
+  // o fiapo de nuvem que passa pela face do pico (o véu baixo e comprido, como os fiapos altos e a neb, só que num trecho):
+  // faixas deitadas umas sobre as outras, a de baixo na sombra e as de cima na luz, cada uma mais curta e puxada para o
+  // sol, as pontas sumindo no ar (o degradê de um lado ao outro). Nada de fundo reto
+  function fiapoKumo(g, x, y, l, r, cores, a = 1) {
+    const tinta = (cor, f, i0, i1) => { const d = g.createLinearGradient(i0, 0, i1, 0); d.addColorStop(0, alfa(cor, 0)); d.addColorStop(0.35, alfa(cor, f)); d.addColorStop(0.65, alfa(cor, f)); d.addColorStop(1, alfa(cor, 0)); return d; };
+    elipse(g, x + l * 0.03, y + r * 0.55, l * 0.48, r * 0.6, -0.012, tinta(cores[0], a * 0.4, x - l / 2, x + l / 2));
+    for (let i = 0; i < 3; i++) { const li = l * (1 - i * 0.2), xi = x + i * l * 0.05; elipse(g, xi, y - i * r * 0.38, li * 0.5, r * (1 - i * 0.26), -0.012, tinta(cores[i ? 2 : 1], a * (1 - i * 0.2), xi - li / 2, xi + li / 2)); }
+  }
+  // uma camada de pedra pintada à parte para receber o ar (como a mesa() de Konoha e a camada() de Suna): os grupos de
+  // colunas, os pinheiros e o que mais estiver nela (`extra`) e, por cima, o véu do ar, mais forte no pé; `pe` = [cor, y]:
+  // o pé chega à cor do mar de nuvens em y (os pilares saem do mar, não pousam nele)
+  function camadaKumo(g, e, grupos, base, forcaAr, sem, extra, brilho = 0, pe = null, livre = null, vila = null) {
+    const {W, H, P, k, dpr} = e, r = sorteio(sem), c = document.createElement("canvas");
+    c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
+    const o = c.getContext("2d"); o.scale(dpr, dpr);
+    for (const colunas of grupos) pinhosKumo(o, r, granitoKumo(o, r, colunas, base, P, k, vila), P.mataL, P.tronco, k, 1, livre);
+    if (extra) extra(o, r);
+    o.globalCompositeOperation = "source-atop";
+    const y0 = Math.min(...grupos.flat().map(l => l[2])), ar = o.createLinearGradient(0, y0, 0, pe ? pe[1] : base);
+    ar.addColorStop(0, alfa(P.ar, forcaAr * 0.55));
+    if (pe) { ar.addColorStop(0.6, alfa(P.ar, Math.min(0.9, forcaAr * 1.6))); ar.addColorStop(1, alfa(pe[0], 0.92)); }
+    else ar.addColorStop(1, alfa(P.ar, Math.min(0.92, forcaAr * 2.1)));
+    ret(o, 0, 0, W, H, ar);
+    if (brilho) { const {sx, sy} = e, b = o.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * 0.85); b.addColorStop(0, `rgba(${P.halo},${brilho})`); b.addColorStop(1, `rgba(${P.halo},0)`); ret(o, 0, 0, W, H, b); }
+    g.drawImage(c, 0, 0, W, H);
+  }
+  // as serras, do mais longe para o mais perto: o horizonte, o mar de nuvens, os pilares dos lados, o mar do meio e o pico
+  // com os fiapos de nuvem
+  function serrasKumo(g, e) {
+    const {W, H, P, k, sx} = e, R = sorteio(315), G = geoKumo(e), X = d => G.cx + d * G.hw;
+    const neb = (y, a, op) => { const d = g.createLinearGradient(0, y, 0, y + a); d.addColorStop(0, alfa(P.ceu[2], 0)); d.addColorStop(0.55, alfa(P.ceu[2], op)); d.addColorStop(1, alfa(P.ceu[2], 0)); ret(g, 0, y, W, a, d); };
+    // longe: os picos no horizonte em dois tons (o de trás mais apagado), pilares de topo irregular com os tufos dos
+    // pinheiros e uns domos largos no meio; a face da direita um nada mais clara
+    for (const [cor, y0, a0, a1, esc] of [[mistura(P.longe[0], P.ceu[2], 0.5), H * 0.56, 0.07, 0.12, 0.85], [mistura(P.longe[0], P.ceu[2], 0.15), H * 0.6, 0.04, 0.1, 1]]) {
+      const pts = [[-60, H], [-60, y0]], luz = [];
+      for (let x = -50 - R() * 20; x < W + 50;) {
+        const domo = R() < 0.45, l = (domo ? 30 + R() * 46 : 8 + R() * 12) * k * esc, t = y0 - H * (domo ? a0 * 0.7 + R() * 0.035 : a0 + R() * (a1 - a0));
+        const b = l * (domo ? 0.22 : 0.12), tt = [];
+        for (let i = 0, q = domo ? 9 : 6; i <= q; i++) { const u = i / q, alto = domo ? Math.sin(Math.PI * u) ** 0.7 : Math.sin(Math.PI * u) ** 0.45 * (0.82 + R() * 0.18); tt.push([x + b + (l - 2 * b) * u, y0 - (y0 - t) * alto - (i % 2 ? R() * 1.8 * k : 0)]); }
+        pts.push([x, y0], ...tt, [x + l, y0]);
+        luz.push([tt[Math.floor(tt.length * 0.6)], ...tt.slice(Math.floor(tt.length * 0.6) + 1), [x + l, y0], [x + b + (l - 2 * b) * 0.6, y0]]);
+        x += l + (R() < 0.45 ? (12 + R() * 40) * k : (0.5 + R() * 3) * k);
+      }
+      pts.push([W + 60, y0], [W + 60, H]);
+      poli(g, pts, cor);
+      for (const p of luz) poli(g, p, mistura(cor, P.ceu[2], 0.25));
+    }
+    neb(H * 0.42, H * 0.22, 0.5);
+    // o mar de nuvens do horizonte (a luz forte só do lado do sol)
+    const longe = t => P.mar.map(c => mistura(c, P.ceu[2], t));
+    marKumo(g, R, -30, W + 30, H * 0.585, 3.6 * k, 2, longe(0.4), H, null, [sx, W * 0.55]);
+    // os pilares menores dos lados, mais longe que o pico do meio (mais ar), com as ermidas no alto de alguns; o pé chega
+    // à cor do mar de nuvens do meio
+    const meio = longe(0.2);
+    e.R = sorteio(317); e.Rj = sorteio(318); e.frente = false;
+    camadaKumo(g, e, G.lados, H * 0.9, 0.27, 319, o => { for (const [x, y, w] of G.ermidas) ermidaKumo(o, e, x, y, w, k * 0.5); }, 0, [meio[1], H * 0.67]);
+    // o mar de nuvens do meio, no pé deles
+    marKumo(g, R, -30, W + 30, H * 0.68, 5.5 * k, 2, meio, H, null, [sx, W * 0.6]);
+    neb(H * 0.6, H * 0.2, 0.26);
+    // o pico do meio e os fiapos de nuvem que passam pela face dele (atrás da vila)
+    // (perto da vila, a pedra atrás dos terraços: do piso até o alto das casas de cada fileira, e o templo)
+    const [tx, ty, tw, th] = G.marcos.templo, vila = [...[["fundo", 0.6], ["meio", 0.8], ["frente", 1]].flatMap(([f, kf]) => G.terracos[f].map(([a, b, y, m]) => [a - 8 * k, y - 50 * k * kf, b + 8 * k, y + m])),
+      [tx - tw * 0.75, ty - th * 0.9, tx + tw * 0.75, ty + H * 0.05]];
+    camadaKumo(g, e, [G.colunas], G.base, 0.13, 320, null, e.noite ? 0.05 : 0.22, null, [G.marcos.cume[0], 17 * k], vila);
+    const fi = longe(0.06), fa = e.noite ? 0.55 : 0.75;
+    for (const [d, y, l] of [[-0.85, 0.655, 0.95], [-0.55, 0.7, 0.7], [0.78, 0.53, 0.8], [0.35, 0.735, 0.6]]) fiapoKumo(g, X(d), H * y, G.hw * l, 4.6 * k, fi, fa);
+    neb(H * 0.74, H * 0.2, 0.2);
+  }
+
+  // ---- a vila na escarpa ----
+  // a parede caiada, um pouco inclinada (mais larga embaixo): a sombra à esquerda, a luz na beira da direita, o pé
+  function paredeKumo(g, e, x, y, w, h, cor, k) {
+    const P = e.P, t = Math.min(w * 0.06, 2.4 * k), forma = [[x - w / 2, y], [x - w / 2 + t, y - h], [x + w / 2 - t, y - h], [x + w / 2, y]];
+    poli(g, forma, cor);
+    g.save(); caminho(g, forma); g.clip();
+    ret(g, x - w / 2, y - h, w * 0.26, h, P.sombra);
+    ret(g, x + w / 2 - 2.6 * k, y - h, 2.6 * k, h, P.luz);
+    ret(g, x - w / 2, y - 2.6 * k, w, 2.6 * k, P.sombra);
+    g.restore();
+    g.strokeStyle = P.linha; g.lineWidth = 0.9; caminho(g, forma); g.stroke();
+    return t;
+  }
+  // a faixa escura de madeira no alto da parede (o friso das casas do Butão e do Ladakh), com a viga clara embaixo
+  function faixaKumo(g, e, x0, x1, y, h, k, cor = e.P.faixa) {
+    const P = e.P;
+    ret(g, x0, y, x1 - x0, h, cor);
+    ret(g, x0, y, (x1 - x0) * 0.26, h, P.sombra);
+    ret(g, x0 - 0.6 * k, y + h, x1 - x0 + 1.2 * k, Math.max(0.6, 0.9 * k), mistura(P.madeira, "#ffffff", e.noite ? 0.05 : 0.35));
+  }
+  // a janela: o vão escuro com a moldura preta mais larga embaixo, a cruz da caixilharia e a verga de madeira; de noite,
+  // algumas acesas
+  function janelaKumo(g, e, x, y, w, h, k, guardar = true) {
+    const P = e.P, aceso = e.noite && e.Rj() > 0.5, m = Math.max(0.55, 1 * k);
+    poli(g, [[x - m * 0.5, y - m * 0.3], [x + w + m * 0.5, y - m * 0.3], [x + w + m * 1.3, y + h + m], [x - m * 1.3, y + h + m]], P.moldura);
+    ret(g, x, y, w, h, aceso ? (e.Rj() > 0.5 ? "#FFC66E" : "#F7A84F") : P.janela);
+    if (!aceso && !e.noite) poli(g, [[x + w, y], [x + w, y + h * 0.7], [x + w * 0.2, y]], alfa(P.ceu[1], 0.42));
+    riscosKumo(g, [[x + w / 2, y, x + w / 2, y + h], [x, y + h * 0.42, x + w, y + h * 0.42]], P.madeira, Math.max(0.5, 0.6 * k));
+    ret(g, x - m * 1.1, y - m * 1.4, w + m * 2.2, m * 1.1, P.madeira);
+    if (aceso && guardar && e.frente) e.pontos.acesas.push([n(x), n(y), n(w), n(h)]);
+  }
+  // a porta: a moldura preta, as duas folhas de madeira e a verga; às vezes, o pano liso pendurado no vão (com a barra
+  // clara no alto)
+  function portaKumo(g, e, x, y, w, h, k, pano = null) {
+    const P = e.P, m = Math.max(0.6, 1.1 * k);
+    poli(g, [[x - w / 2 - m * 0.5, y - h - m], [x + w / 2 + m * 0.5, y - h - m], [x + w / 2 + m * 1.3, y], [x - w / 2 - m * 1.3, y]], P.moldura);
+    ret(g, x - w / 2, y - h, w, h, mistura(P.faixa, P.madeira, 0.5));
+    if (pano) {
+      ret(g, x - w / 2, y - h, w, h * 0.78, pano);
+      ret(g, x - w / 2, y - h + h * 0.1, w, Math.max(0.6, 1 * k), mistura(pano, "#ffffff", e.noite ? 0.08 : 0.45));
+    }
+    ret(g, x - w / 2, y - h, w * 0.4, h, P.sombra);
+    if (!pano) traco(g, [[x, y - h], [x, y]], P.moldura, Math.max(0.5, 0.6 * k));
+    ret(g, x - w / 2 - m * 1.4, y - h - m * 2.2, w + m * 2.8, m * 1.2, P.madeira);
+  }
+  // a janela de madeira saltada do andar de cima (o rabsel das casas do Butão): a caixa de madeira escura um pouco para
+  // fora da parede, com a fileira de vãos, a cornija clara em cima e a sombra que ela joga embaixo
+  function rabselKumo(g, e, x, y, w, h, k) {
+    const P = e.P, q = Math.max(2, Math.round(w / (5.2 * k))), madeira = mistura(P.madeira, P.faixa, 0.4);
+    ret(g, x - w / 2 + 1 * k, y + h, w - 1 * k, 2.2 * k, P.sombra);
+    ret(g, x - w / 2, y, w, h, madeira);
+    for (let i = 0; i < q; i++) { const vx = x - w / 2 + 1.2 * k + i * (w - 2.4 * k) / q, vw = (w - 2.4 * k) / q - 1 * k; janelaVaoKumo(g, e, vx, y + 1.6 * k, vw, h - 3 * k); }
+    ret(g, x - w / 2, y, w * 0.22, h, P.sombra);
+    ret(g, x - w / 2 - 1 * k, y - 1.2 * k, w + 2 * k, 1.4 * k, mistura(P.madeira, "#ffffff", e.noite ? 0.06 : 0.38));
+    g.strokeStyle = P.linha; g.lineWidth = 0.9; g.strokeRect(x - w / 2, y, w, h);
+  }
+  // um vão da janela de madeira: escuro (de dia, o reflexo do céu no alto; de noite, um ou outro aceso)
+  function janelaVaoKumo(g, e, x, y, w, h) {
+    const P = e.P, aceso = e.noite && e.Rj() > 0.56;
+    ret(g, x, y, w, h, aceso ? (e.Rj() > 0.5 ? "#FFC66E" : "#F7A84F") : P.janela);
+    if (!aceso && !e.noite) ret(g, x, y, w, h * 0.34, alfa(P.ceu[1], 0.3));
+    if (aceso && e.frente) e.pontos.acesas.push([n(x), n(y), n(w), n(h)]);
+  }
+  // o telhado das casas da escarpa (como os do Butão): baixo, de quatro águas, com o beiral largo; embaixo dele, o vão
+  // escuro do sótão aberto com os pilaretes. Devolve o y do alto
+  function telhadoKumo(g, e, x, y, w, rh, cor, k, vao = true) {
+    const P = e.P, o = w * 0.12 + 2.4 * k, x0 = x - w / 2, x1 = x + w / 2, vh = vao ? Math.max(1.6, 2.8 * k) : 0, yb = y - vh;
+    if (vao) {
+      ret(g, x0 + 0.5 * k, yb, w - 1 * k, vh, P.janela);
+      const l = [];
+      for (let px = x0 + 2 * k; px < x1 - 1.5 * k; px += 3.6 * k) l.push([px, yb, px, y]);
+      riscosKumo(g, l, mistura(P.madeira, "#ffffff", e.noite ? 0.04 : 0.3), Math.max(0.5, 0.8 * k));
+    }
+    ret(g, x0, y, w, 2.6 * k, P.sombra);
+    const c = w * 0.36, forma = [[x0 - o, yb + 1.6 * k], [x - c / 2, yb - rh], [x + c / 2, yb - rh], [x1 + o, yb + 1.6 * k]];
+    poli(g, forma, cor);
+    g.save(); caminho(g, forma); g.clip();
+    ret(g, x0 - o, yb - rh, (w + 2 * o) * 0.34, rh + 3 * k, P.sombra);
+    const l = [];
+    for (let ty = yb - rh + 2.4 * k; ty < yb + 1.6 * k; ty += 2.4 * k) l.push([x0 - o, ty, x1 + o, ty]);
+    riscosKumo(g, l, P.luz, Math.max(0.5, 0.7 * k));
+    g.restore();
+    g.strokeStyle = P.linha; g.lineWidth = 0.9; caminho(g, forma); g.stroke();
+    traco(g, [[x0 - o, yb + 1.6 * k], [x1 + o, yb + 1.6 * k]], mistura(cor, "#0c0c14", 0.5), Math.max(0.8, 1.4 * k));
+    ret(g, x - c / 2 - 0.8 * k, yb - rh - 1.2 * k, c + 1.6 * k, 1.6 * k, mistura(cor, "#0c0c14", 0.35));
+    return yb - rh - 1.2 * k;
+  }
+  // o remate dourado no alto de um telhado: o pé curto e a ponta dourada de uma peça só (o lado esquerdo na sombra)
+  function remateKumo(g, e, x, y, k) {
+    const P = e.P;
+    ret(g, x - 0.5 * k, y - 2.4 * k, 1 * k, 2.4 * k, P.madeira);
+    poli(g, [[x - 1.7 * k, y - 2.2 * k], [x + 1.7 * k, y - 2.2 * k], [x + 0.5 * k, y - 4.6 * k], [x, y - 7.2 * k], [x - 0.5 * k, y - 4.6 * k]], P.ouro);
+    poli(g, [[x - 1.7 * k, y - 2.2 * k], [x, y - 2.2 * k], [x, y - 7.2 * k], [x - 0.5 * k, y - 4.6 * k]], P.sombra);
+  }
+  // a casa caiada da escarpa: as paredes inclinadas, as janelas de moldura preta (no andar de cima, às vezes a janela de
+  // madeira saltada), a porta de um lado (nunca no meio, embaixo de duas janelas), a faixa escura e o telhado baixo de
+  // ardósia ou de cobre (ou o teto chato com o parapeito, como no Ladakh)
+  function casaKumo(g, e, x, y, w, h, parede, cor, k) {
+    const P = e.P, R = e.R, t = paredeKumo(g, e, x, y, w, h, parede, k), fh = Math.max(2, 3.8 * k), jw = 4.6 * k, jh = 6.2 * k, passo = 12.5 * k;
+    const andares = Math.max(1, Math.floor((h - fh - 7 * k) / passo)), quantas = Math.max(1, Math.floor((w - 4 * k) / (11.5 * k)));
+    const xj = i => x - w / 2 + 2 * k + (i + 0.5) * (w - 4 * k) / quantas;
+    const porta = h > 17 * k && R() > 0.35 ? (quantas > 1 ? (R() < 0.5 ? 0 : quantas - 1) : -1) : -2;   // -1: ao lado da janela única
+    const rabsel = quantas > 1 && h > 18 * k && R() > 0.5;
+    for (let a = 0; a < andares; a++) {
+      const yy = y - h + fh + 4 * k + a * passo;
+      if (a === 0 && rabsel) { rabselKumo(g, e, x, yy - 0.6 * k, Math.min(w - 2 * t - 3 * k, (quantas - 0.9) * (w - 4 * k) / quantas), jh + 2.6 * k, k); continue; }
+      for (let i = 0; i < quantas; i++) if (!(a === andares - 1 && i === porta) && R() > 0.18) janelaKumo(g, e, xj(i) - jw / 2, yy, jw, jh, k);
+    }
+    if (porta > -2) {
+      const px = porta >= 0 ? xj(porta) : x + (R() < 0.5 ? -1 : 1) * w * 0.28;
+      portaKumo(g, e, px, y, 5.2 * k, Math.min(8.5 * k, h * 0.42), k, R() < 0.4 ? P.panos[Math.floor(R() * P.panos.length)] : null);
+    }
+    faixaKumo(g, e, x - w / 2 + t, x + w / 2 - t, y - h, fh, k);
+    if (R() > 0.3) {
+      const yt = telhadoKumo(g, e, x, y - h, w - 2 * t, Math.min(w * 0.2, (5 + R() * 4) * k), cor, k);
+      if (R() > 0.6) remateKumo(g, e, x, yt, k);
+      if (e.frente && R() > 0.5) e.pontos.respiros.push([n(x + w * 0.2), n(yt + 1 * k)]);
+    } else {   // o teto chato: o parapeito claro, o respiro e, às vezes, o mastro com o pano comprido (liso, de um lado só)
+      const x0 = x - w / 2 + t - 0.8 * k, x1 = x + w / 2 - t + 0.8 * k;
+      ret(g, x0, y - h - 2.4 * k, x1 - x0, 2.4 * k, parede);
+      ret(g, x0, y - h - 2.4 * k, (x1 - x0) * 0.26, 2.4 * k, P.sombra);
+      const cx = x + (R() - 0.5) * w * 0.5;
+      ret(g, cx - 1.6 * k, y - h - 6.5 * k, 3.2 * k, 4.2 * k, parede); ret(g, cx - 1.6 * k, y - h - 6.5 * k, 1.2 * k, 4.2 * k, P.sombra);
+      if (e.frente) e.pontos.respiros.push([n(cx), n(y - h - 6.5 * k)]);
+      if (R() < 0.45) mastroKumo(g, e, cx < x ? x1 - 2 * k : x0 + 2 * k, y - h - 2.4 * k, 20 * k, P.panos[Math.floor(R() * P.panos.length)], k);
+    }
+    if (e.frente && w > 26 * k) for (const l of [-0.4, 0.4]) e.pontos.lanternas.push([n(x + w * l), n(y - h + fh + 2 * k)]);
+  }
+  // o mastro fino com o pano comprido e liso pendurado de um lado só (sem travessa), o lado esquerdo na sombra
+  function mastroKumo(g, e, x, y, h, cor, k) {
+    const P = e.P, pw = 2.6 * k, ph = h * 0.62;
+    poli(g, [[x + 0.6 * k, y - h + 1.5 * k], [x + 0.6 * k + pw, y - h + 2.5 * k], [x + 0.6 * k + pw * 1.1, y - h + 1.5 * k + ph], [x + 0.6 * k, y - h + 1.5 * k + ph * 0.94]], cor);
+    ret(g, x + 0.6 * k, y - h + 1.5 * k, pw * 0.35, ph * 0.94, P.sombra);
+    traco(g, [[x, y], [x, y - h]], P.madeira, Math.max(0.6, 0.8 * k));
+  }
+  // a torre estreita e maciça (como as dos dzongs): as janelas só no alto, alternando de lado, as seteiras embaixo, a faixa
+  // escura e o telhado baixo; o mastro no alto (onde o momentos.js põe a flâmula)
+  function torreKumo(g, e, x, y, w, h, parede, cor, k, mastro = false) {
+    const t = paredeKumo(g, e, x, y, w, h, parede, k), fh = Math.max(2.2, 4.4 * k), sl = [];
+    for (let yy = y - h + fh + 4 * k, i = 0; yy < y - 8 * k; yy += 11 * k, i++) {
+      if (yy < y - h * 0.5) janelaKumo(g, e, x + (i % 2 ? 0.04 : -0.32) * w, yy, 4.2 * k, 5.6 * k, k);
+      else if (i % 2) sl.push([x - w * 0.08, yy + 1 * k, x - w * 0.08, yy + 3.6 * k]);
+    }
+    riscosKumo(g, sl, e.P.moldura, Math.max(0.6, 1 * k));
+    faixaKumo(g, e, x - w / 2 + t, x + w / 2 - t, y - h, fh, k);
+    const yt = telhadoKumo(g, e, x, y - h, w - 2 * t, Math.min(w * 0.36, 7 * k), cor, k);
+    if (mastro) { ret(g, x - 0.8 * k, yt - 24 * k, 1.6 * k, 24 * k, e.P.madeira); e.pontos.bandeiras.push([n(x), n(yt - 24 * k), n(k)]); }
+    else remateKumo(g, e, x, yt, k);
+  }
+  // o muro de arrimo do terraço: a pedra assentada em fiadas desencontradas (umas pedras mais claras do lado do sol, outras
+  // mais escuras), um pouco inclinado, o mato no pé da beira; em cima, a beira do piso pegando luz
+  function muroKumo(g, e, xa, xb, y, h, k) {
+    const P = e.P, t = h * 0.12, forma = [[xa - t, y + h], [xa, y], [xb, y], [xb + t, y + h]], R = e.R, l = [], claras = [], escuras = [];
+    poli(g, forma, P.muro[0]);
+    g.save(); caminho(g, forma); g.clip();
+    for (let yy = y + 3.4 * k, i = 0; yy < y + h + 3 * k; yy += 3.4 * k, i++) {
+      l.push([xa - t, yy, xb + t, yy]);
+      for (let xx = xa + ((i % 2) * 3 + R() * 2) * k; xx < xb + t;) {
+        const pw = (5 + R() * 5) * k, q = R();
+        if (q < 0.22) claras.push([xx + 0.4 * k, yy - 3 * k, pw - 0.8 * k, 2.6 * k]); else if (q < 0.4) escuras.push([xx + 0.4 * k, yy - 3 * k, pw - 0.8 * k, 2.6 * k]);
+        if (R() < 0.7) l.push([xx, yy - 3.4 * k, xx, yy]);
+        xx += pw;
+      }
+    }
+    g.fillStyle = alfa(P.rocha[3], 0.35); g.beginPath(); for (const [a, b, c, d] of claras) g.rect(a, b, c, d); g.fill();
+    g.fillStyle = alfa(P.muro[1], 0.3); g.beginPath(); for (const [a, b, c, d] of escuras) g.rect(a, b, c, d); g.fill();
+    riscosKumo(g, l, alfa(P.muro[1], 0.3), Math.max(0.5, 0.55 * k));
+    ret(g, xa - t, y, (xb - xa) * 0.2, h, P.sombra);
+    ret(g, xb - 2.4 * k, y, 2.4 * k + t, h, P.luz);
+    const pe = g.createLinearGradient(0, y + h * 0.3, 0, y + h);
+    pe.addColorStop(0, alfa(P.rocha[1], 0)); pe.addColorStop(1, alfa(P.rocha[1], 0.85));
+    ret(g, xa - t, y, xb - xa + 2 * t, h, pe);
+    g.restore();
+    g.strokeStyle = P.linha; g.lineWidth = 0.9; g.beginPath(); g.moveTo(xa - t, y + h); g.lineTo(xa, y); g.lineTo(xb, y); g.lineTo(xb + t, y + h); g.stroke();
+    ret(g, xa - 1 * k, y - 0.6 * k, xb - xa + 2 * k, 1.4 * k, mistura(P.muro[0], "#ffffff", e.noite ? 0.06 : 0.4));
+    ret(g, xa - 0.4 * k, y + 0.8 * k, xb - xa + 0.8 * k, 1.1 * k, alfa(P.muro[1], 0.55));
+    // o mato que desce da beira, aqui e ali
+    for (let xx = xa + R() * 8 * k; xx < xb - 3 * k; xx += (9 + R() * 16) * k) if (R() < 0.55) { const r = (2 + R() * 2.2) * k; elipse(g, xx, y + 1.4 * k, r * 1.3, r * 0.75, 0, P.mataL[0]); elipse(g, xx + r * 0.25, y + 1 * k, r * 0.8, r * 0.45, 0, P.mataL[1]); }
+  }
+  // a escadaria em zigue-zague na pedra (como as do Huashan): cada lance sobe na diagonal com os degraus marcados, a
+  // mureta de pedra do lado de fora e a sombra que ela joga; nas voltas, o patamar
+  // `faixa` = [y de cima, y de baixo]: pinta só essa faixa (o trecho que sobe pela frente do muro do terraço de cima, pintado
+  // de novo depois do muro, para a escada chegar ao piso)
+  function escadaKumo(g, e, [x, y0, y1, larg, passo], k, faixa = null) {
+    const P = e.P, pts = [[x, y0]], esp = Math.max(1.8, 2.8 * k), degraus = [], mureta = [];
+    for (let y = y0, xx = x, lado = 1; y > y1 + 0.5;) { const d = Math.min(passo, y - y1); y -= d; xx += lado * larg * d / passo; pts.push([xx, y]); lado = -lado; }
+    if (faixa) { g.save(); g.beginPath(); g.rect(x - larg - 6 * k, faixa[0], larg * 2 + 12 * k, faixa[1] - faixa[0]); g.clip(); }
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+      if (faixa && (ay + esp * 2 < faixa[0] || by - k > faixa[1])) continue;
+      poli(g, [[ax, ay + esp], [bx, by + esp], [bx, by + esp * 2], [ax, ay + esp * 2]], P.sombra);
+      poli(g, [[ax, ay], [bx, by], [bx, by + esp], [ax, ay + esp]], P.muro[0]);
+      const q = Math.max(2, Math.round(Math.abs(bx - ax) / (2.2 * k)));
+      for (let j = 1; j < q; j++) { const u = j / q, px = ax + (bx - ax) * u, py = ay + (by - ay) * u; degraus.push([px, py + esp * 0.15, px, py + esp * 0.85]); }
+      mureta.push([ax, ay + esp, bx, by + esp]);
+      poli(g, [[bx - 2 * k, by - 0.4 * k], [bx + 2 * k, by - 0.4 * k], [bx + 2 * k, by + esp], [bx - 2 * k, by + esp]], P.muro[0]);
+    }
+    riscosKumo(g, degraus, alfa(P.muro[1], 0.6), Math.max(0.5, 0.6 * k));
+    riscosKumo(g, mureta, mistura(P.muro[0], P.muro[1], 0.5), Math.max(0.8, 1.1 * k));
+    if (faixa) g.restore();
+  }
+  // a escada reta de pedra na frente do muro, até a porta: os degraus (a quina clara em cima, a sombra embaixo), as
+  // muretas dos lados e a sombra que ela joga no muro, à esquerda
+  function degrausKumo(g, e, x, y, h, w, k) {
+    const P = e.P, q = Math.max(3, Math.round(h / (2.4 * k))), l = [], c = [];
+    poli(g, [[x - w * 0.5 - 2 * k, y], [x - w * 0.5, y], [x - w * 0.62, y + h], [x - w * 0.62 - 3 * k, y + h]], P.sombra);
+    poli(g, [[x - w * 0.5, y], [x + w * 0.5, y], [x + w * 0.62, y + h], [x - w * 0.62, y + h]], mistura(P.muro[0], P.rocha[3], 0.25));
+    for (let i = 1; i <= q; i++) { const t = i / q, yy = y + h * t, m = w * (0.5 + 0.12 * t); l.push([x - m, yy - 0.2 * k, x + m, yy - 0.2 * k]); c.push([x - m, yy - h / q + 0.6 * k, x + m, yy - h / q + 0.6 * k]); }
+    riscosKumo(g, l, alfa(P.muro[1], 0.55), Math.max(0.5, 0.7 * k));
+    riscosKumo(g, c, alfa(P.rocha[3], 0.6), Math.max(0.5, 0.6 * k));
+    for (const s of [-1, 1]) poli(g, [[x + s * w * 0.5, y - 1.4 * k], [x + s * (w * 0.5 + 1.8 * k), y - 1.4 * k], [x + s * (w * 0.62 + 2 * k), y + h], [x + s * w * 0.62, y + h]], s < 0 ? P.muro[1] : P.muro[0]);
+  }
+  // o cordão de bandeirinhas lisas entre dois pontos (sem nada escrito nem desenhado): a corda em curva e os panos
+  // pequenos nas cinco cores, o lado esquerdo de cada um na sombra
+  function bandeirinhasKumo(g, e, a, b, k) {
+    const P = e.P, c = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + Math.abs(b[0] - a[0]) * 0.14];
+    g.strokeStyle = alfa(e.noite ? "#05060f" : "#4a3a32", 0.6); g.lineWidth = 0.7; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(c[0], c[1], b[0], b[1]); g.stroke();
+    const q = Math.max(3, Math.floor(Math.abs(b[0] - a[0]) / (4 * k)));
+    for (let i = 1; i < q; i++) {
+      const t = i / q, u = 1 - t, px = u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], py = u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], fw = 2.6 * k, fh = 3.4 * k;
+      ret(g, px - fw / 2, py, fw, fh, P.panos[i % P.panos.length]);
+      ret(g, px - fw / 2, py, fw * 0.35, fh, P.sombra);
+    }
+  }
+  // o templo grande (o marco do meio, como um dzong do Butão ou o alto do Thiksey): o corpo largo de paredes bem inclinadas,
+  // a metade de baixo quase cega (só as seteiras), o andar de cima com as janelas de madeira saltadas, a faixa escura e o
+  // teto chato; no meio, o salão mais alto com a faixa vermelha larga e o telhado de cobre em dois andares, com o remate
+  function temploKumo(g, e, x, y, w, h, k) {
+    const P = e.P, parede = P.paredes[1], h1 = h * 0.54, fh = Math.max(2.6, 5 * k);
+    const t = paredeKumo(g, e, x, y, w, h1, parede, k);
+    const q = Math.max(3, Math.floor((w - 6 * k) / (11 * k))), xj = i => x - w / 2 + 3 * k + (i + 0.5) * (w - 6 * k) / q;
+    // as janelas de madeira em duas alas, com a parede lisa no meio (onde fica a porta)
+    const ya = y - h1 + fh + 3.4 * k, jh = 7 * k, ala = (w - 2 * t) * 0.34;
+    for (const l of [-1, 1]) rabselKumo(g, e, x + l * (w / 2 - t - ala / 2 - 2 * k), ya, ala, jh, k);
+    for (let i = 0; i < q; i++) if (i % 3 !== 1) janelaKumo(g, e, xj(i) - 2.1 * k, ya + jh + 4.6 * k, 4.2 * k, 5.6 * k, k);
+    const sl = [];
+    for (let i = 1; i < q; i += 2) sl.push([xj(i), y - h1 * 0.32, xj(i), y - h1 * 0.32 + 3 * k]);
+    riscosKumo(g, sl, P.moldura, Math.max(0.6, 1 * k));
+    portaKumo(g, e, x + w * 0.12, y, 6.4 * k, 9.6 * k, k, P.panos[2]);
+    faixaKumo(g, e, x - w / 2 + t, x + w / 2 - t, y - h1, fh, k);
+    const p0 = x - w / 2 + t - 0.8 * k, p1 = x + w / 2 - t + 0.8 * k;
+    ret(g, p0, y - h1 - 2.6 * k, p1 - p0, 2.6 * k, parede); ret(g, p0, y - h1 - 2.6 * k, (p1 - p0) * 0.26, 2.6 * k, P.sombra);
+    // o mastro no teto, do lado do sol (a outra flâmula do momentos.js)
+    const mx = x + w * 0.3;
+    ret(g, mx - 0.7 * k, y - h1 - 30 * k, 1.4 * k, 28 * k, P.madeira); e.pontos.bandeiras.push([n(mx), n(y - h1 - 30 * k), n(k)]);
+    // as alas: um telhadinho em cada canto
+    for (const l of [-1, 1]) telhadoKumo(g, e, x + l * (w / 2 - t - w * 0.1), y - h1 - 2.6 * k, w * 0.2, 4.5 * k, P.telhas[0], k, false);
+    // o salão do meio
+    const w2 = w * 0.46, h2 = h * 0.3, y2 = y - h1 - 2.6 * k, t2 = paredeKumo(g, e, x, y2, w2, h2, parede, k);
+    rabselKumo(g, e, x, y2 - h2 * 0.5, w2 * 0.62, h2 * 0.3, k);
+    faixaKumo(g, e, x - w2 / 2 + t2, x + w2 / 2 - t2, y2 - h2, h2 * 0.36, k, P.verm);
+    const l = [];
+    for (let px = x - w2 / 2 + t2 + 2.5 * k; px < x + w2 / 2 - t2 - 1.5 * k; px += 3.4 * k) l.push([px, y2 - h2 + h2 * 0.1, px, y2 - h2 + h2 * 0.26]);
+    riscosKumo(g, l, alfa(P.ouro, e.noite ? 0.4 : 0.75), Math.max(0.6, 1 * k));
+    const yt1 = telhadoKumo(g, e, x, y2 - h2, w2 + 2 * k, 6 * k, P.telhas[1], k);
+    const w3 = w2 * 0.46;
+    ret(g, x - w3 / 2, yt1 - 4.4 * k, w3, 4.6 * k, P.verm); ret(g, x - w3 / 2, yt1 - 4.4 * k, w3 * 0.3, 4.6 * k, P.sombra);
+    const yt2 = telhadoKumo(g, e, x, yt1 - 4.4 * k, w3, 4.4 * k, P.telhas[1], k, false);
+    remateKumo(g, e, x, yt2, k * 1.2);
+  }
+  // a galeria de madeira presa na parede de pedra (como o Templo Suspenso de Hengshan): a sombra que ela joga na pedra,
+  // as estacas finas descendo até a rocha com as escoras, o piso, as salinhas de madeira vermelha com o telhado curvo de
+  // ardósia (o telhado() de Konoha) e o guarda-corpo
+  // (a vila a põe onde a pedra já cobre o alto dos telhados até 5k à esquerda dela: a sombra jogada cai toda na pedra)
+  function galeriaKumo(g, e, xa, xb, y, k) {
+    const P = e.P, R = e.R, w = xb - xa, estacas = [], escoras = [];
+    poli(g, [[xa - 1 * k, y - 16 * k], [xb - 3 * k, y - 16 * k], [xb - 7 * k, y + 7 * k], [xa - 5 * k, y + 7 * k]], P.sombra);
+    for (let x = xa + 2 * k; x < xb - 1 * k; x += (5 + R() * 2.5) * k) estacas.push([x, y, x - 1.2 * k, y + (12 + R() * 12) * k]);
+    for (let i = 0; i + 1 < estacas.length; i += 2) escoras.push([estacas[i][0], estacas[i][1] + 2 * k, estacas[i + 1][2], estacas[i + 1][3] - 3 * k]);
+    riscosKumo(g, estacas, P.madeira, Math.max(0.6, 1 * k));
+    riscosKumo(g, escoras, alfa(P.madeira, 0.75), Math.max(0.5, 0.7 * k));
+    ret(g, xa - 1.5 * k, y - 1 * k, w + 3 * k, 2.4 * k, P.madeira);
+    for (const [f, fw] of [[0.2, 0.3], [0.6, 0.34], [0.9, 0.18]]) {
+      const sx = xa + w * f, sw = w * fw, sh = (8 + R() * 3) * k;
+      paredeLisa(g, e, sx, y - 1 * k, sw, sh, P.verm, k);
+      const l = [];
+      for (let px = sx - sw * 0.3; px < sx + sw * 0.32; px += 2.4 * k) l.push([px, y - 1 * k - sh * 0.72, px, y - 1 * k - sh * 0.32]);
+      riscosKumo(g, l, alfa(e.noite ? "#FFC66E" : P.paredes[0], e.noite ? 0.55 : 0.7), Math.max(0.5, 0.7 * k));
+      telhado(g, e, sx, y - 1 * k - sh, sw, 5.5 * k, P.telhas[0], k, 0.5);
+      e.pontos.lanternas.push([n(sx + sw * 0.5), n(y - 3 * k)]);
+    }
+    const gc = mistura(P.madeira, "#ffffff", e.noite ? 0.05 : 0.25), postes = [];
+    for (let px = xa; px <= xb; px += 3 * k) postes.push([px, y - 5 * k, px, y - 1 * k]);
+    riscosKumo(g, postes, gc, Math.max(0.5, 0.6 * k));
+    traco(g, [[xa - 1 * k, y - 5 * k], [xb + 1 * k, y - 5 * k]], gc, Math.max(0.6, 0.9 * k));
+  }
+  // o pavilhão aberto no cume (como os mirantes de Huangshan): a plataforma de pedra, os pilares vermelhos, o guarda-corpo e
+  // o telhado curvo de cobre com o remate
+  function pavilhaoKumo(g, e, x, y, w, k) {
+    const P = e.P, h = w * 0.4;
+    poli(g, [[x - w * 0.62, y + 2 * k], [x + w * 0.62, y + 2 * k], [x + w * 0.56, y - 1.5 * k], [x - w * 0.56, y - 1.5 * k]], P.muro[0]);
+    const pil = [];
+    for (const f of [-0.4, -0.13, 0.13, 0.4]) pil.push([x + f * w, y - 1.5 * k, x + f * w, y - 1.5 * k - h]);
+    riscosKumo(g, pil, P.verm, Math.max(0.7, 1.4 * k));
+    traco(g, [[x - w * 0.44, y - 1.5 * k - h * 0.35], [x + w * 0.44, y - 1.5 * k - h * 0.35]], P.verm, Math.max(0.5, 0.9 * k));
+    telhado(g, e, x, y - 1.5 * k - h, w * 0.94, w * 0.32, P.telhas[1], k, 0.24);
+    remateKumo(g, e, x, y - 1.5 * k - h - w * 0.32 - 1.6 * k, k);   // o pé encostado na cumeeira (o alto dela fica 2k acima do telhado)
+  }
+  // a ermida no alto de um pilar (como os mosteiros de Meteora): o muro na beira da pedra, a casinha caiada com a faixa e o
+  // telhado de telha, e a torrinha do lado
+  function ermidaKumo(g, e, x, y, w, k) {
+    const P = e.P;
+    muroKumo(g, e, x - w * 0.5, x + w * 0.5, y + 1.5 * k, 5 * k, k);
+    torreKumo(g, e, x + w * 0.28, y + 1.5 * k, w * 0.26, w * 0.62, P.paredes[1], P.telhas[3], k);
+    casaKumo(g, e, x - w * 0.12, y + 1.5 * k, w * 0.62, w * 0.34, P.paredes[0], P.telhas[3], k);
+  }
+  // uma fileira de terraços, pintada à parte para receber o ar (como a fileira() de Konoha): em cada terraço, o muro de
+  // arrimo e, em cima dele, as casas lado a lado encostadas na pedra; `antes` pinta o que fica atrás delas (as escadarias) e
+  // `sobre(o, y, m)` o que passa na frente do muro do terraço (o último lance das escadarias que chegam nele)
+  function fileiraKumo(g, e, {k, ar, frente, sem, terracos, topo, antes, sobre}) {
+    const {W, H, P, dpr} = e, c = document.createElement("canvas");
+    c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
+    const o = c.getContext("2d"); o.scale(dpr, dpr);
+    const R = sorteio(sem);
+    e.R = R; e.Rj = sorteio(sem + 5); e.frente = frente;
+    if (antes) antes(o);
+    for (const [xa, xb, y, m] of terracos) {
+      // primeiro as casas (onde cada uma fica), depois o muro só embaixo delas, os pinheirinhos das pontas e as casas
+      const casas = [];
+      for (let x = xa + (1 + R() * 3) * k; x < xb - 10 * k;) {
+        const s = R(), tipo = s < 0.76 ? "casa" : s < 0.88 ? "torre" : "pinheiro";
+        let w = (tipo === "torre" ? 16 + R() * 6 : tipo === "pinheiro" ? 9 + R() * 6 : 27 + R() * 22) * k;
+        if (x + w > xb - 1 * k) w = xb - 1 * k - x;
+        if (w < 9 * k) break;
+        const hh = (19 + R() * 17) * k, pr = R(), nc = casas.length + (sem % 3);   // a cal em quase todas; uma casa de cada cinco de ocre ou de vermelho-terra
+        casas.push([tipo, x + w / 2, w, hh, P.paredes[nc % 5 === 3 ? 6 + Math.floor(pr * 2) : Math.floor(pr * 6)], P.telhas[Math.floor(R() * P.telhas.length)]]);
+        x += w + (0.5 + R() * 3.5) * k;
+      }
+      if (!casas.length) continue;
+      const a = casas[0][1] - casas[0][2] / 2 - (3 + R() * 4) * k, b = casas[casas.length - 1][1] + casas[casas.length - 1][2] / 2 + (3 + R() * 4) * k;
+      muroKumo(o, e, a, b, y, m, k);
+      if (sobre) sobre(o, y, m);
+      if (R() < 0.6) pinheiroKumo(o, R, b - 2 * k, y, (16 + R() * 10) * k, P.mata, P.tronco, k, 1);
+      if (R() < 0.4) pinheiroKumo(o, R, a + 2 * k, y, (14 + R() * 8) * k, P.mata, P.tronco, k, -1);
+      for (const [tipo, cx, w, h, parede, cor] of casas) {
+        if (tipo === "casa") casaKumo(o, e, cx, y, w, h, parede, cor, k);
+        else if (tipo === "torre") torreKumo(o, e, cx, y, w, h * 1.4, parede, cor, k);
+        else pinheiroKumo(o, R, cx, y, w * 1.7, P.mata, P.tronco, k, R() > 0.5 ? 1 : -1);
+      }
+    }
+    return {c, o, R, aplicar() {
+      if (ar > 0) {
+        o.globalCompositeOperation = "source-atop";
+        const d = o.createLinearGradient(0, topo, 0, H * 0.92);
+        d.addColorStop(0, alfa(P.ar, ar * 0.75)); d.addColorStop(1, alfa(P.ar, Math.min(0.9, ar * 1.45)));
+        ret(o, 0, 0, W, H, d);
+        o.globalCompositeOperation = "source-over";
+      }
+      g.drawImage(c, 0, 0, W, H);
+    }};
+  }
+  // a vila: três fileiras de terraços subindo a escarpa, cada uma com o ar da distância dela (no nível das fileiras de
+  // Konoha e de Suna: as do alto ficam mais longe, mais claras e azuladas); os marcos na do meio; entre o meio e a frente,
+  // a névoa
+  function vilaKumo(g, e) {
+    const {W, H, k, P} = e, G = geoKumo(e), M = G.marcos, kv = k;
+    // o trecho das escadarias que chegam num terraço, pintado de novo por cima do muro dele: a escada sobe pela frente do
+    // muro e chega ao piso (antes, o muro cobria o último lance e ela acabava no pé dele)
+    const chegam = (l, kk) => (o, y, m) => { for (const esc of l) if (Math.abs(esc[2] - y) < 0.5) escadaKumo(o, e, esc, kk, [y - 2 * kk, y + m + 1]); };
+    // fundo: os terraços do alto, as escadarias até o cume e o pavilhão lá em cima
+    const fundo = fileiraKumo(g, e, {k: kv * 0.6, ar: 0.34, frente: false, sem: 103, terracos: G.terracos.fundo, topo: H * 0.16,
+      antes: o => { for (const esc of G.escadas.fundo) escadaKumo(o, e, esc, kv * 0.6); }, sobre: chegam(G.escadas.fundo, kv * 0.6)});
+    e.R = sorteio(59); e.Rj = sorteio(60);
+    pavilhaoKumo(fundo.o, e, M.cume[0], M.cume[1] + 1 * kv, 24 * kv * 0.6, kv * 0.6);
+    fundo.aplicar();
+    // meio: a galeria nas estacas, o templo grande e a torre de vigia (os marcos da silhueta)
+    const meio = fileiraKumo(g, e, {k: kv * 0.8, ar: 0.2, frente: false, sem: 239, terracos: G.terracos.meio, topo: H * 0.34,
+      antes: o => { for (const esc of G.escadas.meio) escadaKumo(o, e, esc, kv * 0.8); }, sobre: chegam(G.escadas.meio, kv * 0.8)});
+    e.R = sorteio(61); e.Rj = sorteio(62);
+    const [gx0, gx1, gy] = M.galeria, [tx, ty, tw, th] = M.templo, [rx, ry, rh] = M.torre;
+    // a galeria começa e termina na pedra: a ponta esquerda vai até onde a pedra já cobre o alto dos telhados, com 5k de
+    // folga (o piso, os telhados, as estacas e a sombra jogada ficam todos na pedra), e ela anda inteira para lá, do mesmo
+    // tamanho
+    let ga = gx0;
+    while (ga < gx1 && G.pico(ga) > gy - 22 * kv * 0.8) ga += 0.5;
+    ga = Math.max(gx0, ga + 5 * kv * 0.8);
+    galeriaKumo(meio.o, e, ga, gx1 + (ga - gx0), gy, kv * 0.8);
+    muroKumo(meio.o, e, tx - tw * 0.62, tx + tw * 0.62, ty, H * 0.05, kv * 0.8);
+    chegam(G.escadas.meio, kv * 0.8)(meio.o, ty, H * 0.05);
+    degrausKumo(meio.o, e, tx + tw * 0.12, ty, H * 0.05, 9 * kv * 0.8, kv * 0.8);
+    temploKumo(meio.o, e, tx, ty, tw, th, kv * 0.8);
+    torreKumo(meio.o, e, rx, ry, 20 * kv * 0.8, rh, P.paredes[0], P.telhas[0], kv * 0.8, true);
+    bandeirinhasKumo(meio.o, e, [tx + tw * 0.2, ty - th * 0.66], [rx - 4 * kv, ry - rh * 0.86], kv * 0.8);
+    meio.aplicar();
+    // a névoa entre o meio e a frente: a frente fica na frente de verdade
+    const d = g.createLinearGradient(0, H * 0.64, 0, H * 0.8);
+    d.addColorStop(0, alfa(P.ceu[2], 0)); d.addColorStop(0.6, alfa(P.ceu[2], e.noite ? 0.14 : 0.22)); d.addColorStop(1, alfa(P.ceu[2], 0));
+    ret(g, 0, H * 0.64, W, H * 0.16, d);
+    // frente: os terraços de baixo, as casas maiores, e as bandeirinhas
+    const frente = fileiraKumo(g, e, {k: kv, ar: 0, frente: true, sem: 413, terracos: G.terracos.frente, topo: H * 0.6});
+    const [a, b] = G.terracos.frente;
+    bandeirinhasKumo(frente.o, e, [a[0] + (a[1] - a[0]) * 0.3, a[2] - 26 * kv], [b[0] + (b[1] - b[0]) * 0.2, b[2] - 30 * kv], kv);
+    frente.aplicar();
+  }
+
+  // ---- a frente: os penhascos de perto, o mar de nuvens e o galho ----
+  function frenteKumo(g, e) {
+    const {W, H, P, k, vx0, vw, chao, dpr, sx} = e, R = sorteio(909), perto = {...P, rocha: P.perto};
+    // os penhascos de granito de perto emoldurando a janela (no lugar das árvores grandes de Konoha e das dunas de Suna): à
+    // esquerda um alto e um baixo na frente dele; à direita um médio, embaixo do galho. Os pinheiros grandes se deitam para o
+    // vão, abaixo do alto da janela (o canto do título fica livre) e longe do galho. Pintados à parte: a névoa do mar de
+    // nuvens sobe no pé deles
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
+    const o = c.getContext("2d"); o.scale(dpr, dpr);
+    for (const [cols, lado, hp] of [[[[vx0, H * 0.1, H * 0.34, 0.15, 2.4], [vx0 + H * 0.125, H * 0.05, H * 0.56, -0.2, 2]], 1, H * 0.14],
+      [[[vx0 + vw, H * 0.11, H * 0.42, -0.1, 2.4], [vx0 + vw - H * 0.13, H * 0.055, H * 0.63, 0.2, 2]], -1, H * 0.13]]) {
+      const tr = granitoKumo(o, R, cols, H + 4, perto, k * 1.3).sort((a, b) => topoKumo(a[0])[1] - topoKumo(b[0])[1]);
+      tr.forEach(([t], i) => { const [x, y] = topoKumo(t); if (i) pinheiroKumo(o, R, x, y + 3 * k, H * 0.08, P.mata, P.tronco, k, lado); else pinheiroLadoKumo(o, R, x - lado * 3 * k, y + 3 * k, hp, lado, P, k); });
+      for (const [x, y] of tr.saliencias) if (y < H * 0.8 && R() < 0.1) pinheiroKumo(o, R, x, y + 2 * k, H * (0.045 + R() * 0.03), P.mata, P.tronco, k, lado);
+    }
+    o.globalCompositeOperation = "source-atop";
+    const nv = o.createLinearGradient(0, H * 0.6, 0, H * 0.86);
+    nv.addColorStop(0, alfa(P.mar[1], 0)); nv.addColorStop(1, alfa(P.mar[1], e.noite ? 0.5 : 0.6));
+    ret(o, 0, H * 0.6, W, H * 0.4, nv);
+    g.drawImage(c, 0, 0, W, H);
+    // o mar de nuvens embaixo, que sobe em morros nas bordas, no pé dos penhascos; a luz só do lado do sol
+    const morro = (x, cx, l, a) => a * Math.exp(-(((x - cx) / l) ** 2));
+    marKumo(g, R, -30, W + 30, H * 0.86, 8 * k, 2, P.mar, H + 2, x => morro(x, vx0 + vw * 0.04, H * 0.2, H * 0.11) + morro(x, vx0 + vw * 0.95, H * 0.17, H * 0.09), [sx, W * 0.6]);
+    // a pintura se dissolve no chão da página (bokashi)
+    const d = g.createLinearGradient(0, H * 0.84, 0, H);
+    d.addColorStop(0, alfa(chao, 0)); d.addColorStop(0.45, alfa(chao, 0.42)); d.addColorStop(0.82, alfa(chao, 0.94)); d.addColorStop(1, alfa(chao, 1));
+    ret(g, 0, H * 0.84, W, H * 0.16 + 2, d);
+  }
+  // o galho de pinheiro no canto de cima (de um pinheiro de escarpa fora do quadro): os ramos tortos de casca escura, com a
+  // luz por cima, e as agulhas em tufos (a massa escura, o tom do meio e as pontas claras viradas para o sol). O ramo grande
+  // no lugar e no tamanho do galho de Konoha e de Suna; os pendurados mais curtos, com poucos tufos espaçados, cada um num
+  // graveto curto, um de cada lado, abertos para cima (para a luz), e o último na ponta (nada de graveto pelado); o da
+  // esquerda, que nasce em cima do sol, é só um raminho curto: o sol do topo aparece inteiro, como em Suna
+  function galhoKumo(g, e) {
+    const {P, k, gx} = e, R = sorteio(11), ks = Math.max(0.7, k);
+    const PT = (a, b) => [gx + a * ks, b * ks];
+    const ramos = [[PT(40, -10), PT(-30, 22), PT(-96, 8), PT(-178, 34)], [PT(-40, 12), PT(-52, 30), PT(-46, 50), PT(-60, 72)],
+      [PT(40, 40), PT(14, 52), PT(4, 74), PT(-4, 98)], [PT(-100, 14), PT(-108, 22), PT(-118, 28), PT(-130, 31)]];
+    const tufos = [], gravetos = [];
+    ramos.forEach(([a, b, c, d], j) => {
+      g.strokeStyle = P.tronco[2]; g.lineWidth = (j ? 2.4 : 4.4) * ks; g.lineCap = "round"; g.beginPath(); g.moveTo(...a); g.bezierCurveTo(...b, ...c, ...d); g.stroke();
+      if (!j) { g.strokeStyle = alfa(P.tronco[1], 0.8); g.lineWidth = 1.2 * ks; g.beginPath(); g.moveTo(a[0], a[1] - 1.4 * ks); g.bezierCurveTo(b[0], b[1] - 1.4 * ks, c[0], c[1] - 1.4 * ks, d[0], d[1] - 1.4 * ks); g.stroke(); }
+      if (!j) for (let i = 0; i < 8; i++) { const [x, y] = bez(a, b, c, d, 0.22 + i / 8 * 0.8); tufos.push([x + (R() - 0.5) * 6 * ks, y + (R() - 0.3) * 6 * ks, (9 + R() * 5) * ks, 0]); }
+      else for (let i = 0, q = j < 3 ? 3 : 2; i < q; i++) {   // (o da esquerda, que nasce em cima do sol, é um raminho curto)
+        if (i === q - 1) { tufos.push([d[0], d[1] - 2 * ks, (9 + R() * 3) * ks, 1]); continue; }
+        const [x, y] = bez(a, b, c, d, q < 3 ? 0.5 : 0.34 + i * 0.3), s = q < 3 || (i + j) % 2 === 0 ? -1 : 1, tx = x + s * (7 + R() * 3) * ks, ty = y - (3 + R() * 3) * ks;
+        gravetos.push([x, y, tx, ty]); tufos.push([tx, ty, (9 + R() * 4) * ks, 1]);
+      }
+    });
+    riscosKumo(g, gravetos, P.tronco[2], 1.4 * ks);
+    // nos pendurados (`cima` = 1), o tufo abre para cima: as agulhas de baixo mais curtas e a massa escura mais alta
+    const escuras = [], medias = [], claras = [];
+    for (const [x, y, r, cima] of tufos) {
+      elipse(g, x, y + r * (0.1 - cima * 0.16), r * 0.7, r * 0.42, 0, alfa(P.mata[0], 0.85));
+      for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + R() * 0.3, l = r * (0.65 + R() * 0.35) * (cima && Math.sin(a) > 0.35 ? 0.5 : 1); escuras.push([x, y, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.6]); }
+      for (let i = 0; i < 11; i++) { const a = -2.9 + R() * 3, l = r * (0.5 + R() * 0.4); medias.push([x + r * 0.05, y - r * 0.08, x + Math.cos(a) * l, y - r * 0.08 + Math.sin(a) * l * 0.6]); }
+      for (let i = 0; i < 6; i++) { const a = -1.7 + R() * 1.5, l = r * (0.4 + R() * 0.35); claras.push([x + r * 0.12, y - r * 0.12, x + r * 0.12 + Math.cos(a) * l, y - r * 0.12 + Math.sin(a) * l * 0.6]); }
+    }
+    riscosKumo(g, escuras, P.mata[0], 1.1 * ks);
+    riscosKumo(g, medias, P.mata[1], 1 * ks);
+    riscosKumo(g, claras, P.mata[2], 0.9 * ks);
+    // duas pinhas penduradas
+    for (const i of [3, 9]) {
+      const [x, y] = tufos[i];
+      elipse(g, x + 2 * ks, y + 7 * ks, 2.4 * ks, 3.6 * ks, 0.2, P.tronco[1]);
+      elipse(g, x + 1.3 * ks, y + 6.4 * ks, 1.1 * ks, 2.6 * ks, 0.2, P.tronco[0]);
+    }
+  }
+
+  // Kumogakure: os mesmos nomes de plano (o momentos.js põe a névoa, a fumaça e as lanternas entre eles), outra pintura
+  const PLANOS_KUMO = [["ceu", ceuKumo], ["nuvens", nuvensKumo], ["serras", serrasKumo], ["vila", vilaKumo], ["frente", frenteKumo], ["galho", galhoKumo]];
 
   return {montar, limpar, retrato, pontos: () => pontos};
 })();
