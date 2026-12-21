@@ -40,7 +40,17 @@ const ID_FORA = /^(p:|local|perm:|dia:)/;           // o balão que ainda não e
 const PRECISA = "precisa do agente novo nesse PC";
 // o nome curto do PC da central ("WIN" para o WIN-EAD6OD66GE7): os dois PCs têm central, e o aviso diz qual atualizar
 const nomePc = pc => { const s = String(pc ?? "").trim(); return /^WIN-/i.test(s) ? "WIN" : [...s].slice(0, 20).join(""); };
-const precisa = pc => nomePc(pc) ? `precisa do agente novo no ${nomePc(pc)}` : PRECISA;
+// 19/12 (o cético da Kumo, K4): a Kumo (a VPS, a vila do Raikage) não fixa mensagens na v1 (CONTRATO-kumo-conversa.md
+// §15): nenhuma atualização resolve, então o aviso não manda «atualizar o agente». A vila pelo Pcs.vilaChave (o vilas.js,
+// quando está); sem o pcs.js, a mesma regra dele (o nome que começa com «vps»)
+const NA_KUMO = "a Kumo ainda não fixa mensagens";
+const VILA_KUMO = /^vps(?:$|[-_ ])/i;
+function naKumo(pc) {
+  const P = NO_NODE ? (() => { try { return require("./pcs.js"); } catch (e) { return null; } })() : raiz.Pcs;
+  if (P && typeof P.vilaChave === "function") { try { return P.vilaChave(pc) === "kumo"; } catch (e) { /* a regra daqui */ } }
+  return VILA_KUMO.test(String(pc ?? "").trim());
+}
+const precisa = pc => naKumo(pc) ? NA_KUMO : nomePc(pc) ? `precisa do agente novo no ${nomePc(pc)}` : PRECISA;
 const TEXTOS = {
   vazio: "Nenhuma mensagem fixada. Toque e segure um balão e escolha Fixar.",
   espera: "Mandando ao PC…",

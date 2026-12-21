@@ -4,12 +4,18 @@
 // conectar a VPS quando ela estiver desconectada.»). É a mesma frente do konoha-local (web/kages.js, docs/KAGES.md), com os
 // textos dos dois lados no kages-casos.json (cópia byte a byte nos dois repositórios, conferida no test_kages.cjs).
 //   - Konohagakure → o Hokage (a central do Konoha, o WIN); Sunagakure → o Kazekage (a central do Suna, o notebook);
-//     Kumogakure (Vila Oculta da Nuvem) → o Raikage (a fila da VPS).
+//     Kumogakure (Vila Oculta da Nuvem) → o Raikage (a central da Kumo, a conversa fixa do Claude na VPS; 19/12, abaixo).
 //   - Nada novo no agente nem no banco: o Kage de cada PC é a central que o PC já publica (Pcs.centrais, a mesma do Menu e do
 //     Chat); a VPS é a máquina que o celular já recebe (hoje.maquina, Maquinas.normalizar/situacao).
-//   - «💬 Falar com o <Kage>» reaproveita os envios de sempre: aos Kages dos PCs, o envio a uma sessão (o enviarLocal da
-//     página, direto, na central daquele PC; o recibo é o estado do pedido, o Chat.estadoDoPedido); ao Raikage, a ação
-//     maquina/enviar do maquinas.js (Maquinas.pedido + o cel_pedir; o recibo é o Maquinas.lerPedido, com o id da tarefa).
+//   - «💬 Falar com o <Kage>» reaproveita os envios de sempre: o envio a uma sessão (o enviarLocal da página, direto, na
+//     central daquele PC; o recibo é o estado do pedido, o Chat.estadoDoPedido).
+//   - 19/12 (a Kumo como conversa, CONTRATO-kumo-conversa.md §8.2; pedido do Arthur de 18/12, pelo celular: «Quero que a
+//     conversa aqui pelo celular seja igual aos 3 kages… Com as mesmas funções das demais.»): a Kumo publica a central dela
+//     (o Raikage, sessão "raikage", pelo agente da Kumo na própria VPS) e o Raikage passa a ser tratado como o Hokage e o
+//     Kazekage: o kageDoPc, o Falar pelo enviarPc com o rótulo de sempre. Saíram o recado e a tarefa pela fila (a ação
+//     maquina/enviar com «# Título» e os tipos Recado/Tarefa): «Mandar tarefa» direto na fila fica só no cartão da máquina.
+//     A linha do Kage da Kumo diz «central da Kumo» quando ela publica a central (troca local: o kages-casos.json é cópia
+//     md5 do konoha-local e só muda junto com ele, D16).
 //   - «🔌 Conectar VPS»: o celular não abre o Chrome do PC. Quando a VPS pede o login e o cartão da máquina já traz o link do
 //     Tailscale (o «Abrir o login» do Maquinas.htmlCartao), o botão é esse mesmo link; sem link, a frase «conecte pelo
 //     Konoha (🔌)».
@@ -33,6 +39,8 @@ const CASOS = {
     kumo: {titulo: "Raikage", quem: "fila da VPS"}},
   linha_kage: "Kage: {titulo} · {quem}",
   botoes: {falar: "💬 Falar com o {titulo}", conectar: "🔌 Conectar VPS", enviar: "Enviar", cancelar: "Cancelar", tentar: "Tentar de novo"},
+  // 19/12: o tipos_kumo e o «fila da VPS» ficam só porque o CASOS é a cópia do kages-casos.json do konoha-local (D16): a
+  // página não usa mais os tipos, e a Kumo com central diz «central da Kumo» (TX.kumo.quem)
   tipos_kumo: {recado: "Recado (rápido)", tarefa: "Tarefa completa (Opus, máximo)"},
   vps_frases: {online: "conectada", login: "pede o seu login no Tailscale", sem_tailscale: "o Tailscale está desligado neste PC",
     fora: "fora do ar", erro: "não deu para ler a VPS", sem_leitura: "sem leitura da VPS",
@@ -45,27 +53,29 @@ const CASOS = {
 const TX = {
   conecteNoKonoha: "conecte pelo Konoha (🔌)",
   conectarLink: "o 🔌 abre no seu navegador o login do Tailscale que o {por} pediu (o mesmo «Abrir o login» do cartão da VPS)",
-  falarVolta: "O 💬 Falar volta com a VPS conectada",   // o porquê do Falar apagado, junto da nota do Conectar
-  conecteAntes: "conecte a VPS primeiro",
+  // 19/12: o Falar com o Raikage não depende mais do Tailscale do PC (vai à central da Kumo, direto); o que volta com a VPS
+  // conectada pelo PC é a leitura da fila e do custo
+  filaVolta: "A fila e o custo voltam com a VPS conectada",
   desligado: v => `o ${v} está desligado`,
   semCentral: v => `sem central no ${v}`,
   centralFechada: v => `a central do ${v} não está entre as sessões abertas`,
+  // 19/12 (§8.2): as frases da Kumo (a vila, «a Kumo»; ela não desliga: fica sem sinal quando o agente dela para)
+  kumo: {desligado: "a Kumo está sem sinal", semCentral: "a central da Kumo ainda não ligou",
+    centralFechada: "a central da Kumo não está entre as sessões abertas", quem: "central da Kumo"},
   semVps: "a VPS não está na lista",
   vila: "Vila",
   vps: "VPS",
   atividade: "Atividade da VPS",
   pelo: v => `pelo ${v}`,
+  direto: "direto com o celular",   // 19/12: a VPS que publica sozinha (o bloco com direto: true)
   visto: h => `visto ${h}`,
   dica: (quem, curto) => `Vai direto à ${quem}${curto ? ` (sessão ${curto})` : ""}, como uma mensagem sua.`,
-  dicaKumo: "Vai para a fila da VPS como uma tarefa nova; a VPS não publica nada (sem push, PR nem mensagem).",
   vazio: "Escreva a mensagem.",
   grande: n => `A mensagem ficou com ${n.toLocaleString("pt-BR")} letras; o envio leva até ${TEXTO_MAX.toLocaleString("pt-BR")}. Encurte.`,
   pedido: id => `pedido ${id}`,
-  tarefa: id => `tarefa ${id}`,
   semRede: "sem internet: sai sozinho quando a rede voltar",
-  // 15/12 (o cético): a frase da demora é uma para os PCs e outra para a VPS (o Hokage e o Kazekage não têm cartão da VPS)
+  // 19/12: uma frase só para os três Kages (o Raikage também responde na conversa da central)
   demora: "sem novidade em 2 min; o pedido segue. Veja depois na conversa da central.",
-  demoraKumo: "sem novidade em 2 min; o pedido segue. Veja depois no cartão da VPS.",
   cancelado: "Pedido cancelado.",
   tentado: h => `tentado ${h}`,
   // 15/12 (o cético): no celular, o «sem_tailscale» vem do PC que lê a VPS (o Suna): «neste PC» apontaria para o celular
@@ -75,13 +85,10 @@ const TX = {
   fechouSemRascunho: (titulo, erro, texto) => `${titulo}: ${erro} (não saiu: «${[...String(texto || "").trim()].slice(0, 80).join("")}${[...String(texto || "").trim()].length > 80 ? "…" : ""}»)`,
   naoSaiu: "não saiu do celular",
   placeholder: "Escreva a mensagem…",
-  placeholderKumo: "O que fazer, e como saber que ficou pronto.",
   rotuloTexto: "Mensagem",
-  tipo: "Tipo",
 };
-const TITULO_MAX = 60;           // a 1ª linha da tarefa da VPS: «# Título», até 60 letras (a skill mandar-tarefa-vps)
 const FRESCO_MS = 15 * 60e3;     // a fila e o custo de fora só com a última leitura boa de até 15 min (o SUNA_FRESCO_S do Konoha)
-const TEXTO_MAX = 4000;          // o PC entrega até 4.000 letras (o mandar() do chat); a VPS também (Maquinas.TEXTO_MAX)
+const TEXTO_MAX = 4000;          // o PC entrega até 4.000 letras (o mandar() do chat); o «falar» do Raikage aceita até 8.000
 const RECIBO_MS = 5000, RECIBO_ATE_MS = 120000;   // o recibo se relê a cada 5 s, até 2 min (o mesmo da página do PC)
 const ROSTO = {konoha: "orq/hokage-rosto-96.png", suna: "orq/kazekage-rosto-96.png"};   // o Raikage não tem rosto: o selo ⚡
 const CHAVE_RASCUNHO = v => `seaninho.kage.rascunho.${v}`;
@@ -168,11 +175,12 @@ function estadoVps(m, agora, pcs) {
   // o «visto» é o da última leitura boa da VPS (m.visto); sem ela, o «tentado» (a última tentativa), nunca a batida do agente
   // do PC (m.vistoEm), que diria «visto agora» de uma VPS que nunca respondeu (15/12, o cético)
   const visto = m.visto ? Mq.quando(m.visto * 1000, agora) : "", tentado = !m.visto && m.tentado ? Mq.quando(m.tentado * 1000, agora) : "";
-  const fonte = m.por ? curto(m.por) : "";
+  // 19/12 (§8.2): a VPS direta (o agente da Kumo publica sozinho) não vem «pelo» PC nenhum: o por dela é ela mesma
+  const direto = m.direto === true, fonte = !direto && m.por ? curto(m.por) : "";
   const frase = estado === "sem_tailscale" ? TX.semTailscaleEm(fonte || "PC que lê a VPS") : CASOS.vps_frases[estado];
   // os números de fora (a fila, o custo) valem com a VPS conectada ou com a última leitura boa de até 15 min (o Konoha)
   const fresco = estado !== "sem_leitura" && (estado === "online" || (!!m.visto && agora - m.visto * 1000 <= FRESCO_MS));
-  return {estado, conectada: estado === "online", frase, cor, visto, tentado, fonte, fresco,
+  return {estado, conectada: estado === "online", frase, cor, visto, tentado, fonte, direto, fresco,
     link: estado === "login" && m.link && Mq.LINK_RE.test(m.link) ? m.link : "", responde: !!s.responde};
 }
 // A fila: {rodando, na_fila, feitas_hoje, pausada} ou null sem a leitura da fila. "Feitas hoje": as tarefas prontas com o
@@ -203,68 +211,35 @@ const linhaCusto = c => !c ? "" : `custo da semana: ${c.parcial ? "ao menos " : 
 // info (a página monta, do Pcs.centrais e das sessões): {publicou (o PC publica a orquestra), sessao (a central), achada (a
 // sessão está na lista do PC), ligado, titulo (o da sessão), estado (o da sessão)}
 // → {vila, pc, titulo, quem, sessao, curto, sessaoTitulo, estado, pode_falar, motivo}
+// 19/12 (§8.2): a Kumo (a linha da VPS) passa por aqui como os PCs: o Raikage é a central que ela publica (a sessão
+// "raikage"). Com a central, o «quem» é «central da Kumo» (a troca local do «fila da VPS» dos casos, D16); sem ela, o
+// botão apagado com «a central da Kumo ainda não ligou». O curto fica vazio na Kumo: o id da central é sempre "raikage" e
+// não diz nada a mais.
 function kageDoPc(p, info) {
   const v = vila(p && p.pc);
-  if (!v || v === "kumo") return null;
-  const k = kageDe(v), i = obj(info) ? info : {}, nome = VILAS[v].curto, sessao = String(i.sessao || "");
-  const motivo = i.ligado === false ? TX.desligado(nome) : !i.publicou || !sessao ? TX.semCentral(nome) : !i.achada ? TX.centralFechada(nome) : "";
-  return {vila: v, pc: String(p.pc), titulo: k.titulo, quem: k.quem, sessao, curto: sessao.slice(0, 8), sessaoTitulo: String(i.titulo || ""),
-    estado: String(i.estado || ""), pode_falar: !motivo, motivo};
-}
-// O Raikage: pode falar quando a VPS responde e aceita o "enviar" (o mesmo do Mandar tarefa)
-function kageKumo(m, e) {
-  const k = kageDe("kumo"), pode = !!(m && e && e.conectada && e.responde && (m.acoes || []).includes("enviar"));
-  return {vila: "kumo", pc: m ? m.pc : "", titulo: k.titulo, quem: k.quem, sessao: "", curto: "", pode_falar: pode,
-    motivo: pode ? "" : m ? TX.conecteAntes : TX.semVps};
+  if (!v) return null;
+  const k = kageDe(v), i = obj(info) ? info : {}, nome = VILAS[v].curto, sessao = String(i.sessao || ""), kumo = v === "kumo";
+  const motivo = i.ligado === false ? (kumo ? TX.kumo.desligado : TX.desligado(nome))
+    : !i.publicou || !sessao ? (kumo ? TX.kumo.semCentral : TX.semCentral(nome))
+    : !i.achada ? (kumo ? TX.kumo.centralFechada : TX.centralFechada(nome)) : "";
+  return {vila: v, pc: String(p.pc), titulo: k.titulo, quem: kumo && i.publicou ? TX.kumo.quem : k.quem, sessao,
+    curto: kumo ? "" : sessao.slice(0, 8), sessaoTitulo: String(i.titulo || ""), estado: String(i.estado || ""), pode_falar: !motivo, motivo};
 }
 
 // ---- o texto que sai --------------------------------------------------------------------------------------------------
-// Aos Kages dos PCs: o rótulo (no molde do Konoha: «Do Arthur, digitado no Konoha (💬 Falar com o Kazekage) · HH:MM:»), uma
-// linha em branco e o texto dele. NUNCA «Do Arthur, pelo celular»: essa é a frase reservada do CLAUDE.md geral para o recado
-// do agente do celular, que não vale para «manda», push, apagar nem aprovar plano; o que ele digita aqui vale como digitado
-// (15/12, o cético)
+// Aos Kages (19/12: o Raikage também): o rótulo (no molde do Konoha: «Do Arthur, digitado no Konoha (💬 Falar com o
+// Kazekage) · HH:MM:»), uma linha em branco e o texto dele. NUNCA «Do Arthur, pelo celular»: essa é a frase reservada do
+// CLAUDE.md geral para o recado do agente do celular, que não vale para «manda», push, apagar nem aprovar plano; o que ele
+// digita aqui vale como digitado (15/12, o cético)
 function rotular(v, texto, hora) {
   const k = kageDe(v);
   return `Do Arthur, digitado no celular (💬 Falar com o ${k ? k.titulo : "Kage"}) · ${hora}:\n\n${String(texto || "").trim()}`;
 }
-// Ao Raikage: a tarefa no formato do kit (1ª linha «# Título», uma linha em branco, o corpo que termina pedindo a linha
-// STATUS), sem repo:. O recado vai no sonnet, esforço baixo e sem ultracode; a tarefa completa, no padrão do bloco (Opus,
-// máximo). O orçamento é o padrão do bloco nos dois. Devolve o Maquinas.pedido("enviar", …): {ok, titulo, texto} ou {ok: false, msg}
-function textoKumo(texto, tipo, hora) {
-  // o título próprio vazio («#» sozinho na 1ª linha, ou com espaços) sai: cai no título padrão, nunca «# #» (15/12, a conferência)
-  const t = String(texto || "").trim().replace(/^#[ \t]*(\r?\n|$)/, "").trim();
-  if (!t) return "";
-  const proprio = /^#[ \t]+\S/.test(t);
-  const titulo = `${tipo === "tarefa" ? "Tarefa" : "Recado"} do Arthur pelo celular · ${hora}`;
-  // o título próprio («# …») corta em 60 letras, como o do kit; o resto do texto segue inteiro
-  const cortar = linha => { const x = linha.replace(/^#\s+/, "").trim(); return `# ${[...x].slice(0, TITULO_MAX).join("").trimEnd()}`; };
-  const corpo = proprio ? t.replace(/^[^\n]*/, cortar) : `# ${titulo}\n\n${t}`;
-  // o pedido da linha STATUS só fica de fora quando o texto já traz uma linha «STATUS:» (em maiúsculas, no começo da
-  // linha) ou uma linha «Termine com …» que cite a STATUS (a palavra no meio de uma frase, «qual o STATUS da fila?», a
-  // pergunta «status: …» e o «Termine com o print» não bastam: sem a linha, o kit marca a tarefa como «precisa»; 15/12)
-  return /^[ \t]*(STATUS:|Termine com\b.*\bSTATUS\b)/m.test(corpo) ? corpo : `${corpo}\n\nTermine com a linha STATUS.`;
-}
-function camposKumo(m, tipo) {
-  const Mq = MQ(), modelos = m && m.modelos && m.modelos.length ? m.modelos : Mq.MODELOS;
-  const esforcos = m && m.esforcos && m.esforcos.length ? m.esforcos : Mq.ESFORCOS, p = (m && m.padrao) || Mq.PADRAO;
-  const o = (m && m.orcamento) || Mq.ORC;
-  if (tipo === "tarefa") return {modelo: p.modelo, esforco: p.esforco, ultracode: p.ultracode !== false, orcamento: o.padrao, alta: false};
-  return {modelo: modelos.includes("sonnet") ? "sonnet" : p.modelo, esforco: esforcos.includes("low") ? "low" : esforcos[0],
-    ultracode: false, orcamento: o.padrao, alta: false};
-}
-function pedidoKumo(m, texto, tipo, hora) {
-  const Mq = MQ(), corpo = textoKumo(texto, tipo, hora);
-  if (!corpo) return {ok: false, msg: TX.vazio};
-  if (letras(corpo) > TEXTO_MAX) return {ok: false, msg: TX.grande(letras(corpo))};
-  const r = Mq.pedido("enviar", {texto: corpo, ...camposKumo(m, tipo)}, m);
-  return r.ok ? {...r, titulo: `${(m && m.rotulo) || "VPS"} · ${tipo === "tarefa" ? "tarefa" : "recado"} (💬 Raikage)`} : r;
-}
-// O que a caixa aceita: {ok, n (as letras do que sai), msg}
-function conferir(v, texto, tipo, hora) {
+// O que a caixa aceita: {ok, n (as letras do que sai, com o rótulo), msg}
+function conferir(v, texto, hora) {
   const t = String(texto || "").trim();
   if (!t) return {ok: false, n: 0, msg: TX.vazio};
-  const sai = v === "kumo" ? textoKumo(t, tipo, hora) : rotular(v, t, hora), n = letras(sai);
-  if (!sai) return {ok: false, n: 0, msg: TX.vazio};   // o «#» sozinho ao Raikage não tem o que mandar
+  const n = letras(rotular(v, t, hora));
   return n > TEXTO_MAX ? {ok: false, n, msg: TX.grande(n)} : {ok: true, n, msg: ""};
 }
 
@@ -285,23 +260,15 @@ function reciboPc(local, p) {
   const estado = e.sinal === "entregue" || e.sinal === "lido" ? "entregue" : e.sinal === "fila" || e.sinal === "esperando" ? "na_fila" : "enviado";
   return {fase: "recibo", estado, frase: R[estado], id, erro: ""};
 }
-// Ao Raikage: o Maquinas.lerPedido do pedido (lp) e o id do pedido (pid). A VPS aceitou: «na fila», com o id da tarefa
-function reciboKumo(lp, pid) {
-  const R = CASOS.recibo, id = String(pid || "").slice(0, 8);
-  if (!pid) return {fase: "enviando", estado: "", frase: R.enviando, id: "", erro: ""};
-  if (!lp || lp.fase === "espera" || lp.fase === "anda") return {fase: "recibo", estado: "enviado", frase: R.enviado, id, erro: ""};
-  if (lp.fase === "ok") {
-    const tarefa = lp.resposta && lp.resposta.id ? lp.resposta.id : "";
-    return {fase: "recibo", estado: "na_fila", frase: R.na_fila, id, tarefa, erro: ""};
-  }
-  return {fase: "erro", estado: "", frase: "", id, erro: String(lp.msg || TX.naoSaiu), semResposta: !!lp.semResposta};
-}
-// A linha do recibo na folha: «✓ entregue · pedido 1a2b3c4d · 10:42» (ou «· tarefa 1215-…»)
+// 19/12: o recibo do Raikage é o mesmo dos PCs (o agente da Kumo responde com as frases do Chat.estadoDoPedido: «De fundo:
+// entregue ao Raikage.», «De fundo: na fila do Raikage…», «De fundo: ✓ o Raikage recebeu.»); o recibo da fila (a tarefa
+// no kit, pelo Maquinas.lerPedido) saiu junto com o envio pela fila
+// A linha do recibo na folha: «✓ entregue · pedido 1a2b3c4d · 10:42»
 function linhaRecibo(r, hora) {
   if (!r || r.fase === "erro") return r ? r.erro : "";
   if (r.fase === "enviando") return r.frase;
   const marca = r.estado === "entregue" ? "✓ " : r.estado === "na_fila" ? "🕓 " : "";
-  return [marca + r.frase, r.tarefa ? TX.tarefa(r.tarefa) : r.id ? TX.pedido(r.id) : "", hora || ""].filter(Boolean).join(" · ");
+  return [marca + r.frase, r.id ? TX.pedido(r.id) : "", hora || ""].filter(Boolean).join(" · ");
 }
 
 // ---- HTML ---------------------------------------------------------------------------------------------------------------
@@ -314,9 +281,12 @@ const cabVila = v => `<h3 class="kg-h">${esc(TX.vila)} <b class="kg-nome">${esc(
 function botaoFalar(k) {
   return `<button type="button" class="ci-bt kg-falar" data-kage-falar="${esc(k.vila)}"${k.pode_falar ? "" : ` disabled title="${esc(k.motivo)}"`}>${esc(rotuloFalar(k.vila))}</button>`;
 }
+// 19/12: a linha sai do «quem» do Kage (o kageDoPc), não só dos casos: na Kumo com a central, «Kage: Raikage · central da
+// Kumo» (nos PCs, o mesmo texto dos casos)
 function linhaKageHtml(k) {
   const tt = [k.curto ? `sessão ${k.curto}` : "", k.estado].filter(Boolean).join(" · ");
-  return `<p class="kg-linha"${tt ? ` title="${esc(tt)}"` : ""}>${rosto(k.vila)}<span>${esc(linhaKage(k.vila))}</span></p>`;
+  const linha = formatar(CASOS.linha_kage, {titulo: k.titulo, quem: k.quem});
+  return `<p class="kg-linha"${tt ? ` title="${esc(tt)}"` : ""}>${rosto(k.vila)}<span>${esc(linha)}</span></p>`;
 }
 // A seção do Kage no painel de um PC (a aba de cada vila): a vila, a linha do Kage e o botão (apagado com o porquê)
 function secaoKage(p, ctx) {
@@ -330,31 +300,38 @@ function secaoKage(p, ctx) {
 // A linha da máquina para o resto do card: o Maquinas.normalizar da linha (null sem máquina)
 const maquinaDe = row => { const Mq = MQ(); return row && Mq ? Mq.normalizar(row) : null; };
 // O painel da aba Kumo: o cartão (como o dos PCs: o nome, o selo VPS, o estado, a fila, o custo e o visto), a seção do
-// Raikage (a vila, a linha do Kage, o Falar e o Conectar) e a Atividade da VPS de sempre
+// Raikage (a vila, a linha do Kage, o Falar e o Conectar) e a Atividade da VPS de sempre.
+// 19/12 (§8.2): o Raikage é a central que a Kumo publica (o kageDoPc com o ctx.kage, o kageInfo da página), como o Kage de
+// um PC; o 🔌 Conectar (o login do Tailscale do PC que lê a VPS) e a Atividade ficam, e explicam só a fila e o custo
 function painelKumo(row, ctx) {
   ctx = ctx || {};
   const agora = ctx.agora || Date.now(), m = maquinaDe(row);
   if (!m || !m.pc) return "";
   // a fila e o custo só com a leitura fresca: a fila de 5 h atrás não aparece como a de agora (15/12, o cético)
   const e = estadoVps(m, agora, ctx.pcsMapa), f = e.fresco ? filaVps(m, agora) : null, c = e.fresco ? custoSemana(m, agora) : null;
-  const k = kageKumo(m, e), pc = esc(m.pc);
+  const k = kageDoPc({pc: m.pc}, typeof ctx.kage === "function" ? ctx.kage(row) : null), pc = esc(m.pc);
   const cls = {ok: "", lento: " ci-s-lento", fora: " ci-s-fora", sem: ""}[e.cor] || "";
-  const pe = [e.visto ? TX.visto(e.visto) : e.tentado ? TX.tentado(e.tentado) : "", e.fonte ? TX.pelo(e.fonte) : ""].filter(Boolean).join(" · ");
+  const pe = [e.visto ? TX.visto(e.visto) : e.tentado ? TX.tentado(e.tentado) : "", e.direto ? TX.direto : e.fonte ? TX.pelo(e.fonte) : ""].filter(Boolean).join(" · ");
   const card = `<div class="ci ci-${e.cor === "sem" ? "off" : e.cor} kg-kumo" data-pc="${pc}" data-vila="kumo" data-estado="${esc(e.estado)}">`
     + `<div class="ci-cab"><b class="ci-nome" title="${pc}">${esc(VILAS.kumo.curto)}</b><span class="ci-modo m-vps">${esc(TX.vps)}</span></div>`
     + `<div class="ci-l2"><i class="ci-ponto"></i><span class="ci-l2t${cls}">${esc(e.frase)}</span></div>`
     + (f ? `<div class="kg-num">${esc(linhaFila(f))}</div>` : "") + (c ? `<div class="kg-num">${esc(linhaCusto(c))}</div>` : "")
     + (pe ? `<div class="ci-pe"><span class="ci-visto">${esc(pe)}</span></div>` : "") + `</div>`;
   let conectar = "", nota = "";
-  if (!e.conectada) {   // a nota diz o porquê do Falar apagado e o que fazer (o link do cartão ou o Konoha)
+  // 19/12 (a revisão): na VPS direta (o agente da Kumo publica sozinho, e o banco cala o leitor do PC enquanto a chave dela
+  // vale) o login do Tailscale do PC não traz nada de volta: sem sinal, o porquê é o do Kage («a Kumo está sem sinal»), sem
+  // o «conecte pelo Konoha (🔌)», que mandaria o Arthur a um conserto que não conserta
+  if (!e.conectada && !e.direto) {   // a nota diz o que volta com a VPS conectada e o que fazer (o link do cartão ou o Konoha)
     if (e.link) {
       conectar = `<a class="ci-bt kg-conectar" href="${esc(e.link)}" target="_blank" rel="noopener" data-kage-conectar="kumo">${esc(CASOS.botoes.conectar)}</a>`;
-      nota = `${TX.falarVolta}: ${formatar(TX.conectarLink, {por: e.fonte || "PC"})}.`;
-    } else nota = `${TX.falarVolta}: ${TX.conecteNoKonoha}.`;
+      nota = `${TX.filaVolta}: ${formatar(TX.conectarLink, {por: e.fonte || "PC"})}.`;
+    } else nota = `${TX.filaVolta}: ${TX.conecteNoKonoha}.`;
   }
+  // o porquê do Falar apagado (a central da Kumo) e, à parte, o da VPS (a leitura pelo PC)
   const sec = `<section class="cp-sec kg-sec kg-kumo-sec" aria-label="${esc(`${TX.vila} ${VILAS.kumo.longo}`)}">${cabVila("kumo")}${linhaKageHtml(k)}`
     + `<div class="kg-bts">${botaoFalar(k)}${conectar}</div>`
-    + (nota ? `<p class="cp-nota kg-conectar-nota">${esc(nota)}</p>` : k.motivo ? `<p class="cp-nota kg-motivo">${esc(k.motivo)}</p>` : "") + `</section>`;
+    + (k.motivo ? `<p class="cp-nota kg-motivo">${esc(k.motivo)}</p>` : "")
+    + (nota ? `<p class="cp-nota kg-conectar-nota">${esc(nota)}</p>` : "") + `</section>`;
   const atv = `<button type="button" class="cp-ir" data-va-abrir="${pc}"><b aria-hidden="true">☁</b><span>${esc(TX.atividade)}</span><i aria-hidden="true">›</i></button>`;
   return `<div class="cp-cartao">${card}</div>${sec}${atv}`;
 }
@@ -379,16 +356,16 @@ function linhaResumoKumo(row, ctx) {
     + `<small>${esc(info)}</small></span><i class="cp-seta" aria-hidden="true">›</i></button>`;
 }
 
-// A folha «💬 Falar com o <Kage>». estado: {id, fase: "escrever"|"enviando"|"recibo"|"erro", texto, tipo, quem, curto, rec}
+// A folha «💬 Falar com o <Kage>». estado: {id, fase: "escrever"|"enviando"|"recibo"|"erro", texto, quem, curto, rec}
+// 19/12: a mesma folha para os três (o Raikage sem os tipos Recado/Tarefa, que eram da fila); o «quem» da dica é o do alvo
+// («central da Kumo»), não o dos casos («fila da VPS»)
 function folha(v, estado) {
   const k = kageDe(v), s = obj(estado) ? estado : {};
   if (!k) return "";
-  const t = typeof s.texto === "string" ? s.texto : "", tipo = s.tipo === "tarefa" ? "tarefa" : "recado";
+  const t = typeof s.texto === "string" ? s.texto : "";
   const escrever = !s.fase || s.fase === "escrever" || s.fase === "erro";
-  const ok = conferir(v, t, tipo, s.hora || "00:00");
-  const tipos = v !== "kumo" ? "" : `<div class="kg-tipos" role="radiogroup" aria-label="${esc(TX.tipo)}">${["recado", "tarefa"].map(x =>
-    `<label class="kg-tipo${x === tipo ? " on" : ""}"><input type="radio" name="kgTipo" value="${x}"${x === tipo ? " checked" : ""}${escrever ? "" : " disabled"}><span>${esc(CASOS.tipos_kumo[x])}</span></label>`).join("")}</div>`;
-  const dica = v === "kumo" ? TX.dicaKumo : TX.dica(k.quem, s.curto || "");
+  const ok = conferir(v, t, s.hora || "00:00");
+  const dica = TX.dica(s.quem || k.quem, s.curto || "");
   const st = s.fase === "erro" ? `<div class="status err kg-status" id="kgStatus" role="alert">${esc(s.rec ? s.rec.erro : "")}</div>`
     : s.fase === "enviando" || s.fase === "recibo" ? `<div class="status${s.rec && s.rec.estado === "entregue" ? " ok" : ""} kg-status" id="kgStatus" role="status">${s.fase === "enviando" ? `<span class="spin"></span>` : ""}<span id="kgRecibo">${esc(linhaRecibo(s.rec, s.horaEnvio))}</span></div>`
     : `<div class="kg-status" id="kgStatus" aria-live="polite"></div>`;
@@ -396,9 +373,9 @@ function folha(v, estado) {
     : s.fase === "enviando" ? `<button class="op en-nao" data-nf-fechar>Fechar</button>`
     : `<div class="dupla"><button class="btn sec" data-nf-fechar>${esc(CASOS.botoes.cancelar)}</button><button class="btn" id="kgEnviar" data-kg="${s.fase === "erro" ? "tentar" : "enviar"}"${ok.ok ? "" : " disabled"}>${esc(s.fase === "erro" ? CASOS.botoes.tentar : CASOS.botoes.enviar)}</button></div>`;
   return `<div class="pega"></div><div class="kg-folha" data-kg-folha="${esc(s.id || "")}" data-vila="${esc(v)}">`
-    + `<h4 class="en-titulo kg-titulo">${rosto(v)}<span>${esc(rotuloFalar(v))}</span></h4><p class="en-dica">${esc(dica)}</p>${tipos}`
+    + `<h4 class="en-titulo kg-titulo">${rosto(v)}<span>${esc(rotuloFalar(v))}</span></h4><p class="en-dica">${esc(dica)}</p>`
     + `<label class="mq-rot" for="kgTexto">${esc(TX.rotuloTexto)}</label>`
-    + `<textarea id="kgTexto" class="pv-rasc kg-texto" rows="6" maxlength="${TEXTO_MAX + 200}" placeholder="${esc(v === "kumo" ? TX.placeholderKumo : TX.placeholder)}"${escrever ? "" : " readonly"}>${esc(t)}</textarea>`
+    + `<textarea id="kgTexto" class="pv-rasc kg-texto" rows="6" maxlength="${TEXTO_MAX + 200}" placeholder="${esc(TX.placeholder)}"${escrever ? "" : " readonly"}>${esc(t)}</textarea>`
     + `<div class="mq-contador${ok.n > TEXTO_MAX ? " erro" : ""}" id="kgConta" aria-live="polite">${ok.n}/${TEXTO_MAX}</div>${st}${bts}</div>`;
 }
 
@@ -420,11 +397,6 @@ const CSS = `
 .cp-cartao .kg-kumo .kg-num{font-size:13.5px}
 .kg-motivo,.kg-conectar-nota{margin-top:8px}
 .kg-folha .kg-titulo{display:flex;align-items:center;gap:10px}
-.kg-tipos{display:flex;gap:6px;margin:4px 0 10px;padding:4px;border-radius:14px;background:rgba(3,8,24,.55);border:1px solid var(--stroke)}
-.kg-tipo{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--muted);text-align:center;cursor:pointer}
-.kg-tipo input{position:absolute;opacity:0;pointer-events:none}
-.kg-tipo.on{background:var(--glass-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--stroke-2)}
-.kg-tipo:focus-within{outline:2px solid var(--gold-2);outline-offset:1px}
 .kg-texto{width:100%;font-size:16px}
 .cp-abas.kg-tres .cp-aba{flex-wrap:wrap;align-content:center;gap:0 5px;padding:4px 6px;line-height:1.2}
 .cp-abas.kg-tres .cp-aba-m{flex-basis:100%;text-align:center;font-size:12px}
@@ -433,11 +405,11 @@ const CSS = `
 `;
 
 // ---- a tela (só no navegador) --------------------------------------------------------------------------------------------
-// op: {doc, folha() (o #folha), fundo() (o #folhaFundo), abrir(html), store, agora(), alvo(vila) (o kageDoPc do PC daquela
-// vila, com a central), maquina() (a linha da VPS), enviarPc(alvo, corpo) (o enviarLocal da página: devolve o balão),
-// pedirKumo(pc, r) (o cel_pedir da ação maquina/enviar: devolve o id), pedido(id) (a linha da lista de pedidos),
-// olhar(id) (relê um pedido), volta(), rede() (há internet?), avisar(msg, erro), tirarBalao(local) (o erro que chegou depois
-// e aparece na folha: tira da conversa o balão daquele envio, o local e o pedido do banco)}
+// op: {doc, folha() (o #folha), fundo() (o #folhaFundo), abrir(html), store, agora(), alvo(vila) (o kageDoPc da linha
+// daquela vila, com a central; 19/12: na Kumo, a linha da VPS), enviarPc(alvo, corpo) (o enviarLocal da página: devolve
+// o balão), pedido(id) (a linha da lista de pedidos), olhar(id) (relê um pedido), volta(), rede() (há internet?),
+// avisar(msg, erro), tirarBalao(local) (o erro que chegou depois e aparece na folha: tira da conversa o balão daquele
+// envio, o local e o pedido do banco)}. 19/12: o maquina() e o pedirKumo saíram (o Raikage vai pelo enviarPc)
 let op = null, F = null, nF = 0;
 const vivo = f => !!(op && F === f && op.fundo && !op.fundo().classList.contains("hidden") && op.folha().querySelector(`[data-kg-folha="${f.id}"]`));
 const lerRascunho = v => {
@@ -457,7 +429,6 @@ function devolverRascunho(f) {
   gravarRascunho(f.v, c);
   return true;
 }
-const agoraOp = () => (op && typeof op.agora === "function" ? op.agora() : Date.now());
 // A folha só se redesenha enquanto está aberta (vivo); a 1ª pintura é a do abrirFalar. Fechada (o «Fechar», o toque no
 // fundo, outra folha por cima), o erro que chega depois vira um aviso e o F zera: nunca reabre por cima de outra folha
 // (15/12, o cético: o op.abrir faz o fecharFolha da página, que apagava a folha que estivesse aberta)
@@ -477,7 +448,7 @@ function pintar(f, primeira) {
     // a folha do mesmo Kage reaberta no «enviando…» e ainda vazia recebe de volta o texto que não saiu (15/12, a 2ª
     // conferência): com o campo vazio na tela, o 1º toque nela gravava o rascunho vazio por cima do devolvido
     if (depois && guardou && F && F !== f && F.v === f.v && F.fase === "escrever" && vivo(F) && !String(F.texto || "").trim()) {
-      F.texto = f.texto; F.tipo = f.tipo;
+      F.texto = f.texto;
       pintar(F);
     }
     return;
@@ -500,31 +471,26 @@ function pintarRecibo(f) {
 }
 function abrirFalar(v) {
   if (!op || !kageDe(v)) return;
-  let alvo = null;
-  if (v === "kumo") {
-    const m = maquinaDe(typeof op.maquina === "function" ? op.maquina() : null), e = estadoVps(m, agoraOp(), op.pcsMapa ? op.pcsMapa() : {});
-    alvo = kageKumo(m, e);
-    alvo.m = m;
-  } else alvo = typeof op.alvo === "function" ? op.alvo(v) : null;
-  if (!alvo || !alvo.pode_falar) return void (op.avisar && op.avisar((alvo && alvo.motivo) || TX.semCentral(VILAS[v].curto), true));
+  // 19/12 (§8.2): o Raikage também é o alvo que a página dá (o kageDoPc da linha da VPS, com a central da Kumo)
+  const alvo = typeof op.alvo === "function" ? op.alvo(v) : null;
+  const semCentral = v === "kumo" ? TX.kumo.semCentral : TX.semCentral(VILAS[v].curto);
+  if (!alvo || !alvo.pode_falar) return void (op.avisar && op.avisar((alvo && alvo.motivo) || semCentral, true));
   const r = lerRascunho(v);
-  F = {id: `kg${++nF}`, v, alvo, fase: "escrever", texto: typeof r.texto === "string" ? r.texto : "", tipo: r.tipo === "tarefa" ? "tarefa" : "recado",
-    quem: kageDe(v).quem, curto: alvo.curto || "", rec: null};
+  F = {id: `kg${++nF}`, v, alvo, fase: "escrever", texto: typeof r.texto === "string" ? r.texto : "",
+    quem: alvo.quem || kageDe(v).quem, curto: alvo.curto || "", rec: null};
   pintar(F, true);
 }
 function lerCaixa(f) {
-  const ta = op.folha().querySelector("#kgTexto"), tp = op.folha().querySelector('input[name="kgTipo"]:checked');
+  const ta = op.folha().querySelector("#kgTexto");
   if (ta) f.texto = ta.value;
-  if (tp) f.tipo = tp.value === "tarefa" ? "tarefa" : "recado";
 }
 function contar(f) {
   if (!vivo(f) || (f.fase !== "escrever" && f.fase !== "erro")) return;
   lerCaixa(f);
-  gravarRascunho(f.v, {texto: f.texto, tipo: f.tipo});
-  const c = conferir(f.v, f.texto, f.tipo, horaSP(Date.now())), el = op.folha().querySelector("#kgConta"), bt = op.folha().querySelector("#kgEnviar");
+  gravarRascunho(f.v, {texto: f.texto});
+  const c = conferir(f.v, f.texto, horaSP(Date.now())), el = op.folha().querySelector("#kgConta"), bt = op.folha().querySelector("#kgEnviar");
   if (el) { el.textContent = `${c.n}/${TEXTO_MAX}`; el.classList.toggle("erro", c.n > TEXTO_MAX); }
   if (bt) bt.disabled = !c.ok;
-  for (const l of op.folha().querySelectorAll(".kg-tipo")) { const i = l.querySelector("input"); l.classList.toggle("on", !!(i && i.checked)); }
 }
 async function enviar(f) {
   if (!vivo(f) || f.fase === "enviando" || f.fase === "recibo") return;
@@ -532,25 +498,16 @@ async function enviar(f) {
   f.copia = null;   // o erro de antes do toque (vazio, grande, sem internet) não mexe no rascunho
   // a hora do rótulo e do recibo é a do relógio, a hora em que ele escreveu (o agora() da página é o agoraRede, que sem rede
   // devolve a hora da última leitura boa: serve às contas de frescor, não ao rótulo; 15/12, o cético)
-  const hora = horaSP(Date.now()), c = conferir(f.v, f.texto, f.tipo, hora);
+  const hora = horaSP(Date.now()), c = conferir(f.v, f.texto, hora);
   if (!c.ok) { f.fase = "erro"; f.rec = {fase: "erro", erro: c.msg}; return pintar(f); }
-  if (typeof op.rede === "function" && !op.rede() && f.v === "kumo") { f.fase = "erro"; f.rec = {fase: "erro", erro: "Sem internet: o pedido não sai do celular agora."}; return pintar(f); }
   f.horaEnvio = hora; f.fase = "enviando"; f.rec = {fase: "enviando", frase: CASOS.recibo.enviando};
   // o rascunho sai já no toque (a cópia volta no erro): a folha reaberta durante o envio vem vazia, e o fim do envio não
   // apaga o texto novo que ele escrever nela (15/12, a conferência)
-  f.copia = {texto: f.texto, tipo: f.tipo}; f.local = null;
+  f.copia = {texto: f.texto}; f.local = null;
   gravarRascunho(f.v, null);
   pintar(f);
   const desde = Date.now();
-  if (f.v === "kumo") {
-    const m = maquinaDe(op.maquina()) || f.alvo.m, r = pedidoKumo(m, f.texto, f.tipo, hora);
-    if (!r.ok) { f.fase = "erro"; f.rec = {fase: "erro", erro: r.msg}; return pintar(f); }
-    try { f.pid = await op.pedirKumo(m.pc, r); }
-    catch (e) { f.fase = "erro"; f.rec = {fase: "erro", erro: `${TX.naoSaiu}: ${(e && e.message) || "erro"}`}; return pintar(f); }
-    if (typeof op.volta === "function") op.volta();
-    const ler = () => reciboKumo(MQ().lerPedido(op.pedido(f.pid), {agora: Date.now(), desde, m}), f.pid);
-    return esperar(f, ler, desde);
-  }
+  // 19/12: aos três Kages, o envio de sempre (sem rede, a fila do enviarLocal leva quando a rede voltar)
   const corpo = rotular(f.v, f.texto, hora);
   let local = null;
   try { local = await op.enviarPc(f.alvo, corpo); }
@@ -561,7 +518,7 @@ async function enviar(f) {
   const ler = () => reciboPc(f.local, f.local && f.local.pedidoId ? op.pedido(f.local.pedidoId) : null);
   return esperar(f, ler, desde);
 }
-// relê o recibo a cada 5 s, até 2 min (ou o fim: entregue, a tarefa na fila, o erro), enquanto a folha estiver aberta
+// relê o recibo a cada 5 s, até 2 min (ou o fim: entregue, o erro), enquanto a folha estiver aberta
 async function esperar(f, ler, desde) {
   for (;;) {
     if (F !== f) return;
@@ -570,16 +527,15 @@ async function esperar(f, ler, desde) {
     f.fase = r.fase === "erro" ? "erro" : r.fase === "enviando" ? "enviando" : "recibo";
     if (f.fase === "erro") { f.texto = f.texto || ""; return pintar(f); }
     pintarRecibo(f);
-    const fim = r.estado === "entregue" || (f.v === "kumo" && r.estado === "na_fila" && r.tarefa);
-    if (fim) return;
+    if (r.estado === "entregue") return;
     if (Date.now() - desde > RECIBO_ATE_MS) {
       const el = vivo(f) && op.folha().querySelector("#kgRecibo");
-      if (el) el.textContent = `${linhaRecibo(f.rec, f.horaEnvio)} · ${f.v === "kumo" ? TX.demoraKumo : TX.demora}`;
+      if (el) el.textContent = `${linhaRecibo(f.rec, f.horaEnvio)} · ${TX.demora}`;
       return;
     }
     await new Promise(ok => setTimeout(ok, typeof raiz.__kagesReciboMs === "number" ? raiz.__kagesReciboMs : RECIBO_MS));
     if (!vivo(f)) return;   // a folha fechou: o pedido segue, a espera não
-    const pid = f.v === "kumo" ? f.pid : f.local && f.local.pedidoId;
+    const pid = f.local && f.local.pedidoId;
     if (pid && typeof op.olhar === "function") { try { await op.olhar(pid); } catch (e) { /* a próxima volta */ } }
   }
 }
@@ -597,7 +553,7 @@ function ligar(ctx) {
     const k = t.closest("[data-kg]");
     if (k && F && !k.disabled && op.folha().contains(k)) { e.preventDefault(); enviar(F); }
   };
-  const digitar = e => { if (F && e.target && (e.target.id === "kgTexto" || e.target.name === "kgTipo")) contar(F); };
+  const digitar = e => { if (F && e.target && e.target.id === "kgTexto") contar(F); };
   const tecla = e => {
     if (!F || !vivo(F)) return;
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target && e.target.id === "kgTexto") { e.preventDefault(); enviar(F); }
@@ -608,9 +564,10 @@ function ligar(ctx) {
 }
 const aberta = () => !!(F && vivo(F));
 
-const Kages = {VILAS, CASOS, TX, TEXTO_MAX, TITULO_MAX, FRESCO_MS, ROSTO, CHAVE_RASCUNHO, vila, curto, longo, kageDe, linhaKage, rotuloFalar, formatar,
-  estadoVps, filaVps, linhaFila, custoSemana, linhaCusto, kageDoPc, kageKumo, rotular, textoKumo, camposKumo, pedidoKumo,
-  conferir, reciboPc, reciboKumo, linhaRecibo, secaoKage, painelKumo, abaKumo, linhaResumoKumo, folha, horaSP, CSS, ligar,
+// 19/12 (§8.2): saíram o kageKumo, o textoKumo, o camposKumo, o pedidoKumo, o reciboKumo e o TITULO_MAX (o Raikage pela fila)
+const Kages = {VILAS, CASOS, TX, TEXTO_MAX, FRESCO_MS, ROSTO, CHAVE_RASCUNHO, vila, curto, longo, kageDe, linhaKage, rotuloFalar, formatar,
+  estadoVps, filaVps, linhaFila, custoSemana, linhaCusto, kageDoPc, rotular,
+  conferir, reciboPc, linhaRecibo, secaoKage, painelKumo, abaKumo, linhaResumoKumo, folha, horaSP, CSS, ligar,
   abrirFalar, aberta, esc};
 if (typeof module !== "undefined" && module.exports) module.exports = Kages;
 else raiz.Kages = Kages;

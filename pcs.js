@@ -92,22 +92,34 @@ function nomeDoMaestro(o) {
 // antes (a primeira que publica, como o orquestraDe da página). O nome vai pelo PC (o nomeDaCentral: Suna, o Kazekage).
 // O Para você e o quadro continuam com a orquestra do próprio PC (o orquestraDe), sem misturar com a sessão do WIN.
 const PC_DO_HOKAGE = "WIN-EAD6OD66GE7";
-// a regra do vilas.js (KonohaVilas, a frente das vilas, com os vilas-casos.json) enquanto ele não está na página
-const VILA_KONOHA = /^win(?:$|[-_ ])/i, VILA_SUNA = /seazone\s*192|notebook/i;
-function vilaChave(pc) {   // "konoha", "suna" ou "" (a chave do mapa do vilas.js; sem ele, a mesma regra)
+// a regra do vilas.js (KonohaVilas, a frente das vilas, com os vilas-casos.json) enquanto ele não está na página. 19/12 (a
+// Kumo como conversa, CONTRATO-kumo-conversa.md §8.2): a VPS (vps-arthursergio) é a Kumo, a vila do Raikage, também sem o
+// vilas.js (antes, sem ele, a VPS ficava sem vila e a central dela sairia «Hokage · vps»)
+const VILA_KONOHA = /^win(?:$|[-_ ])/i, VILA_SUNA = /seazone\s*192|notebook/i, VILA_KUMO = /^vps(?:$|[-_ ])/i;
+const VILA_CURTO = {konoha: "Konoha", suna: "Suna", kumo: "Kumo"};
+function vilaChave(pc) {   // "konoha", "suna", "kumo" ou "" (a chave do mapa do vilas.js; sem ele, a mesma regra)
   const t = String(pc || "").trim(), V = raiz.KonohaVilas;
   if (!t) return "";
   if (V && typeof V.vila === "function" && V.VILAS) {
     const v = V.vila(t);
     return v && V.VILAS[v] ? String(v) : "";
   }
-  return VILA_KONOHA.test(t) ? "konoha" : VILA_SUNA.test(t) ? "suna" : "";
+  return VILA_KONOHA.test(t) ? "konoha" : VILA_SUNA.test(t) ? "suna" : VILA_KUMO.test(t) ? "kumo" : "";
 }
-function vilaDe(pc) {   // "Konoha", "Suna" ou "" (o PC sem vila)
+function vilaDe(pc) {   // "Konoha", "Suna", "Kumo" ou "" (o PC sem vila)
   const v = vilaChave(pc), V = raiz.KonohaVilas;
   if (!v) return "";
   if (V && typeof V.vila === "function" && V.VILAS) return String(V.VILAS[v].curto || "");
-  return v === "konoha" ? "Konoha" : "Suna";
+  return VILA_CURTO[v] || "";
+}
+// 19/12 (§8.2, D15): a linha de uma máquina de fila (a VPS): o «kit » do versao ou o bloco maquina, a mesma regra do
+// Maquinas.ehMaquina (o maquina_vps.eh_maquina do agente); com o maquinas.js na página, vale o dele
+const objeto = v => !!v && typeof v === "object" && !Array.isArray(v);
+function ehMaquina(p) {
+  const M = raiz.Maquinas;
+  if (M && typeof M.ehMaquina === "function") { try { return !!M.ehMaquina(p); } catch (e) { /* a regra daqui */ } }
+  if (!objeto(p)) return false;
+  return /^kit /.test(String(p.versao || "")) || (objeto(p.hoje) && objeto(p.hoje.maquina)) || objeto(p.maquina);
 }
 const pcCurto = pc => { const t = String(pc || ""); return t.length > 11 && t.includes("-") ? t.split("-")[0] : t; };
 // O nome de uma central na tela. 17/12 (a junção dos personagens, celular-naruto-0812): vai pelo PC, como no PC (o
@@ -115,8 +127,9 @@ const pcCurto = pc => { const t = String(pc || ""); return t.length > 11 && t.in
 // 09/12: «Lá não chama Hokage, lá vai chamar Kazekage»). O «Hokage do Suna» de 14/12 saiu: do 14/12 fica só qual central
 // abre no Chat (a principal). Konoha: o nome dela ("Hokage"); Suna: "Kazekage", seja ou não a do Chat. Num PC sem vila:
 // a principal, o nome dela; as outras, com o PC ("Hokage · SALA", como era). O Kazekage vai pela chave da vila («suna»),
-// não pelo nome curto (o vilas.js pode chamá-la de outro jeito na tela)
-const KAGE_DA_VILA = {suna: "Kazekage"};
+// não pelo nome curto (o vilas.js pode chamá-la de outro jeito na tela). 19/12 (§8.2): a central da Kumo (a VPS) é o
+// Raikage, no cabeçalho e no pé do balão («Raikage · ● Opus 5.5», o pePorModelo da página)
+const KAGE_DA_VILA = {suna: "Kazekage", kumo: "Raikage"};
 function nomeDaCentral(nome, pc, principal = false) {
   const n = String(nome || "").trim() || "Hokage";
   const v = vilaDe(pc), k = vilaChave(pc);
@@ -135,6 +148,10 @@ const orquestraDoPainel = p => {
 // Suna, a única viva, virava «Hokage do Suna»): 1) a do WIN com sessão e ligado; 2) a primeira com sessão num PC ligado;
 // 3) nenhuma ligada com sessão: a do WIN com sessão (a última conhecida); 4) a primeira com sessão; 5) a primeira que
 // publica (o orquestraDe).
+// 19/12 (a Kumo como conversa, §8.2 e D15; o crítico, achado 9): a VPS passa a publicar a central dela (o Raikage) e entra
+// na lista com maquina: true, mas NUNCA é a principal, em nenhum dos 5 passos: com o WIN e o Suna sem sinal, o passo 2 a
+// escolheria, e o Chat do rodapé, o Para você, as Revisões e o Foco virariam da VPS. Sem PC com orquestra, não há principal
+// (o Raikage abre pelo seletor dos Kages e pelo Menu).
 function centrais(lista, opcoes) {
   const on = opcoes && typeof opcoes.online === "function"
     ? p => { try { return !!opcoes.online(p); } catch (e) { return false; } } : () => true;
@@ -142,14 +159,16 @@ function centrais(lista, opcoes) {
   for (const p of Array.isArray(lista) ? lista : []) {
     const o = orquestraDoPainel(p);
     if (!o || !p.pc) continue;
-    out.push({pc: String(p.pc), sessao: sessaoDoMaestro(o, p.sessoes || []), base: nomeDoMaestro(o), ligado: on(p), orquestra: o});
+    out.push({pc: String(p.pc), sessao: sessaoDoMaestro(o, p.sessoes || []), base: nomeDoMaestro(o), ligado: on(p), orquestra: o,
+      maquina: ehMaquina(p)});
   }
   const doWin = c => c.pc.trim().toUpperCase() === PC_DO_HOKAGE;
-  let i = out.findIndex(c => c.sessao && c.ligado && doWin(c));
-  if (i < 0) i = out.findIndex(c => c.sessao && c.ligado);
-  if (i < 0) i = out.findIndex(c => c.sessao && doWin(c));
-  if (i < 0) i = out.findIndex(c => c.sessao);
-  if (i < 0) i = out.length ? 0 : -1;
+  const pode = c => !c.maquina;
+  let i = out.findIndex(c => pode(c) && c.sessao && c.ligado && doWin(c));
+  if (i < 0) i = out.findIndex(c => pode(c) && c.sessao && c.ligado);
+  if (i < 0) i = out.findIndex(c => pode(c) && c.sessao && doWin(c));
+  if (i < 0) i = out.findIndex(c => pode(c) && c.sessao);
+  if (i < 0) i = out.findIndex(pode);
   return out.map((c, k) => ({...c, principal: k === i, nome: nomeDaCentral(c.base, c.pc, k === i)}));
 }
 // A central principal (a do Chat): a do WIN com sessão e ligado; senão a de um PC ligado (ver centrais). null sem nenhuma.
@@ -296,7 +315,8 @@ function historico(p, agora, n = 5) {
 
 const Pcs = {AGENTE_ENERGIA, ACAO, ONLINE_MS, energiaDe, pedidoDe, emCurso, estado, vizinhosDe, podeEnergia,
   avisosDaFolha, podeLigar, historico, mmss, hm, compararVersao, ehMaestro, sessaoDoMaestro, nomeDoMaestro, nomeNoMeio,
-  avisosDaRede, PC_DO_HOKAGE, vilaDe, nomeDaCentral, centrais, principal};
+  avisosDaRede, PC_DO_HOKAGE, vilaDe, nomeDaCentral, centrais, principal,
+  KAGE_DA_VILA, vilaChave, ehMaquina};   // 19/12 (§8.2): a vila «kumo» e a marca de máquina, para a cola da página
 if (typeof module !== "undefined" && module.exports) module.exports = Pcs;
 raiz.Pcs = Pcs;
 })(typeof window !== "undefined" ? window : globalThis);

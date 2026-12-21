@@ -18,7 +18,8 @@
 //     começo, o personagens.assunto do PC); a ninja que só se conhece pelo nome (o from-name do recado na central, o nome
 //     do Claude Code, que difere do Herdr) se acha pelo "nomes" que o konoha de cada PC publica (hoje.painel.personagens.nomes);
 //   - a central: a de Konoha (o WIN) é o Naruto Hokage; a de Suna (o notebook) é o Kazekage, «Gaara - Kazekage (Suna)»,
-//     com o avatar original da Orquestradora (09/12, o central_de do personagens.py do PC);
+//     com o avatar original da Orquestradora (09/12, o central_de do personagens.py do PC); a da Kumo (a VPS) é o Raikage,
+//     «Raikage (Kumo)», com o selo ⚡ enquanto não tem rosto (19/12, a Kumo como conversa);
 //   - a «skill de Hokage» (§6): a aura de chakra laranja dos cartões de personagem de jogo de anime (brilho que pulsa e um
 //     arco que gira devagar em volta do retrato), leve, fora do rosto; "Reduzir movimento": só o brilho, parado.
 // O rótulo é SÓ PARA LER (§4): o que casa, roteia ou envia (o @, o achar do grupo, o «Continuar» das Tarefas, as fixadas)
@@ -34,6 +35,11 @@ const CENTRAL = {slug: "naruto", nome: "Naruto"};
 // "central_suna" da lista, o personagens.KAZEKAGE e o CENTRAL_NB do web/naruto.js do PC. O Gaara sai do sorteio das
 // sessões (o "reservados" da lista): a reserva conta na ordem do arquivo (as 64) e pula o reservado.
 const CENTRAL_SUNA = {slug: "kazekage", nome: "Gaara", titulo: "Kazekage"};
+// 19/12 (a Kumo como conversa, CONTRATO-kumo-conversa.md §8.2; pedido do Arthur de 18/12: «Quero que a conversa aqui pelo
+// celular seja igual aos 3 kages»): a central da Kumo (a VPS) é o Raikage, «Raikage (Kumo)». Ainda sem rosto (a arte no
+// padrão do Naruto e do Gaara vem com o konoha-local, §15): o avatar é vazio e o retrato é o selo ⚡, o mesmo do kages.js.
+// Fica fora do personagens-lista.json (cópia md5 do konoha-local, que não conhece o Raikage): a lista não muda.
+const CENTRAL_KUMO = {slug: "raikage", nome: "Raikage", titulo: "Raikage"};
 const RESERVADOS = ["gaara"];
 // 17/12 (pedido do Arthur às 09h12: «Lembra de dar nome aos ninjas»): 64 nomes, 32 por vila (os 32 de antes na mesma
 // ordem e os 32 novos no fim, com os rostos novos em rostos/naruto); o test_personagens.cjs confere com o JSON
@@ -71,8 +77,10 @@ const MAPA_MAX = 200;                                    // o mapa dos outros PC
 // até NOMES_TOTAL de todos os PCs; a chave (o nome em minúsculas) até 60 letras, sem barra nem controle
 const ASSUNTO_MAX = 40, NOMES_MAX = 150, NOMES_TOTAL = 300, NOME_CHAVE_MAX = 60;
 const CENTRAIS = [CENTRAL.slug, CENTRAL_SUNA.slug];      // o "p" que só o "nomes" traz (a central, nunca uma sessão)
-// o assunto da central (o servidor.personagens_painel do PC: «Hokage»; em Suna, «Kazekage»)
-const ASSUNTO_CENTRAL = {naruto: "Hokage", kazekage: CENTRAL_SUNA.titulo};
+// o assunto da central (o servidor.personagens_painel do PC: «Hokage»; em Suna, «Kazekage»). 19/12 (os prints: «Raikage
+// Raikage» na lista e na galeria, que mostram o nome e o assunto lado a lado): na Kumo, que ainda não tem o nome do
+// personagem (o Raikage é o próprio título), o assunto é a vila, «Kumo»; o rótulo segue «Raikage (Kumo)»
+const ASSUNTO_CENTRAL = {naruto: "Hokage", kazekage: CENTRAL_SUNA.titulo, raikage: "Kumo"};
 // O tarefas.humanizar do PC (o título do card sem tarefa): as siglas em maiúsculas e as palavras sem acento que ganham o
 // acento (as mesmas listas: _SIGLAS e _ACENTOS do tarefas.py)
 const SIGLAS = new Set(["kpi", "pdf", "und", "ia", "pr", "vps", "win", "ap", "ep", "rvt", "dwg", "dxf", "ifc", "ui", "api", "md5",
@@ -198,6 +206,7 @@ const avatar = slug => slug === CENTRAL.slug ? HOKAGE.p : slug === CENTRAL_SUNA.
 const fotoCentral = q => obj(q) && q.slug === CENTRAL_SUNA.slug ? KAZEKAGE : HOKAGE;
 const ehHokage = q => obj(q) && q.central === true && q.slug === CENTRAL.slug;
 const ehKazekage = q => obj(q) && q.central === true && q.slug === CENTRAL_SUNA.slug;
+const ehRaikage = q => obj(q) && q.central === true && q.slug === CENTRAL_KUMO.slug;   // 19/12: a central da Kumo
 // O mapa das sessões dos outros PCs (o cético de 08/12): o konoha do WIN dá personagem também às sessões do notebook, e o
 // agente do notebook (sem konoha) publica sem os campos; o agente do WIN publica o mapa em hoje.painel.personagens
 // ({v: 1, sessoes: {sid: {p, r}}}, o personagens_celular.no_painel). {sid em minúsculas: {p, r}} de todos os PCs (o
@@ -281,7 +290,9 @@ function doNotebook(s) {
 // 18/12 (o contrato dos nomes, §8): mais {assunto, reserva}. assunto: o que o PC mandou (s.assunto, ou o "a" do mapa), senão
 // o feito aqui do nome técnico da sessão (o s.nome; sem ele, o título) com o projeto; a central: «Hokage» (Suna:
 // «Kazekage»). reserva: o personagem saiu da reserva pelo sid (o PC não disse qual é: pode ser outro que o do PC).
-const RX_SUNA = /^(?:suna|notebook)$/i;
+// 19/12 (§8.2): a central da Kumo (pcRotulo «Kumo», o KonohaVilas.curto da VPS; «Kumogakure» vale igual) é o Raikage, sem
+// avatar: {slug "raikage", nome "Raikage", rotulo "Raikage (Kumo)", assunto "Kumo", avatar ""}. Antes, ela saía Naruto.
+const RX_SUNA = /^(?:suna|notebook)$/i, RX_KUMO = /^kumo(?:gakure)?$/i;
 function daSessao(s, o = {}) {
   o = o || {};
   if (!obj(s) || o.pessoal || s.pessoal === true) return null;
@@ -290,6 +301,10 @@ function daSessao(s, o = {}) {
     if (o.notebook === true || RX_SUNA.test(umaLinha(o.pcRotulo))) {
       return {slug: CENTRAL_SUNA.slug, nome: CENTRAL_SUNA.nome, rotulo: rotulo(CENTRAL_SUNA.nome, CENTRAL_SUNA.titulo, "Suna"),
         assunto: ASSUNTO_CENTRAL.kazekage, avatar: KAZEKAGE.p, central: true, doPc: false, reserva: false};
+    }
+    if (RX_KUMO.test(umaLinha(o.pcRotulo))) {
+      return {slug: CENTRAL_KUMO.slug, nome: CENTRAL_KUMO.nome, rotulo: rotulo(CENTRAL_KUMO.nome, CENTRAL_KUMO.titulo, "Kumo"),
+        assunto: ASSUNTO_CENTRAL.raikage, avatar: "", central: true, doPc: false, reserva: false};
     }
     return {slug: CENTRAL.slug, nome: CENTRAL.nome, rotulo: rotulo(CENTRAL.nome, "Hokage", cortar(o.pcRotulo, PROJETO_MAX)),
       assunto: ASSUNTO_CENTRAL.naruto, avatar: HOKAGE.p, central: true, doPc: false, reserva: false};
@@ -302,9 +317,36 @@ function daSessao(s, o = {}) {
   const nome = NOMES[slug];
   const vindo = doPc && typeof s.rotulo === "string" ? cortar(s.rotulo, ROTULO_MAX) : "";
   const tarefa = o.tarefa != null ? o.tarefa : (s.titulo || s.nome);
-  const ass = (doPc && assuntoDeFora(s.assunto)) || assunto(s.nome || s.titulo, projeto);
+  // 19/12 (os prints da Kumo: «Konohamaru 1219 003000 kit»): o assunto que a sessão publica vale também sem o personagem
+  // do PC (a ninja da Kumo publica o título da tarefa e não tem konoha); antes só valia com o doPc, e a da Kumo mostrava o
+  // ID da tarefa em palavras. Nos PCs nada muda: o agente só publica o assunto junto do personagem
+  const ass = assuntoDeFora(s.assunto) || assunto(s.nome || s.titulo, projeto);
   return {slug, nome, rotulo: vindo || rotulo(nome, tarefa, projeto), assunto: ass, avatar: avatar(slug), central: false, doPc: !!vindo,
     reserva: !doPc};
+}
+// 19/12 (os prints da Kumo: duas ninjas «Shikamaru»; o pedido «nenhuma ninja da Kumo repete nome com outra da Kumo e, se
+// der, nem com as de Konoha e Suna»): o agente da Kumo dá a cada ninja dela um personagem só dela (o kumo_agente.NomesNinjas,
+// cópia do konoha §2), mas a Kumo não tem metade da lista (o konoha dá a Konoha as posições pares e a Suna as ímpares,
+// DUAS-VILAS.md), então o dela pode ser o de uma ninja dos PCs na tela. SÓ PARA LER: a ninja da Kumo cujo personagem já
+// está numa ninja dos PCs (ou em outra da Kumo, o caso da reserva pelo id do agente antigo) anda para o próximo da lista
+// que ninguém na tela usa; a que não repete fica com o dela (passo 1 antes do 2: a que anda nunca toma o de outra).
+// kumo: [{id, p}] na ordem da linha; usados: os slugs das ninjas dos PCs na tela (array ou Set). Devolve {id: slug} só
+// das que mudam.
+function semRepetir(kumo, usados) {
+  const fora = new Set(usados instanceof Set ? usados : Array.isArray(usados) ? usados : []);
+  const tomados = new Set(fora), andar = [], out = {};
+  for (const x of Array.isArray(kumo) ? kumo : []) {
+    if (!obj(x) || !txt(x.id) || !valido(x.p)) continue;
+    if (tomados.has(x.p)) andar.push(x); else tomados.add(x.p);
+  }
+  for (const x of andar) {
+    const i0 = SORTEAVEIS.findIndex(p => p.slug === x.p);
+    for (let n = 1; n < SORTEAVEIS.length; n += 1) {
+      const c = SORTEAVEIS[(i0 + n) % SORTEAVEIS.length].slug;
+      if (!tomados.has(c)) { out[txt(x.id)] = c; tomados.add(c); break; }
+    }
+  }
+  return out;
 }
 
 // ---- 4. o HTML do retrato (a página põe; o texto de fora por esc) ----------------------------------------------------
@@ -331,13 +373,16 @@ function imgHtml(q, o = {}) {
 // O retrato da central com a «skill de Hokage» (§6): a aura só quando ela trabalha (a mesma fonte do estado que a página
 // já usa: o s.estado da central). Parada: o retrato sem efeito. 09/12: a aura é só do Hokage de Konoha (o Naruto), como
 // no PC; o Kazekage de Suna fica com o retrato limpo (pn-kazekage, sem pn-hokage nem pn-trabalha).
+// 19/12 (§8.2): a central sem avatar (o Raikage, até a arte dele chegar) mostra o selo ⚡ no lugar da imagem, o mesmo do
+// kages.js (o .kg-raio); sem a aura, que é só do Hokage.
 function retratoHtml(q, o = {}) {
   if (!obj(q)) return "";
   const hokage = !!q.central && q.slug === CENTRAL.slug, kaze = !!q.central && q.slug === CENTRAL_SUNA.slug;
+  const raio = !!q.central && !q.avatar;
   const trabalha = !!(hokage && o.trabalhando);
   const lado = Math.max(8, Math.min(192, Math.floor(Number(o.lado) || 36)));
-  return `<span class="pn-retrato${hokage ? " pn-hokage" : kaze ? " pn-kazekage" : ""}${trabalha ? " pn-trabalha" : ""}${o.classe ? " " + esc(o.classe) : ""}"`
-    + ` style="--pn-lado:${lado}px" aria-hidden="true">${imgHtml(q, {lado, reserva: o.reserva})}</span>`;
+  return `<span class="pn-retrato${hokage ? " pn-hokage" : kaze ? " pn-kazekage" : raio ? " pn-raio" : ""}${trabalha ? " pn-trabalha" : ""}${o.classe ? " " + esc(o.classe) : ""}"`
+    + ` style="--pn-lado:${lado}px" aria-hidden="true">${raio ? `<span class="pn-selo">⚡</span>` : imgHtml(q, {lado, reserva: o.reserva})}</span>`;
 }
 
 // ---- 5. a tela -------------------------------------------------------------------------------------------------------
@@ -352,6 +397,8 @@ const CSS = `
 @keyframes pn-pulsa{0%,100%{opacity:.55;transform:scale(.97)}50%{opacity:1;transform:scale(1.03)}}
 @keyframes pn-gira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pn-retrato.pn-trabalha::before{animation:none;opacity:.9;transform:none}.pn-retrato.pn-trabalha::after{animation:none;display:none}}
+.pn-retrato.pn-raio{background:rgba(170,150,255,.22);box-shadow:0 0 0 1.5px rgba(211,198,255,.45)}
+.pn-selo{font-size:calc(var(--pn-lado,36px) * .55);line-height:1;user-select:none}
 .pn-topo{flex:none;display:grid;place-items:center;padding:6px;margin:-6px -2px -6px -6px}
 .gs-leg .pn-retrato{margin-right:6px;vertical-align:-4px}
 .trf-nome .pn-retrato{margin-right:6px;vertical-align:-4px}
@@ -385,10 +432,10 @@ function ligar(d) {
   d.addEventListener("error", e => { trocarPelaReserva(e && e.target); }, true);
 }
 
-const Personagens = {CENTRAL, CENTRAL_SUNA, RESERVADOS, LISTA, SORTEAVEIS, N, NOMES, HOKAGE, HOKAGE_ANTES, KAZEKAGE, TAREFA_MAX, ROTULO_MAX, NINJAS,
+const Personagens = {CENTRAL, CENTRAL_SUNA, CENTRAL_KUMO, RESERVADOS, LISTA, SORTEAVEIS, N, NOMES, HOKAGE, HOKAGE_ANTES, KAZEKAGE, TAREFA_MAX, ROTULO_MAX, NINJAS,
   MAPA_MAX, ASSUNTO_MAX, NOMES_MAX, NOMES_TOTAL, CENTRAIS, ASSUNTO_CENTRAL, CSS, fnv, valido, nomeDe, reserva, indiceDe, semProjetoNoComeco, curta,
-  rotulo, humanizar, cortarNoEspaco, assunto, avatar, fotoCentral, ehHokage, ehKazekage, mapaDosPcs, nomesDosPcs, daNome,
-  ehMaestro, doNotebook, daSessao, ninjaDe, imgHtml, retratoHtml, instalarCss,
+  rotulo, humanizar, cortarNoEspaco, assunto, avatar, fotoCentral, ehHokage, ehKazekage, ehRaikage, mapaDosPcs, nomesDosPcs, daNome,
+  ehMaestro, doNotebook, daSessao, semRepetir, ninjaDe, imgHtml, retratoHtml, instalarCss,
   trocarPelaReserva, ligar, esc, umaLinha, cortar, _esquecerFalhas() { falhou.clear(); }};
 if (typeof module !== "undefined" && module.exports) module.exports = Personagens;
 else raiz.Personagens = Personagens;

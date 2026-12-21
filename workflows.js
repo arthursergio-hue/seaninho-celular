@@ -148,8 +148,18 @@ const bancoV10 = pcs => listaPcs(pcs).some(p => Object.prototype.hasOwnProperty.
 // publica (o Suna vem antes do WIN na lista, parado). Com uma central só, ou sem o pcs.js (a casca troca um arquivo por
 // vez), a primeira que publica, como era. agora: o relógio da página (o online() de 150 s).
 const PcsMod = () => (typeof module !== "undefined" && module.exports ? (() => { try { return require("./pcs.js"); } catch (e) { return null; } })() : raiz.Pcs);
+// 19/12 (o cético da Kumo, K7): as máquinas (a VPS, a Kumo, que publica a orquestra do Raikage) ficam de fora, como no
+// orquestraDe da página: com a Kumo a única a publicar a orquestra, o com[0] a fazia maestro das frentes, do «⚡ Rodar
+// automação» e do «Falar com o maestro» (a regra «a Kumo nunca é a principal», D15). A marca é a do Pcs.ehMaquina (o
+// «kit » do versao ou o bloco maquina), com a mesma regra aqui quando o pcs.js não está.
+const ehMaquina = p => {
+  const P = PcsMod();
+  if (P && typeof P.ehMaquina === "function") { try { return !!P.ehMaquina(p); } catch (e) { /* a regra daqui */ } }
+  const obj = v => !!v && typeof v === "object" && !Array.isArray(v);
+  return obj(p) && (/^kit /.test(String(p.versao || "")) || (obj(p.hoje) && obj(p.hoje.maquina)) || obj(p.maquina));
+};
 function maestroDe(pcs, agora = Date.now()) {
-  const com = listaPcs(pcs).filter(p => painelDe(p).orquestra);
+  const com = listaPcs(pcs).filter(p => painelDe(p).orquestra && !ehMaquina(p));
   let p = com[0];
   const P = com.length > 1 ? PcsMod() : null;
   if (P && typeof P.principal === "function") {

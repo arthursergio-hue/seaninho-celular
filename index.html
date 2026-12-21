@@ -1491,6 +1491,8 @@ body.tela24 #appAviso{z-index:8}
 .dc24-carrega{display:flex;align-items:center;justify-content:center;gap:8px;padding:40px 12px;color:var(--muted)}
 #dcFolha{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;padding:12px 12px calc(var(--bottom) + 12px);background:rgba(2,6,18,.62)}
 #dcFolha .dc-conf{width:100%}
+/* 19/12 (a Kumo como conversa): o ⚡ do Raikage no «Chat vazio» da Kumo sem a central (o .no-rosto do nav_orq.js, maior) */
+.no-rosto.no-raio{font-size:40px;line-height:1;background:rgba(246,215,126,.16)}
 </style>
 <style id="estiloVidroOrq">
 /* ---- 07/12 (o cético do pedido): o cartão de vidro (conta_glass.*, pro-116) em todo lugar do celular (aba Contas e Computadores).
@@ -1547,7 +1549,7 @@ body.tela24 #appAviso{z-index:8}
 
 <main id="app" class="hidden">
   <section id="tabInicio" aria-label="Início"></section>
-  <section id="tabChat" class="hidden" aria-label="Chat do Hokage"><div id="tabChatKages"></div><div id="tabChatKumo" class="hidden"></div><div id="tabChatCorpo"></div></section><!-- kages_chat 18/12: a faixa dos 3 Kages (kages_chat.js) em cima do «Chat vazio» do NavOrq; o #tabChatKumo é a caixa do Raikage (A2) -->
+  <section id="tabChat" class="hidden" aria-label="Chat do Hokage"><div id="tabChatKages"></div><div id="tabChatCorpo"></div></section><!-- kages_chat 18/12: a faixa dos 3 Kages (kages_chat.js) em cima do «Chat vazio» do NavOrq; 19/12 (a Kumo como conversa): saiu o #tabChatKumo, a caixa do Raikage pela fila (o Raikage abre a conversa da central dele, como o Hokage e o Kazekage) -->
   <section id="tabContas" class="hidden" aria-label="Contas e IA"></section>
   <section id="tabClaude" class="hidden" aria-label="Ninjas">
     <div id="contasLista"></div>
@@ -1896,7 +1898,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="galeria_sessoes.js"></script><!-- 07/12: a galeria das sessões no Início, com o print de cada uma (especificação B, 2.3) -->
 <script src="andamento.js"></script><!-- 07/12: o bloco "▶ Andamento" do Início e o indicador na peça da galeria (especificação B, 2.4) -->
 <script src="contas_pc.js"></script><!-- 07/12: a aba Contas (uma aba por PC) e as Contas em resumo no Início -->
-<!-- kages --><script src="kages.js"></script><script src="kages_chat.js"></script><!-- 15/12: os Kages das vilas (Hokage, Kazekage, Raikage) e a VPS como Kumogakure no Contas e IA, com o «💬 Falar com o …» (o envio de sempre: a central do PC ou a fila da VPS); 18/12: o seletor dos Kages no Chat --><!-- /kages -->
+<!-- kages --><script src="kages.js"></script><script src="kages_chat.js"></script><!-- 15/12: os Kages das vilas (Hokage, Kazekage, Raikage) e a VPS como Kumogakure no Contas e IA, com o «💬 Falar com o …» (o envio de sempre: a central do PC; 19/12: a central da Kumo também, o Raikage); 18/12: o seletor dos Kages no Chat --><!-- /kages -->
 <script src="limite.js"></script><!-- 07/12: o cartão de limite em português com o Continuar (o limite.js do Konoha) -->
 <script src="inicio_orq.js"></script><!-- 07/12: a ordem nova do Início e a Batelada no formato da Orquestradora do PC -->
 <!-- foco --><link rel="stylesheet" href="foco.css"><script src="foco.js"></script><!-- 08/12: o painel "🎯 Foco · Trancoso, 4 imagens" no alto do Início (o mesmo da Orquestradora do PC), quando o PC publica hoje.painel.foco --><!-- /foco -->
@@ -1950,7 +1952,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.41";   // esta página (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.41";   // esta página (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -2160,6 +2162,11 @@ const desligando = p => { const ped = Pcs.pedidoDe(pedidos, p.pc); return !!ped 
 // As máquinas ficam à parte: um cartão próprio no Início e no Computadores.
 const pcsDeVerdade = () => Object.values(pcs).filter(p => !Maquinas.ehMaquina(p));
 const maquinas = () => Object.values(pcs).filter(p => Maquinas.ehMaquina(p)).sort((a, b) => a.pc.localeCompare(b.pc));
+// 19/12 (a Kumo como conversa, CONTRATO-kumo-conversa.md §8.1 e D15; o Arthur em 18/12: «Quero que a conversa aqui pelo
+// celular seja igual aos 3 kages»): a VPS continua máquina (o cartão, a fila, a Atividade, sem ⏻ nem microfone), mas passa
+// a publicar a central dela (o Raikage) e as ninjas da fila. Ela entra nos Kages como Konoha e Suna, e NUNCA vira a central
+// do app (o Chat do rodapé, o Para você, as Revisões, as frentes): o ehMaquinaPc separa a linha dela nessas contas.
+const ehMaquinaPc = pc => !!(pc && pcs[pc] && Maquinas.ehMaquina(pcs[pc]));
 const pcAtivo = () => pcsDeVerdade().filter(p => online(p) && !desligando(p)).sort((a, b) => b.visto_em.localeCompare(a.visto_em))[0];
 
 // ---- Desenho -----------------------------------------------------------------------------------
@@ -2169,8 +2176,10 @@ const emRepouso = s => !!(window.Orq && Orq.emRepouso(s.estado) && !s.desligado)
 // personagens 08/12 (o cético): o rosto do repouso é o Naruto Hokage só na central (a do personagemDe); nas outras, o mascote
 // de antes da Orquestradora (o Naruto nunca é dado a outra sessão, PERSONAGENS.md §1). 09/12: a central de Suna (o notebook)
 // é o Kazekage: false (não é a central), true (o Naruto, Konoha) ou "kazekage" (o Orq.ocio põe o rosto dele)
+// 19/12 (a Kumo como conversa): o Raikage ainda não tem rosto de repouso (a arte vem com o konoha-local): o mascote de
+// antes, nunca o Naruto (que é só da central de Konoha)
 function repousoDaCentral(s) {
-  try { const q = s ? personagemDe(s) : null; return q && q.central ? (q.slug === "kazekage" ? "kazekage" : true) : false; } catch (e) { return false; }
+  try { const q = s ? personagemDe(s) : null; return q && q.central && q.slug !== "raikage" ? (q.slug === "kazekage" ? "kazekage" : true) : false; } catch (e) { return false; }
 }
 const chipRepouso = (estado, s) => `<span class="orq-chip">${Orq.ocio({classe: "ch", rotulo: ESTADO[estado] || estado, central: repousoDaCentral(s)})}<span class="orq-txt">${esc(ESTADO[estado] || estado)}</span></span>`;
 const ICONE = {saude:"💧", reuniao:"📅", agenda:"📅", lembrete:"⏰", tarefas:"✅", claude_conta:"⏳", claude_sessoes:"✳️",
@@ -2309,13 +2318,16 @@ function centralDaSessao(s) {   // personagens 08/12: o nomeDeCentral em duas pa
   if (!cen || !cen.nome) return null;
   let doChat = true;
   if (pcsDeVerdade().length > 1 && window.NavOrq && NavOrq.centralParaChat) {
-    const c = NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: Mosaico.centrais(todasSessoes(), mzExtras()),
+    const c = NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: centraisDoChat(),
       sessoes: todasSessoes(), ultimo: ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc]))});
     doChat = !!c && c.pc === s.pc && String(c.id) === String(s.id);
   }
   // 14/12: qual central abre no Chat (o doChat, pela NavOrq.centralParaChat). O nome vai pelo PC, no nomeDeCentral
   return {nome: cen.nome, doChat};
 }
+// 19/12 (D15): as centrais que o Chat do rodapé pode abrir sem escolha no seletor: as dos PCs, sem as das máquinas (com o
+// WIN e o Suna sem sinal, a central viva da Kumo viraria a do Chat). O Raikage abre pelo seletor dos Kages e pelo Menu
+const centraisDoChat = () => (window.Mosaico ? Mosaico.centrais(todasSessoes(), mzExtras()) : []).filter(c => !(c && ehMaquinaPc(c.pc)));
 // 17/12 (a junção dos personagens): pelo PC, como no PC (personagens.py: a central de Konoha é o Hokage, a de Suna o
 // Kazekage; o pedido do Arthur às 13h06 de 09/12: «Lá não chama Hokage, lá vai chamar Kazekage»), o Pcs.nomeDaCentral;
 // sem o pcs.js novo (a casca troca um arquivo por vez), o PC no fim da que não é a do Chat, como era
@@ -2353,16 +2365,50 @@ function centralMarcada(s) {
   if (!s || !window.Mosaico || !Mosaico.centralDe) return false;
   try { const cen = Mosaico.centralDe(s, mzExtras()); return !!(cen && cen.nome); } catch (e) { return false; }
 }
+// 19/12 (a Kumo como conversa, §8.1): a central da Kumo (a VPS, pela vila do PC: Pcs.vilaChave, o KonohaVilas da página) é o
+// Raikage, «Raikage (Kumo)», com o selo ⚡ (antes saía «Naruto - Hokage»). Sem o pcs.js novo no cache, como era
 function personagemDe(s) {
   if (!s || !window.Personagens) return null;
   try {
     if (s.pessoal === true || Lista.grupoDe(s.cwd) === "Pessoais") return null;
-    const central = () => Personagens.daSessao(s, {central: true, pcRotulo: Personagens.doNotebook && Personagens.doNotebook(s) ? "Suna" : ""});
+    const kumo = !!(window.Pcs && typeof window.Pcs.vilaChave === "function" && window.Pcs.vilaChave(s.pc) === "kumo");
+    const central = () => kumo ? Personagens.daSessao(s, {central: true, pcRotulo: "Kumo"})
+      : Personagens.daSessao(s, {central: true, pcRotulo: Personagens.doNotebook && Personagens.doNotebook(s) ? "Suna" : ""});
     if (centralMarcada(s)) return central();
     if (sessaoPessoal(s)) return null;
     if (Personagens.ehMaestro && Personagens.ehMaestro(s)) return central();
-    return Personagens.daSessao(s, {projeto: projetoCurto(s), mapa: persMapa()});
+    // 19/12 (os prints da Kumo: duas ninjas «Shikamaru»): a ninja da Kumo vem com o personagem que o agente da Kumo deu
+    // (único entre as da Kumo); se ele repetir o de uma ninja de Konoha ou Suna na tela, o próximo livre (só para ler)
+    const troca = kumo && Personagens.semRepetir ? trocasDaKumo()[String(s.id)] : "";
+    const ver = troca ? {...s, personagem: troca, rotulo: undefined} : s;
+    return Personagens.daSessao(ver, {projeto: projetoCurto(ver), mapa: persMapa()});
   } catch (e) { return null; }
+}
+// 19/12: as trocas da Kumo ({id: slug}, Personagens.semRepetir): as ninjas da Kumo (o personagem do agente dela; sem ele,
+// a reserva pelo id), contra os personagens das ninjas dos PCs na tela; recontado no máximo 1 vez por segundo (o memo
+// já vale durante a conta: o personagemDe das ninjas dos PCs não volta aqui)
+let persKumoMemo = {t: 0, v: {}};
+function trocasDaKumo() {
+  const t = Date.now();
+  if (t - persKumoMemo.t <= 1000) return persKumoMemo.v;
+  persKumoMemo = {t, v: {}};
+  let v = {};
+  try {
+    const usados = new Set(), kumo = [];
+    for (const s of todasSessoes()) {
+      if (!s || s.pessoal === true) continue;
+      if (window.Pcs && typeof Pcs.vilaChave === "function" && Pcs.vilaChave(s.pc) === "kumo") {
+        if (centralMarcada(s) || sessaoPessoal(s)) continue;
+        kumo.push({id: String(s.id), p: Personagens.valido(s.personagem) ? s.personagem : Personagens.reserva(s.id)});
+      } else {
+        const q = personagemDe(s);
+        if (q && !q.central && q.slug) usados.add(q.slug);
+      }
+    }
+    v = Personagens.semRepetir(kumo, usados);
+  } catch (e) { v = {}; }
+  persKumoMemo = {t, v};
+  return v;
 }
 const rotuloDaSessao = s => { const q = personagemDe(s); return q ? q.rotulo : ""; };
 // 18/12 (o contrato dos nomes, §8 do PERSONAGENS.md; pedido do Arthur pelo celular às 06h46: «Ajusta para aqui aparecer os
@@ -3247,8 +3293,11 @@ function blocoSessoes(c, lista) {
 // «🔧 Ação sua» que o Hokage do Chat acabava de pôr no quadro do WIN não aparecia em lugar nenhum. A orquestra continua
 // inteira de um PC só (o Para você, a sessão do maestro e o nome saem do mesmo PC: nada misturado). Com uma central só, ou
 // com o pcs.js de antes no cache do iPhone (a casca troca um arquivo por vez), como era: a primeira que publica.
-function orquestraDe(lista) {
-  const com = (Array.isArray(lista) ? lista : []).filter(p => p && (painelDe(p) || {}).orquestra);
+// 19/12 (a Kumo como conversa, D15): a orquestra que a Kumo publica (a do Raikage, com o para_voce vazio) nunca é a do app:
+// as máquinas ficam de fora, a não ser na orquestra de um PC só (o orquestraDoPc, com {maquina: true}: a da própria VPS)
+function orquestraDe(lista, opcoes) {
+  const todas = (Array.isArray(lista) ? lista : []).filter(p => p && (painelDe(p) || {}).orquestra);
+  const com = opcoes && opcoes.maquina ? todas : todas.filter(p => !Maquinas.ehMaquina(p));
   let p = com[0];
   if (com.length > 1 && Pcs.principal) {
     const c = Pcs.principal(com, {online});
@@ -3264,13 +3313,16 @@ function orquestraDe(lista) {
 // que publica, o orquestraDe). Sem o pcs.js novo (a casca troca um arquivo por vez), como era. Desde 18/12 o orquestraDe
 // (o Para você, as Revisões, as frentes e o quadro) também escolhe a principal: o Para você é o do Hokage do Chat.
 // O cético de 14/12: a principal olha se o PC está ligado (o online() daqui): com o WIN desligado, a do Suna ligado.
+// 19/12 (D15): sem as máquinas (o Pcs.principal novo já não escolhe a Kumo; o de antes, no cache do iPhone, escolheria)
 function hokageDe(lista) {
-  const c = Pcs.principal ? Pcs.principal(lista, {online}) : null;
+  const semMaquinas = (Array.isArray(lista) ? lista : []).filter(p => p && !Maquinas.ehMaquina(p));
+  const c = Pcs.principal ? Pcs.principal(semMaquinas, {online}) : null;
   if (!c) return orquestraDe(lista);
   return {...c.orquestra, pc: c.pc, sessao: c.sessao, nomeMaestro: c.base};
 }
-// A orquestra de um PC só (a folha de energia dele, as paradas para fechar dele, a central de um PC na lista)
-const orquestraDoPc = pc => orquestraDe(Object.values(pcs).filter(p => p.pc === pc));
+// A orquestra de um PC só (a folha de energia dele, as paradas para fechar dele, a central de um PC na lista). 19/12: a da
+// Kumo também (a central da VPS, para o balão e o «Em dia» dela)
+const orquestraDoPc = pc => orquestraDe(Object.values(pcs).filter(p => p.pc === pc), {maquina: true});
 // ---- 18/12 (CONTRATO-raio-no-chat, seção A): o Para você juntado -------------------------------------------------------
 // O cético do passo 1 (a v53): com o orquestraDe na central principal, o Para você do OUTRO PC sumia inteiro (o item do
 // Slack que a Carol mandou ao Suna, o #pv=1 do aviso do iPhone, o Esperando você), e com o WIN 3 min sem publicar o
@@ -3290,9 +3342,10 @@ const orquestraDoPc = pc => orquestraDe(Object.values(pcs).filter(p => p.pc === 
 // o NOME segue o do Chat (c.doChat, a central do hokageDe): ela leva «Hokage», sem a vila, e as outras a vila («do Hokage
 // do Suna», «do Hokage do Konoha»). Um «Hokage» só na tela, sempre o mesmo do Chat, e a ordem não troca com o batimento.
 // Sem o hokageDe dentro da lista (o pcs.js de antes no cache), o nome fica com a principal, como era.
+// 19/12 (D15): a central da Kumo não entra no Para você (o quadro dela é vazio, e ela nunca é a principal)
 function pvCentrais(lista = Object.values(pcs)) {
   const todos = Array.isArray(lista) ? lista : [];
-  const com = todos.filter(p => p && p.pc && (painelDe(p) || {}).orquestra);
+  const com = todos.filter(p => p && p.pc && (painelDe(p) || {}).orquestra && !Maquinas.ehMaquina(p));
   if (!com.length) return [];
   const pe = Pcs.principal ? Pcs.principal(com) : null, pr = pe ? pe.pc : (orquestraDe(com) || {}).pc;
   const h = hokageDe(todos), ch = h && com.some(p => p.pc === h.pc) ? h.pc : pr;
@@ -4811,7 +4864,8 @@ function contasIaCtx(lista, agora) {
     kumo: window.Kages ? kageMaquina() : null, kage: window.Kages ? kageInfo : null, pcsMapa: pcs};   // kages 15/12: a aba da Kumo e o Kage de cada PC
 }
 // kages 15/12: o Kage de cada PC é a central que o PC publica (Pcs.centrais, a mesma do Menu e do Chat), achada entre as
-// kages: sessões abertas dele; o Raikage é a máquina da VPS (a linha que o celular já recebe). O Falar sai pelos envios de sempre
+// kages: sessões abertas dele. 19/12 (a Kumo como conversa, §8.1): o Raikage também é a central que a linha da VPS publica
+// kages: (a sessão "raikage", pelo agente da Kumo na própria VPS). O Falar sai pelos envios de sempre
 function kageInfo(p) {   // kages
   const c = Pcs.centrais ? Pcs.centrais(Object.values(pcs), {online}).find(x => x.pc === p.pc) : null;   // kages
   const s = c && c.sessao && window.NavOrq && NavOrq.acharSessao ? NavOrq.acharSessao(todasSessoes(), c.pc, c.sessao) : null;   // kages
@@ -4819,16 +4873,24 @@ function kageInfo(p) {   // kages
     titulo: s ? s.titulo || "" : "", estado: s ? ESTADO_ROT[Lista.estadoDe(s, agoraRede())] || "" : ""};   // kages
 }   // kages
 const kageMaquina = () => maquinas().find(p => window.Kages && Kages.vila(p.pc) === "kumo") || null;   // kages: só a VPS (outra máquina da fila não vira a Kumo)
-const kageAlvo = v => { const p = pcsDeVerdade().find(x => Kages.vila(x.pc) === v); return p ? Kages.kageDoPc(p, kageInfo(p)) : null; };   // kages
+// kages: 19/12 (§8.1): a linha do Kage de cada vila: os PCs de verdade e a máquina da Kumo (a VPS), também antes de ela
+// kages: publicar a central (o Falar fica apagado com «a central da Kumo ainda não ligou»)
+const kageLinha = v => [...pcsDeVerdade(), ...maquinas()].find(x => window.Kages && Kages.vila(x.pc) === v) || null;   // kages
+const kageAlvo = v => { const p = kageLinha(v); return p ? Kages.kageDoPc(p, kageInfo(p)) : null; };   // kages
 // kages_chat 18/12 (o pedido do Arthur às 13h0x: «na aba chat… escolher entre as 3 opções Hokage, kazekage e Raikage»; o
 // kages_chat: contrato seletor-kages, A1): o Kage escolhido fica no aparelho (KagesChat.escolha) e é o que o Chat abre; sem
-// kages_chat: escolha, a principal de hoje (hokageDe, pelo NavOrq.centralParaChat de sempre). Hokage e Kazekage: a central
-// kages_chat: do PC deles (o kageInfo: Pcs.centrais + NavOrq.acharSessao), também com o PC desligado (só para ler); sem
-// kages_chat: central, o «Chat vazio» do NavOrq daquele PC. O Raikage: a conversa da fila da VPS no #tabChat e a caixa
-// kages_chat: dele no #tabChatKumo (passo A2: o envio pela ação maquina/enviar, o recibo pelo Maquinas.lerPedido)
+// kages_chat: escolha, a principal de hoje (hokageDe, pelo NavOrq.centralParaChat de sempre). Cada Kage: a central da vila
+// kages_chat: dele (o kageInfo: Pcs.centrais + NavOrq.acharSessao), também com o PC desligado (só para ler); sem central,
+// kages_chat: o «Chat vazio» do NavOrq daquele PC. 19/12 (a Kumo como conversa, §8.1; o Arthur em 18/12: «Quero que a
+// kages_chat: conversa aqui pelo celular seja igual aos 3 kages»): o Raikage é a central da Kumo, como o Hokage e o
+// kages_chat: Kazekage (saíram a conversa da fila e a caixa própria, o #tabChatKumo); sem ela, o ⚡ e o porquê no #tabChat
 const kcTem = () => !!(window.KagesChat && window.Kages);   // kages_chat: a casca sem o kages_chat.js fica no Chat de sempre
 const kcEscolha = () => kcTem() ? KagesChat.escolha() : "";   // kages_chat
-const kcPc = v => (v === "konoha" || v === "suna") ? pcsDeVerdade().find(x => Kages.vila(x.pc) === v) || null : null;   // kages_chat
+const kcVila = v => v === "konoha" || v === "suna" || v === "kumo";   // kages_chat: 19/12, a Kumo como as outras
+const kcPc = v => kcVila(v) ? kageLinha(v) : null;   // kages_chat
+// kages_chat: 19/12 (§8.1): as linhas do seletor, os PCs de verdade e as máquinas que publicam a central (hoje.painel.orquestra:
+// kages_chat: a Kumo com o Raikage); a máquina sem central vai no d.maquina, para o cinza com o porquê
+const kcLinhas = () => [...pcsDeVerdade(), ...maquinas().filter(p => !!(painelDe(p) || {}).orquestra)];   // kages_chat
 function kcCentral() {   // kages_chat: undefined = sem escolha (a regra de sempre); null = o #tabChat; senão {pc, id}
   const v = kcEscolha();   // kages_chat
   if (!v) return undefined;   // kages_chat
@@ -4839,41 +4901,44 @@ function kcUltimo() {   // kages_chat: o «Chat vazio» do PC escolhido (o «Rea
   const v = kcEscolha(), p = kcPc(v);   // kages_chat
   // kages_chat: 18/12 (o cético do A2): Hokage ou Kazekage escolhido e o PC dele fora da lista: um «Chat vazio» sem PC (nunca o
   // ultimoParaChat, que pode ser a central do outro PC, com o «Reabrir» e o nome errados)
-  if (!p) return v === "konoha" || v === "suna" ? {pc: "", sessao: ""} : null;   // kages_chat
+  if (!p) return kcVila(v) ? {pc: "", sessao: ""} : null;   // kages_chat
+  // kages_chat: 19/12: a central da Kumo não se «reabre» pelo celular (a VPS não abre sessão por pedido): sem o PC, sem o Reabrir
+  if (v === "kumo") return {pc: "", sessao: ""};   // kages_chat
   return ultimoDoPc(p.pc) || {pc: p.pc, sessao: ""};   // kages_chat
 }   // kages_chat
 // kages_chat: o nome do Kage escolhido, também com o PC fora da lista (18/12, o cético do A2)
-const kcNome = () => { const v = kcEscolha(); return v === "konoha" || v === "suna" ? KagesChat.NOMES[v].titulo : ""; };   // kages_chat: «O Kazekage não está aberto agora»
-const kcDados = () => ({pcs: pcsDeVerdade(), info: kageInfo, sessoes: todasSessoes(), estadoDe: s => Lista.estadoDe(s, agoraRede()),   // kages_chat
-  maquina: kageMaquina(), agora: agoraRede(), pcsMapa: pcs, pedidos});   // kages_chat: os pedidos (A2: a conversa do Raikage)
+const kcNome = () => { const v = kcEscolha(); return kcVila(v) ? KagesChat.NOMES[v].titulo : ""; };   // kages_chat: «O Kazekage não está aberto agora»
+const kcDados = () => ({pcs: kcLinhas(), info: kageInfo, sessoes: todasSessoes(), estadoDe: s => Lista.estadoDe(s, agoraRede()),   // kages_chat
+  maquina: kageMaquina(), agora: agoraRede(), pcsMapa: pcs});   // kages_chat: a máquina da Kumo, para o cinza dela sem a central
 // kages_chat: a faixa na conversa de uma central (#dKages), acesa a do PC dela (o Menu > Hokage também acende), e a última fala vista
 function kcDetalhe(s, cen) {   // kages_chat
   const el = $("dKages");   // kages_chat
   if (!el) return;   // kages_chat
   const v = cen && s && kcTem() ? Kages.vila(s.pc) : "";   // kages_chat
-  if (v === "konoha" || v === "suna") KagesChat.marcarVisto(v, s);   // kages_chat
+  if (kcVila(v)) KagesChat.marcarVisto(v, s);   // kages_chat: 19/12, o Raikage também
   por(el, v ? KagesChat.faixa(v) : "");   // kages_chat
   el.classList.toggle("hidden", !v);   // kages_chat
 }   // kages_chat
-// kages_chat: a faixa no alto do #tabChat (o «Chat vazio»); com o Raikage, a conversa da fila da VPS no lugar do vazio e a
-// kages_chat: caixa dele no #tabChatKumo (o HTML só muda com o estado da VPS: o texto e o tipo voltam do aparelho).
-// kages_chat: entrando (o toque no Kage, o Chat do rodapé), a conversa rola até o fim
-function kcTabChat(entrando) {   // kages_chat
-  const el = $("tabChatKages"), corpo = $("tabChatCorpo"), cx = $("tabChatKumo");   // kages_chat
+// kages_chat: a faixa no alto do #tabChat (o «Chat vazio» do NavOrq do PC do Kage escolhido). 19/12 (§8.1): saíram a
+// kages_chat: conversa da fila e a caixa do Raikage. A Kumo sem a central aberta: no lugar do Chat vazio do NavOrq (que
+// kages_chat: ofereceria o «Reabrir» e o rosto do Hokage), o ⚡ do Raikage e o porquê («a central da Kumo ainda não ligou»)
+const kcKumoVazio = k => `<div class="no-chatv" data-kc-vazio="kumo"><span class="no-rosto no-raio" aria-hidden="true">⚡</span>`   // kages_chat
+  + `<p class="no-chatv-t">O ${esc(KagesChat.NOMES.kumo.titulo)} não está aberto agora.</p>${k.porque ? `<p class="no-chatv-s">${esc(k.porque)}.</p>` : ""}</div>`;   // kages_chat
+function kcTabChat() {   // kages_chat
+  const el = $("tabChatKages"), corpo = $("tabChatCorpo");   // kages_chat
   if (!el || !kcTem()) return;   // kages_chat
   const o = hokageDe(Object.values(pcs)), v = KagesChat.acesa(kcEscolha(), o && o.pc);   // kages_chat
-  por(el, KagesChat.faixa(v) + (v === "kumo" ? KagesChat.painelKumo() : ""));   // kages_chat
-  const caixa = v === "kumo" && cx && typeof KagesChat.caixaKumo === "function";   // kages_chat: A2
-  if (caixa) { por(cx, KagesChat.caixaKumo()); KagesChat.pintarCaixa(cx, !!entrando); }   // kages_chat
-  if (cx) cx.classList.toggle("hidden", !caixa);   // kages_chat
-  if (corpo) corpo.classList.toggle("hidden", v === "kumo");   // kages_chat
+  const k = v === "kumo" ? KagesChat.kages(kcDados()).find(x => x.vila === "kumo") : null, vazio = !!(k && !k.sessao);   // kages_chat
+  por(el, KagesChat.faixa(v) + (vazio ? kcKumoVazio(k) : ""));   // kages_chat
+  if (corpo) corpo.classList.toggle("hidden", vazio);   // kages_chat
 }   // kages_chat
-// kages_chat: o toque num Kage (a escolha já guardada): a central dele abre por cima; sem central (ou o Raikage), o #tabChat
+// kages_chat: o toque num Kage (a escolha já guardada): a central dele abre por cima; sem central, o #tabChat (19/12: o
+// kages_chat: Raikage também, como os outros)
 function kcEscolher(v, k) {   // kages_chat
-  if (v !== "kumo" && k && k.sessao && k.pc) return abrir(k.pc, k.sessao);   // kages_chat
+  if (k && k.sessao && k.pc) return abrir(k.pc, k.sessao);   // kages_chat
   if (aberta) fechar();   // kages_chat
   mostrarAba("Chat");   // kages_chat
-  kcTabChat(true);   // kages_chat
+  kcTabChat();   // kages_chat
 }   // kages_chat
 // kages: ao Kage de um PC, o enviarLocal de sempre (o balão na conversa da central, a fila sem rede, o ✓ e o ✓✓), direto
 async function kageEnviarPc(alvo, corpo) {   // kages
@@ -5024,7 +5089,7 @@ function lembrarMaestro() {
     let mudou = false;
     const mapa = {...ultimosMaestros};
     for (const c of Pcs.centrais(lista, {online})) {
-      if (!c.sessao) continue;
+      if (!c.sessao || c.maquina || ehMaquinaPc(c.pc)) continue;   // 19/12: a central da Kumo não se «reabre» (a VPS não abre sessão pelo celular)
       const s = ((pcs[c.pc] && pcs[c.pc].sessoes) || []).find(x => x.id === c.sessao), ant = mapa[c.pc];
       const novo = {pc: c.pc, sessao: c.sessao, cwd: (s && s.cwd) || (ant && ant.cwd) || "", nome: c.base};
       if (!ant || ["pc", "sessao", "cwd", "nome"].some(k => ant[k] !== novo[k])) { mapa[c.pc] = novo; mudou = true; }
@@ -5049,8 +5114,9 @@ function ultimoDoPc(pc) {
 }
 // O Chat vazio (o nav_orq) reabre a última central de um PC LIGADO: a principal, se o PC dela está ligado; senão a de
 // outro PC ligado (o WIN desligado e o hokage do Suna fechado: o "Reabrir" aponta para o Suna); senão a principal
+// 19/12 (D15): nunca a de uma máquina (a Kumo)
 function ultimoParaChat() {
-  const ligado = pc => !!(pcs[pc] && online(pcs[pc]));
+  const ligado = pc => !!(pcs[pc] && online(pcs[pc]) && !ehMaquinaPc(pc));
   if (ultimoMaestro && ultimoMaestro.pc && ligado(ultimoMaestro.pc)) return ultimoMaestro;
   return Object.values(ultimosMaestros).find(m => m && m.pc && m.sessao && ligado(m.pc)) || ultimoMaestro;
 }
@@ -6304,9 +6370,15 @@ const horaDe = t => t ? new Date(t * 1000).toLocaleTimeString("pt-BR", {hour: "2
 
 // chat_reserva 11/12: no chat reserva e na sessão pessoal o texto vai como está, sem o ✨ Melhorar (que passa pela IA do
 // chat_reserva: Seaninho no IA Hub da Seazone: o texto pessoal não pode ir, e o chat reserva existe para quando algo está fora)
-const semIa = s => !!(s && ((window.ChatReserva && ChatReserva.ladoDe(s)) || s.pessoal === true || (window.Lista && Lista.grupoDe(s.cwd) === "Pessoais")));
+// 19/12 (a Kumo como conversa, D12): e na sessão que diz sem_ia (a central e as ninjas da Kumo: o ✨ Melhorar é IA do PC,
+// e com ele ligado a mensagem ao Raikage virava um pedido «novo» que a Kumo não reescreve)
+const semIa = s => !!(s && (s.sem_ia === true || (window.ChatReserva && ChatReserva.ladoDe(s)) || s.pessoal === true || (window.Lista && Lista.grupoDe(s.cwd) === "Pessoais")));
+// 19/12 (D13): a sessão que diz sem_anexo (a Kumo, na v1) não recebe imagem nem PDF: o 📎, a câmera, as várias imagens e o
+// PDF somem, com esta nota no «+»
+const SEM_ANEXO = "A Kumo ainda não recebe imagem nem PDF.";
+const semAnexo = s => !!(s && s.sem_anexo === true);
 // chat_reserva: o modelo da conversa não aceita imagem (o Nemotron; o "sem imagem" da lista): a frase do porquê, ou ""
-const imagemBarrada = s => { const cr = window.ChatReserva && s ? ChatReserva.info(s) : null; return cr && !cr.imagem ? (cr.lado === "nemotron" ? "O Nemotron não lê imagem: mande em texto (ou use o chat do IA Hub)." : "O modelo escolhido não lê imagem: troque o modelo ou mande em texto.") : ""; };
+const imagemBarrada = s => { if (semAnexo(s)) return SEM_ANEXO; const cr = window.ChatReserva && s ? ChatReserva.info(s) : null; return cr && !cr.imagem ? (cr.lado === "nemotron" ? "O Nemotron não lê imagem: mande em texto (ou use o chat do IA Hub)." : "O modelo escolhido não lê imagem: troque o modelo ou mande em texto.") : ""; };
 const micBarrado = s => { const cr = window.ChatReserva && s ? ChatReserva.info(s) : null; return !!(cr && cr.pessoal); };   // chat_reserva 11/12 (o cético): o 🎤 transcreve pelo IA Hub; na conversa pessoal do chat reserva (o Nemotron) ele some
 function micDoChat() { const m = document.querySelector('#dCompor .mic'), t = $("texto"); if (m && t) m.classList.toggle("hidden", (!!(t.value.trim() || anexos.length) && !gravando) || micBarrado(sessaoAberta())); }
 
@@ -6405,7 +6477,11 @@ function desenharDetalhe(paraOFim = false) {
   let motivo = "";
   envioBloqueado = "";
   if (!s) motivo = "O ninja não está mais aberto no PC.";
-  else if (!ligado) envioBloqueado = `O ${nomeCurtoPc(s.pc)} está desligado (visto ${ha(new Date(pcs[s.pc] ? pcs[s.pc].visto_em : 0).getTime())}). Pode escrever: a mensagem fica na caixa até ele ligar.`;
+  // 19/12 (a revisão da Kumo como conversa): a VPS não desliga; sem sinal, quem parou foi o agente da Kumo (a frase do Kage
+  // dela, «a Kumo está sem sinal»), nunca «O Kumo está desligado… até ele ligar»
+  else if (!ligado) envioBloqueado = ehMaquinaPc(s.pc)
+    ? `A ${nomeCurtoPc(s.pc)} está sem sinal (vista ${ha(new Date(pcs[s.pc].visto_em).getTime())}). Pode escrever: a mensagem fica na caixa até ela voltar.`
+    : `O ${nomeCurtoPc(s.pc)} está desligado (visto ${ha(new Date(pcs[s.pc] ? pcs[s.pc].visto_em : 0).getTime())}). Pode escrever: a mensagem fica na caixa até ele ligar.`;
   else if (enquete || respondePerm) motivo = "";
   // 0.9.0.15: não existe mais "só entrego no VS Code". Com o agente 0.9.0.15 no PC da sessão vale o "entregavel" dele
   // e, sem caminho, o porquê que ele dá (motivo_entrega); com o de antes, fora do VS Code, o aviso é atualizar o PC.
@@ -6425,6 +6501,7 @@ function desenharDetalhe(paraOFim = false) {
   // caixa 12/12: o anexo só com o agente novo (antes, o 📎 sumia; agora o «+» fica, sem as linhas do anexo); chat_reserva 11/12:
   // nem no modelo que não lê imagem (antes, o 📎 sumia; agora só as linhas do anexo saem, com a nota)
   anexoPode = !!(s && agenteNovo(s.pc)) && !(cr && !cr.imagem);
+  if (semAnexo(s)) anexoPode = false;   // 19/12 (D13): nem na Kumo (sem_anexo)
   // melhorias 12/12 (o cético): a caixa cheia ocupa o lugar da conversa; com a caixa escondida (a enquete, a permissão, o
   // rascunho, o PC sem entrega), ela fecha e a conversa volta (o texto fica). A caixa que volta (a enquete respondida) se
   // mede de novo: escondida, ela não tem altura
@@ -7244,9 +7321,11 @@ async function reusoDoPedido(p) {
 // Tentar de novo: o mesmo texto e as mesmas imagens, num balão novo; o velho sai da conversa (também depois de recarregar).
 async function reenviarPedido(l) {
   if (!aberta) return;
-  if (!podeMandar()) return avisar("dAviso", ($("dBloqueio").textContent || "Agora não dá para mandar nesta conversa.") + " A mensagem continua aqui.",
-    {erro: true, sessao: aberta.id});
   const s = sessaoAberta(), p = pedidos.find(x => x.id === l.pedido) || {};
+  // 19/12 (a Kumo, sem_anexo): o podeMandar inclui o anexo, falso na Kumo; o texto sem anexo vai de novo pelo podeEscrever
+  const soTexto = semAnexo(s) && !Chat.temAnexo(String(p.mime || ""));
+  if (!(soTexto ? podeEscrever() : podeMandar())) return avisar("dAviso", ($("dBloqueio").textContent || "Agora não dá para mandar nesta conversa.") + " A mensagem continua aqui.",
+    {erro: true, sessao: aberta.id});
   reenviados.add(l.pedido);
   ocultar(l.pedido);
   const n = notasMaestro.find(x => x.pedido && x.pedido === l.pedido);   // a resposta a um item do Para você: o aviso vai junto
@@ -7261,7 +7340,9 @@ async function reenviarPedido(l) {
 // Dá para mandar agora para a sessão aberta (a caixa de escrever e o 📎 estão na tela)?
 let envioBloqueado = "";   // 0.8.9: o PC desligado: a caixa fica, o enviar avisa
 let anexoPode = false;   // caixa 12/12: o agente do PC desta conversa aceita foto e PDF (antes, o #dClipe visível dizia isso)
-const podeMandar = () => !!aberta && !envioBloqueado && !$("dCompor").classList.contains("hidden") && anexoPode;
+// 19/12: o podeEscrever é a mesma conta sem o anexo (o «Tentar de novo» do texto na Kumo, que não recebe anexo)
+const podeEscrever = () => !!aberta && !envioBloqueado && !$("dCompor").classList.contains("hidden");
+const podeMandar = () => podeEscrever() && anexoPode;
 
 // ---- 0.8.8: as tabelas do Claude (markdown.js): cartões ou tabela, Copiar, tela cheia com pinça, deitada e tema claro ----
 // A escolha Cartões | Tabela vale para todas (fica no celular); sem escolha, o CSS decide: cartões no celular em pé
@@ -7554,6 +7635,7 @@ function escreverCorrecoes() {
 async function mandarPdf(arquivo) {
   const s = sessaoAberta();
   if (!arquivo || !s) return;
+  if (semAnexo(s)) return erroMic("texto", SEM_ANEXO);   // 19/12 (D13): a Kumo ainda não recebe PDF
   if (Lista.compararVersao((pcs[s.pc] || {}).versao, AGENTE_PDF) < 0)
     return erroMic("texto", `Para mandar PDF, o ${s.pc} precisa do Seaninho no celular ${AGENTE_PDF}.`);
   if (arquivo.size > 20 * 1048576) return erroMic("texto", `O PDF tem ${mb(arquivo.size)}: o limite é 20 MB.`);
@@ -7705,6 +7787,7 @@ async function adicionarImagens(arquivos) {
   const s = sessaoAberta(), varias = !!(s && agenteNovo(s.pc, AGENTE_IMAGENS)), max = varias ? Chat.MAX_IMAGENS : 1;
   let lista = Array.from(arquivos || []), aviso = "";
   if (!lista.length) return;
+  if (semAnexo(s)) return erroMic("texto", SEM_ANEXO);   // 19/12 (D13): a Kumo ainda não recebe imagem (a galeria, a câmera, o colar)
   if (!varias) {
     if (lista.length > 1) aviso = `Para mandar várias imagens numa mensagem, o ${s ? s.pc : "PC"} precisa do Seaninho no celular ${AGENTE_IMAGENS}; vai a primeira.`;
     anexos = []; lista = lista.slice(0, 1);
@@ -7736,7 +7819,7 @@ function desenharAnexos() {
   const caixa = $("dAnexo"), s = sessaoAberta(), n = anexos.length;
   caixa.classList.toggle("hidden", !n);
   if (!n) { caixa.innerHTML = ""; return; }
-  const mais = n < Chat.MAX_IMAGENS && s && agenteNovo(s.pc, AGENTE_IMAGENS);
+  const mais = n < Chat.MAX_IMAGENS && s && agenteNovo(s.pc, AGENTE_IMAGENS) && !semAnexo(s);   // 19/12: nem na Kumo
   caixa.innerHTML = anexos.map((a, i) => `<div class="anexo-foto" data-anexo="${i}">
       <img src="${esc(a.mini)}" alt="Imagem ${i + 1} de ${n}" draggable="false">
       <button class="anexo-tirar" data-tirar="${i}" aria-label="Tirar a imagem ${i + 1}">✕</button>
@@ -9880,6 +9963,9 @@ function balaoComRaio(texto, s, l, comVivo) {
   const Md = window.Markdown;
   const r = comVivo && Md && typeof Md.partirVivoComAcoes === "function" ? Md.partirVivoComAcoes(texto) : Chat.marcacaoComAcoes(texto);
   if (!r.blocos.length) return r.html;
+  // 19/12 (a Kumo como conversa, §8.1): na sessão de uma máquina (o Raikage e as ninjas da Kumo) nada roda pelo celular: só o
+  // Copiar, sem o ⚡ e sem a frase «⚡ aparece quando a Ação sua chegar» (o Para você da Kumo é vazio e a VPS não roda o ⚡)
+  if (s && ehMaquinaPc(s.pc)) return r.html.replace(/<!--rd:(\d+):(bt|pe)-->/g, "");
   const cen = temV24() && Rodar.itemDoBloco ? centralDoBalao(s) : null;
   // 18/12: a hora da fala (a do 1º e a do último bloco juntado) e os blocos dela, para o item com senha da Konoha
   const fala = {t: l && typeof l.t === "number" ? l.t : 0, tf: l && typeof l.tf === "number" ? l.tf : 0, blocos: r.blocos};
@@ -10139,7 +10225,7 @@ function mostrarAba(nome) {
   $("gear").classList.toggle("on", nome === "Ajustes");
   // 07/12: + o Contas e o Chat (especificação B); a seção que a casca ainda não tem não quebra o resto
   ["Inicio", "Claude", "Workflows", "Hoje", "Pedir", "Copias", "Feed", "Ajustes", "Contas", "Chat"].forEach(t => { const el = $("tab" + t); if (el) el.classList.toggle("hidden", t !== nome); });
-  if (nome === "Chat") kcTabChat(true);   // kages_chat 18/12: a faixa dos Kages (e a conversa do Raikage, rolada até o fim) no #tabChat
+  if (nome === "Chat") kcTabChat();   // kages_chat 18/12: a faixa dos Kages no #tabChat (19/12: a conversa da fila saiu)
   if (frAberta && nome !== "Workflows") fecharFrente();   // 0.9.0.4
   if (pvFolha && nome !== "Inicio") fecharPvFolha();      // pro-105
   window.scrollTo(0, 0);
@@ -10731,7 +10817,8 @@ if (window.Espaco && window.InicioOrq) { Object.assign(Espaco.ROTULOS, InicioOrq
 const espacoTela = window.Espaco ? Espaco.ligar({raiz: () => $("tabInicio"), blocos: () => PAINEL_BLOCOS, conta: () => prefs.espaco,
   contaLida: () => !!corte.inteiroEm, agora: agoraBanco, rpc, store, avisar: (msg, o) => avisar("appAviso", msg, o),
   abrirFolha: html => { folhaEscolher = null; $("folha").innerHTML = html; $("folhaFundo").classList.remove("hidden"); }}) : null;
-if (window.Sobras) Sobras.ligar({aberta: () => aberta, linha: id => linhasNaTela.get(id), conversa: () => (sessaoAberta() || {}).conversa || [],
+// 19/12 (o crítico das funções, R2): e a sessão aberta (o sem_ia da Kumo esconde o ✨ Sugerir respostas, como o ✨ Melhorar)
+if (window.Sobras) Sobras.ligar({aberta: () => aberta, sessao: () => sessaoAberta(), linha: id => linhasNaTela.get(id), conversa: () => (sessaoAberta() || {}).conversa || [],
   pcLigado: pc => !!(pcs[pc] && online(pcs[pc])), pcCurto: nomeCurtoPc, rpc, esperarPedido, responder: responderA,
   avisar: (msg, o) => avisar("dAviso", msg, {...o, ...chatAviso()}), foto: () => Marcar.atualFoto(), avisoVisor: Marcar.avisoVisor, blobDe: Marcar.blobDe});
 
@@ -10740,8 +10827,9 @@ if (window.Sobras) Sobras.ligar({aberta: () => aberta, linha: id => linhasNaTela
 // nenhuma, o #tabChat com o "Reabrir". O Menu é a folha com a busca e as seções onde moram as abas que saíram do rodapé.
 if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"), chatVazio: $("tabChatCorpo") || $("tabChat"), store, aba: () => aba, mostrarAba,
   // 14/12 (o Hokage do WIN): o Chat abre a central principal (hokageDe); a do Suna fica na seção Hokage do Menu (centraisDoMenu)
-  // kages_chat 18/12: com um Kage escolhido no seletor do Chat, a central dele (ou o #tabChat do PC dele, ou o do Raikage)
-  central: () => { const k = kcCentral(); return k !== undefined ? k : NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: window.Mosaico ? Mosaico.centrais(todasSessoes(), mzExtras()) : [],   // kages_chat
+  // kages_chat 18/12: com um Kage escolhido no seletor do Chat, a central dele (ou o #tabChat do PC dele); sem escolha, a
+  // kages_chat: regra de sempre, sem as centrais das máquinas (19/12, D15: com o WIN e o Suna sem sinal, nunca o Raikage)
+  central: () => { const k = kcCentral(); return k !== undefined ? k : NavOrq.centralParaChat({orquestra: hokageDe(Object.values(pcs)), centrais: centraisDoChat(),   // kages_chat
     sessoes: todasSessoes(), ultimo: ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc]))}); },   // kages_chat
   ultimo: () => kcUltimo() || ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc])), nome: () => kcNome() || nomeHokage(),   // kages_chat
   abrir: (pc, id) => abrir(pc, id), reabrirHokage: pc => reabrirMaestro(pc), sessoes: () => todasSessoes(), nomeDe: nomeDaSessao,   // 07/12 (F1): a busca acha "hokage"
@@ -10766,20 +10854,18 @@ if (window.GaleriaSessoes) GaleriaSessoes.ligar({doc: document, todas: $("galeri
 // 07/12: a aba Contas (contas_pc.js): o toque na linha do resumo do Início abre a aba daquele PC; toque, setas e deslize
 // trocam o PC; a aba escolhida fica no aparelho (seaninho.contas.aba)
 if (window.ContasPc) ContasPc.ligar({doc: document, store, mostrarAba, desenhar: () => desenharContas()});
-// kages 15/12: o «💬 Falar com o <Kage>» abre a folha de sempre (#folha); ao Raikage, a ação maquina/enviar (cel_pedir) e o
-// kages: recibo pelo Maquinas.lerPedido; aos Kages dos PCs, o kageEnviarPc e o recibo pelo estado do pedido (Chat.estadoDoPedido)
+// kages 15/12: o «💬 Falar com o <Kage>» abre a folha de sempre (#folha): o kageEnviarPc e o recibo pelo estado do pedido
+// kages: (Chat.estadoDoPedido). 19/12 (§8.1): ao Raikage também (a central da Kumo, o mesmo envio direto à sessão "raikage";
+// kages: o recibo pelas frases do agente da Kumo); saíram o maquina() e o pedirKumo (a ação maquina/enviar à fila da VPS)
 if (window.Kages) Kages.ligar({doc: document, folha: () => $("folha"), fundo: () => $("folhaFundo"),   // kages
   abrir: html => { fecharFolha(); $("folha").innerHTML = html; $("folhaFundo").classList.remove("hidden"); }, fechar: () => fecharFolha(),   // kages
-  store, agora: () => agoraRede(), alvo: kageAlvo, maquina: kageMaquina, pcsMapa: () => pcs, enviarPc: kageEnviarPc,   // kages
-  pedirKumo: (pc, r) => rpc("cel_pedir", {pc, tipo: "acao", titulo: r.titulo, texto: r.texto}), pedido: id => pedidos.find(x => x.id === id) || null,   // kages
+  store, agora: () => agoraRede(), alvo: kageAlvo, pcsMapa: () => pcs, enviarPc: kageEnviarPc,   // kages
+  pedido: id => pedidos.find(x => x.id === id) || null,   // kages
   olhar: id => olharPedido(id), volta: () => voltaJa(), rede: () => rede.ok !== false, tirarBalao: kageTirarBalao,   // kages
   avisar: (m, erro) => avisar("appAviso", m, erro ? {erro: true} : {})});   // kages
-// kages_chat 18/12: o toque num dos 3 Kages do Chat guarda a escolha (seaninho.chat.kage) e abre a conversa dele (kcEscolher)
-// kages_chat: A2, a caixa do Raikage no Chat: o envio pela ação maquina/enviar (o cel_pedir, como o «Falar com o Raikage» do
-// kages_chat: kages.js) e o recibo pelo Maquinas.lerPedido do pedido na lista de pedidos
-if (kcTem()) KagesChat.ligar({doc: document, store, dados: kcDados, escolher: kcEscolher,   // kages_chat
-  pedirKumo: (pc, r) => rpc("cel_pedir", {pc, tipo: "acao", titulo: r.titulo, texto: r.texto}), pedido: id => pedidos.find(x => x.id === id) || null,   // kages_chat
-  olhar: id => olharPedido(id), volta: () => voltaJa(), rede: () => rede.ok !== false, redesenhar: () => kcTabChat()});   // kages_chat
+// kages_chat 18/12: o toque num dos 3 Kages do Chat guarda a escolha (seaninho.chat.kage) e abre a conversa dele (kcEscolher).
+// kages_chat: 19/12 (§8.1): saiu o pedirKumo (a caixa do Raikage pela fila): o envio ao Raikage é o da conversa da central
+if (kcTem()) KagesChat.ligar({doc: document, store, dados: kcDados, escolher: kcEscolher});   // kages_chat
 // 07/12: o cartão de limite (limite.js): o Continuar vai pelo MESMO caminho da caixa (mzEnviar: a fila sem rede, o 🕓, o ✓✓),
 // um por aviso; o "Ver sessões paradas" fecha a conversa, volta ao Início e pisca as sessões no limite
 if (window.Limite) Limite.ligar({doc: document, store,

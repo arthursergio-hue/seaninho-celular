@@ -11,6 +11,10 @@
 // menor entre o padrão novo e o teto que ele aceita, nunca o padrão antigo de US$ 2 (cético e fechamento de 13/11).
 // pro-103 (16/11, página v36): o painel "Atividade da VPS" (htmlAtividade, acaoAtividade e alternarAberto, sobre o
 // núcleo comum web/vpsatividade.js); o chip do topo (htmlChip) e o cartão (htmlCartao) abrem o painel com ctx.atividade.
+// 19/12 (a Kumo como conversa, CONTRATO-kumo-conversa.md §3.1 e §8.2): o agente da Kumo roda na própria VPS e publica a
+// linha dela sozinho, direto no banco (o bloco com direto: true e o agente: {versao, conversa_sha12, agente_sha12}). Sem PC
+// no meio, a situação diz «A VPS fala direto com o celular» (nunca «Quem traz a VPS é o …») e a espera de um pedido diz
+// «a VPS ainda não pegou o pedido» (nunca o PC).
 (function (raiz) {
 "use strict";
 
@@ -126,7 +130,7 @@ function normalizar(p) {
   const nome = ehBloco ? texto(b.nome, 40) : texto(p.pc, 40) || texto((b || {}).nome, 40);
   const base = {pc: NOME_RE.test(nome) ? nome : "", vistoEm: ehBloco ? 0 : msDe(p.visto_em), versao: ehBloco ? "" : texto(p.versao, 30)};
   const vazio = {acoes: [], modelos: [], esforcos: [], padrao: {...PADRAO}, orcamento: {...ORC}, kitEntende: null,
-    agenteAntigo: false, batida: null};
+    agenteAntigo: false, batida: null, direto: false, agente: null};
   if (!b) return {...base, carregando: true, formato: FORMATO, rotulo: rotuloDe(base.pc), estado: "", motivo: "", link: "",
     tentado: 0, visto: 0, intervalo_s: 300, por: "", ...vazio, kit: kitDe(base.versao, null)};
   const formato = inteiro(b.formato);
@@ -152,7 +156,16 @@ function normalizar(p) {
     acoes: lista(b.acoes, 4).filter(x => MODOS.includes(x)), modelos: naOrdem(modelosBloco), esforcos,
     padrao: padraoDe(b.padrao, modelosBloco, esforcos),
     orcamento: {min, max, padrao: Math.min(max, Math.max(min, agenteAntigo ? ORC.padrao : num(orc.padrao) ?? ORC.padrao))},
-    kitEntende: typeof b.kit_entende === "boolean" ? b.kit_entende : null, agenteAntigo, batida, kit: kitDe(base.versao, batida)};
+    kitEntende: typeof b.kit_entende === "boolean" ? b.kit_entende : null, agenteAntigo, batida, kit: kitDe(base.versao, batida),
+    direto: b.direto === true, agente: agenteDe(b.agente)};
+}
+// 19/12 (§3.1): o agente da Kumo diz a versão dele e o sha12 dos arquivos instalados na VPS (a deriva com a main). A tela não
+// usa; guardado pela lista branca (a versão em até 30 letras, o sha12 só com 12 letras hexadecimais)
+const SHA12_RE = /^[0-9a-f]{12}$/;
+function agenteDe(a) {
+  if (!obj(a)) return null;
+  const sha = v => typeof v === "string" && SHA12_RE.test(v) ? v : "";
+  return {versao: texto(a.versao, 30), conversa_sha12: sha(a.conversa_sha12), agente_sha12: sha(a.agente_sha12)};
 }
 // v29: os modelos na ordem da tela (opus, sonnet, haiku; o agente 0.9.0.16 publicava haiku, sonnet, opus); um nome que a
 // página não conhece vai depois, na ordem que veio
@@ -203,9 +216,10 @@ function situacao(m, agora, pcs = {}) {
   if (semNoticia) {
     const por = m.por || "PC", pc = obj(pcs) ? pcs[m.por] : null;
     const desligado = obj(pc) && !(agora - msDe(pc.visto_em) < ONLINE_PC_MS);
+    // 19/12 (§8.2): a VPS que publica sozinha (direto) não tem PC que a traga
+    const faixa = m.direto ? `A ${m.rotulo} fala direto com o celular.` : `Quem traz a ${m.rotulo} é o ${por}.${desligado ? ` (o ${por} está desligado)` : ""}`;
     return {cor: "off", texto: m.vistoEm ? `sem notícia desde ${quando(m.vistoEm, agora)}` : "sem notícia",
-      faixa: {tipo: "off", texto: `Quem traz a ${m.rotulo} é o ${por}.${desligado ? ` (o ${por} está desligado)` : ""}`},
-      responde: false, dadosDe, semNoticia: true};
+      faixa: {tipo: "off", texto: faixa}, responde: false, dadosDe, semNoticia: true};
   }
   if (m.carregando) return {cor: "espera", texto: "carregando os dados…", faixa: null, responde: false, dadosDe, semNoticia: false};
   if (m.novo) return {cor: "erro", texto: "formato novo: atualize", faixa: {tipo: "erro", texto: m.motivo}, responde: false, dadosDe, semNoticia: false};
@@ -346,7 +360,9 @@ function htmlCartao(m, ctx = {}) {
   const bt = (modo, rot, cls) => `<button class="btn ${cls}" data-mq="${modo}" data-mq-pc="${pc}" ${pode(modo)}>${rot}</button>`;
   const botoes = m.novo ? "" : `<div class="mq-bts">${bt("enviar", `<span aria-hidden="true">+</span> Mandar tarefa`, "")}
       <div class="mq-bts3">${bt("log", "Ver log", "sec")}${bt("pausar", "Pausar", "sec")}${bt("retomar", "Retomar", "sec")}</div></div>`;
-  const rodape = m.por ? `<p class="mq-rodape">trazida pelo ${esc(m.por)} a cada ${Math.round(m.intervalo_s / 60)} min</p>` : "";
+  // 19/12 (§8.2): a VPS que publica sozinha não é «trazida pelo vps-arthursergio»
+  const rodape = m.direto ? `<p class="mq-rodape">fala direto com o celular</p>`
+    : m.por ? `<p class="mq-rodape">trazida pelo ${esc(m.por)} a cada ${Math.round(m.intervalo_s / 60)} min</p>` : "";
   return `<section class="pcc maq ${s.cor === "off" ? "off" : ""}" data-pc-card="${pc}" aria-label="${esc(m.rotulo)}, máquina de fila">${topo}${faixa}${corpo}${botoes}${rodape}</section>`;
 }
 function secSaude(b) {
@@ -563,6 +579,10 @@ function lerPedido(p, ctx = {}) {
     return {fase: "erro", semResposta: true, msg: "sem resposta em 3 min; o pedido pode ainda sair. Veja o card daqui a pouco."};
   if (!p || p.estado === "novo" || !p.estado) {
     const criado = (p && msDe(p.criado_em)) || ctx.desde || agora;
+    // 19/12 (§8.2): com a VPS direta, quem pega o pedido é ela, não um PC
+    if (m.direto === true) return agora - criado > PEGAR_MS
+      ? {fase: "espera", cancelar: !!p, msg: `a ${rotulo} ainda não pegou o pedido`}
+      : {fase: "espera", msg: `esperando a ${rotulo} pegar…`};
     return agora - criado > PEGAR_MS
       ? {fase: "espera", cancelar: !!p, msg: `o ${por} ainda não pegou o pedido (ele está ligado?)`}
       : {fase: "espera", msg: `esperando o ${por} pegar…`};
@@ -610,7 +630,9 @@ function htmlAtividade(p, ctx = {}) {
   const agora = ctx.agora || Date.now();
   let corpo;
   try {
-    const md = V.modelo(p, Math.floor(agora / 1000), {rotulo: m.rotulo, ...(m.por ? {por: m.por} : {})});
+    // 19/12 (§8.2): na VPS direta, quem lê a VPS é o agente dela (o «por» do bloco é a própria VPS, não um PC)
+    const por = m.direto ? "agente da própria VPS" : m.por;
+    const md = V.modelo(p, Math.floor(agora / 1000), {rotulo: m.rotulo, ...(por ? {por} : {})});
     corpo = V.html(md, {abertos: [...(ctx.abertos || [])], log: m.acoes.includes("log")});
   } catch (e) {
     corpo = ATIVIDADE_FALHOU;

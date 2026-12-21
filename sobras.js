@@ -23,8 +23,13 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const ICONE_COPIAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>';
 
 // ---- ✨ Sugerir respostas ---------------------------------------------------------------------------------------------
-// Só a fala do Claude que já está na conversa (não a minha, não a permissão, não o balão local ou do pedido)
-const podeSugerir = l => !!(l && l.de === "claude" && String(l.texto || "").trim() && !/^(p:|local|perm:|dia:)/.test(String(l.id || "")));
+// Só a fala do Claude que já está na conversa (não a minha, não a permissão, não o balão local ou do pedido).
+// 19/12 (o crítico das funções, R2): e nunca na sessão sem_ia (a central e as ninjas da Kumo: a sugestão é IA do PC, e a
+// Kumo devolve o NAO_SABE, que virava «precisa do agente 0.9.0.18», sem atualização que resolva), como o ✨ Melhorar (o
+// semIa da página). s: a sessão aberta (sem ela, como era)
+const semIa = s => !!(s && s.sem_ia === true);
+const podeSugerir = (l, s) => !!(l && l.de === "claude" && String(l.texto || "").trim() && !/^(p:|local|perm:|dia:)/.test(String(l.id || "")))
+  && !semIa(s);
 const pedidoSugerir = (sessao, mensagem) => ({acao: "sugerir", sessao: String(sessao || "").slice(0, 80), mensagem: String(mensagem || "").slice(0, 120)});
 // A resposta do PC: {"sugestoes": [...], "texto"}; o agente que não conhece a ação dá erro (ou, os antigos, "entregue"
 // com a frase do NAO_SABE). Devolve {lista} ou {erro}.
@@ -91,11 +96,11 @@ const CSS = `
 `;
 
 // ---- a tela (só no navegador) ------------------------------------------------------------------------------------------
-// op: {aberta, linha, conversa, pcLigado, pcCurto, rpc, esperarPedido, avisar, responder, foto, avisoVisor, blobDe}
+// op: {aberta, sessao, linha, conversa, pcLigado, pcCurto, rpc, esperarPedido, avisar, responder, foto, avisoVisor, blobDe}
 //   aberta(): {pc, id} da conversa aberta; linha(id): a linha desenhada (linhasNaTela); conversa(): as mensagens da
 //   sessão aberta; pcLigado(pc), pcCurto(pc); rpc e esperarPedido: os da página; avisar(msg, opções): o #dAviso da
 //   conversa; responder(id): a citação (responderA); foto(): a foto do visor (Marcar.atualFoto); avisoVisor(texto, ms):
-//   o aviso do visor; blobDe(dataUrl): o Marcar.blobDe.
+//   o aviso do visor; blobDe(dataUrl): o Marcar.blobDe. 19/12: sessao(): a sessão aberta (o sem_ia esconde o ✨ Sugerir).
 function ligar(op) {
   const doc = raiz.document;
   if (!doc || !op) return null;
@@ -116,9 +121,10 @@ function ligar(op) {
       if (b) sugerir(menu.dataset.id);   // a página fecha o menu (o item não tem data-menu)
     });
   }
+  const sessaoAberta = () => { try { return typeof op.sessao === "function" ? op.sessao() : null; } catch (e) { return null; } };
   function noMenu(linha) {
     if (!item) return;
-    const ok = !!linha && podeSugerir(op.linha(linha.dataset.id)) && !($("dCompor") && $("dCompor").classList.contains("hidden"));
+    const ok = !!linha && podeSugerir(op.linha(linha.dataset.id), sessaoAberta()) && !($("dCompor") && $("dCompor").classList.contains("hidden"));
     item.classList.toggle("hidden", !ok);
   }
 
@@ -140,7 +146,7 @@ function ligar(op) {
   }
   async function sugerir(id) {
     const ab = op.aberta(), l = op.linha(id);
-    if (!ab || !podeSugerir(l)) return;
+    if (!ab || !podeSugerir(l, sessaoAberta())) return;
     if (!op.pcLigado(ab.pc)) return op.avisar(`O ${op.pcCurto(ab.pc)} está desligado: as respostas vêm dele.`, {erro: true});
     const f = st.faixa;
     if (f && f.fase === "pensando" && f.sessao === ab.id && f.mensagem === l.id) return;   // já está pedida
@@ -259,7 +265,7 @@ function ligar(op) {
 
 // O que a página chama antes do ligar (o cartão é desenhado pelo index.html) e o que os testes usam
 let tela = null;
-const Sobras = {MAX_SUG, podeSugerir, pedidoSugerir, lerSugestoes, htmlFaixa, botoesDoc, pedidoPasta, lerPasta, imagemPronta,
+const Sobras = {MAX_SUG, semIa, podeSugerir, pedidoSugerir, lerSugestoes, htmlFaixa, botoesDoc, pedidoPasta, lerPasta, imagemPronta,
                 podeCopiarImagem, FRASE_AGENTE, CSS,
                 ligar: op => (tela = ligar(op)),
                 noMenu: linha => { if (tela) tela.noMenu(linha); }};

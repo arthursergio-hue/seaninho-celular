@@ -186,13 +186,45 @@ function marcaveis(sessoes, o = {}) {
     // que vai na marca, na cópia e no apelido. 18/12 (o contrato dos nomes, «grande Kankuro, menor 360 altos»): o "ver" é
     // o nome do personagem e o "assunto" vai menor ao lado; o rótulo inteiro fica no personagem (a busca acha por ele)
     const q = personagemDe(s, o);
+    // 19/12 (os prints da Kumo): a etiqueta «só no PC» é das sessões dos PCs (estão no app do Claude, sem caixa daqui); a
+    // ninja da Kumo que não recebe agora (trabalhando, na fila) fica só com o motivo que o agente da Kumo já manda
+    const tag = apagada && !daKumo(s.pc) ? "só no PC" : "";
     itens.push({pc: txt(s.pc), id: txt(s.id), chave: `${txt(s.pc)}|${txt(s.id)}`, nome: rotuloDe(s), base: baseDe(s),
-      titulo: txt(s.titulo), estado, rotulo: ROTULO_LISTA[estado], desde: num(s.desde), apagada, motivo,
+      titulo: txt(s.titulo), estado, rotulo: ROTULO_LISTA[estado], desde: num(s.desde), apagada, motivo, tag,
       linha: apagada ? motivo : `${ROTULO_LISTA[estado]}${quando}${txt(s.pc) ? " · " + pcCurto(s.pc) : ""}`,
       ...(q ? {ver: txt(q.nome) || txt(q.rotulo), assunto: txt(q.assunto), personagem: {slug: txt(q.slug), avatar: txt(q.avatar), rotulo: txt(q.rotulo)}} : {})});
   }
   const lado = it => (pcCentral && mesmoPc(it.pc, pcCentral) ? 0 : 1);
   return itens.sort((a, b) => lado(a) - lado(b) || ORDEM_LISTA[a.estado] - ORDEM_LISTA[b.estado] || b.desde - a.desde);
+}
+// 19/12 (os prints da Kumo, kumo-5-arroba: «o Hokage recebe igual» na caixa do Raikage): o Kage da central aberta, pelo PC
+// da conversa ("pc|id"), o mesmo nome do cabeçalho (o Pcs.nomeDaCentral: o Raikage na Kumo, o Kazekage em Suna, o Hokage em
+// Konoha); sem o pcs.js, o Hokage de sempre
+function pcsMod() {
+  if (raiz.Pcs) return raiz.Pcs;
+  if (typeof require === "function" && typeof module !== "undefined") { try { return require("./pcs.js"); } catch (e) { return null; } }
+  return null;
+}
+function kageDe(chave) {
+  const pc = txt(chave).split("|")[0].trim(), P = pcsMod();
+  if (!pc || !P || !fn(P.nomeDaCentral)) return "Hokage";
+  try { return txt(P.nomeDaCentral("Hokage", pc, true)).trim() || "Hokage"; } catch (e) { return "Hokage"; }
+}
+// a sessão é da Kumo (a VPS, pela vila do PC: o Pcs.vilaChave; sem o pcs.js, a mesma regra dele)
+function daKumo(pc) {
+  const P = pcsMod();
+  if (P && fn(P.vilaChave)) { try { return P.vilaChave(pc) === "kumo"; } catch (e) { /* a regra daqui */ } }
+  return /^vps(?:$|[-_ ])/i.test(txt(pc).trim());
+}
+// 19/12: o realce (o que o Enter marca) só em quem recebe: a partir de i, no sentido do passo (1 desce, -1 sobe, dando a
+// volta), a 1ª que não está apagada; nenhuma recebe: -1 (sem realce)
+function quemRecebe(itens, i, passo = 1) {
+  const n = Array.isArray(itens) ? itens.length : 0;
+  if (!n) return -1;
+  const p = passo < 0 ? -1 : 1;
+  let k = ((Math.floor(num(i)) % n) + n) % n;
+  for (let v = 0; v < n; v += 1, k = (k + p + n) % n) if (objeto(itens[k]) && !itens[k].apagada) return k;
+  return -1;
 }
 // personagens 08/12: o personagem da sessão (o.quem, a função da página; sem ela, o Personagens.daSessao puro). null na
 // pessoal (que nem entra aqui) e sem o personagens.js
@@ -236,30 +268,32 @@ function rostoHtml(base, classe, lado, pers) {
 // a que só recebe no PC mostra só o porquê, inteiro
 const linhaDe = it => (it.ver && !it.apagada && txt(it.titulo).trim() && txt(it.titulo).trim() !== txt(it.ver).trim() ? `${txt(it.titulo).trim()} · ` : "") + txt(it.linha);
 // A lista aberta: o cabeçalho, as linhas de 48 px (rostinho, nome, estado · PC, ponto) e o vazio de cada caso.
+// 19/12: o.kage, o Kage da central aberta («o Raikage recebe igual»); o realce só em quem recebe; a etiqueta é a do item
 function htmlLista(itens, o = {}) {
-  const indice = num(o.indice), marcadas = num(o.marcadas);
-  let h = `<div class="ar-cab"><b>Falar com um ninja</b><span>${marcadas ? `${marcadas} marcado${marcadas > 1 ? "s" : ""}` : "o Hokage recebe igual"}</span></div>`;
+  const indice = o.indice == null ? 0 : Math.floor(num(o.indice)), marcadas = num(o.marcadas), kage = txt(o.kage).trim() || "Hokage";
+  let h = `<div class="ar-cab"><b>Falar com um ninja</b><span>${marcadas ? `${marcadas} marcado${marcadas > 1 ? "s" : ""}` : `o ${esc(kage)} recebe igual`}</span></div>`;
   if (!itens.length) return h + `<div class="ar-vazio">${esc(o.vazio || "Nenhum ninja aberto para marcar agora.")}</div>`;
   h += `<div class="ar-ul">`;
   itens.forEach((it, k) => {
-    const r = rostoHtml(it.base, "ar-rosto", 32, it.personagem), sel = k === indice;
+    const r = rostoHtml(it.base, "ar-rosto", 32, it.personagem), sel = k === indice && !it.apagada;
     h += `<button type="button" class="ar-item${sel ? " sel" : ""}${it.apagada ? " apagada" : ""}" role="option" id="arOp${k}"`
       + ` aria-selected="${sel}"${it.apagada ? ` aria-disabled="true"` : ""} data-ar-escolher="${esc(it.chave)}" data-estado="${esc(it.estado)}" style="--h:${r.h}">`
       + `${r.html}<span class="ar-corpo"><b class="ar-nome">${esc(it.ver || it.nome)}${it.assunto ? `<span class="ar-ass"> ${esc(it.assunto)}</span>` : ""}</b><span class="ar-est">${esc(linhaDe(it))}</span></span>`
       // 07/12 (o cético do pedido, F7): "apagada" lia como "sessão apagada"; ela está aberta, só não recebe daqui
-      + (it.apagada ? `<span class="ar-tag">só no PC</span>` : `<i class="ar-ponto" aria-hidden="true"></i>`) + `</button>`;
+      + (it.apagada ? (it.tag ? `<span class="ar-tag">${esc(it.tag)}</span>` : "") : `<i class="ar-ponto" aria-hidden="true"></i>`) + `</button>`;
   });
   return h + `</div><div class="ar-dica">↑ ↓ escolhem · Enter marca · Esc fecha</div>`;
 }
 // Os chips em cima da caixa: "Para", um chip por sessão marcada (× de 44 px de toque) e a ajuda
-function htmlChips(escolhidas) {
+function htmlChips(escolhidas, o = {}) {
   if (!escolhidas || !escolhidas.length) return "";
+  const kage = txt(o && o.kage).trim() || "Hokage";   // 19/12: o Kage da central aberta
   return `<span class="ar-rot">Para</span>` + escolhidas.map(e => {
     // personagens 08/12: o chip mostra o rótulo do personagem (e.ver); o @ que vai continua com o nome de verdade
     const r = rostoHtml(e.base || e.nome, "ar-rosto mini", 18, e.personagem), ch = txt(e.chave || `${e.pc}|${e.id}`), ver = txt(e.ver) || txt(e.nome);
     return `<span class="ar-chip" style="--h:${r.h}"${e.ver ? ` title="@${esc(e.nome)}"` : ""}>${r.html}<span class="ar-n">@${esc(ver)}</span>`
       + `<button type="button" class="ar-x" data-ar-tirar="${esc(ch)}" aria-label="Tirar a marca de ${esc(ver)}" title="Tirar @${esc(ver)}">×</button></span>`;
-  }).join("") + `<span class="ar-ajuda">o Hokage também recebe; a resposta de cada uma volta aqui</span>`;
+  }).join("") + `<span class="ar-ajuda">o ${esc(kage)} também recebe; a resposta de cada uma volta aqui</span>`;
 }
 
 // ---- 3. Mandar -----------------------------------------------------------------------------------------------------
@@ -466,13 +500,13 @@ const id8 = t => cps(txt(t).replace(/^ar-/, "")).slice(0, 8).join("");
 function linhasDaPergunta(rec, itens, pergunta, o) {
   const tBase = (num(pergunta.t) || num(rec.criado)) + 0.002;
   const hora = o.horaDe(num(pergunta.t) || num(rec.criado)), trecho = trechoDe(pergunta.texto);
-  const info = {rec: rec.id, celular: !!rec.celular, hora, trecho, n: itens.length};
+  const info = {rec: rec.id, celular: !!rec.celular, hora, trecho, n: itens.length, kage: kageDe(rec.conversa)};
   if (itens.length === 1) {
     const i = itens[0];
     const t = i.texto && i.estado === "respondeu" && i.t ? i.t : tBase;
     return [{tipo: "msg", id: `dir-${id8(rec.id)}-${id8(i.sid)}`, de: "sessao", nome: i.base, pcSessao: i.pc, sid: i.sid,
       texto: i.texto, t, cita: {nome: "Você", hora, trecho},
-      grExtra: {topo: faixaHtml(i, rec.id), fim: i.estado === "falhou" ? falhaHtml(rec.id, i, rec.celular) : ""},
+      grExtra: {topo: faixaHtml(i, rec.id), fim: i.estado === "falhou" ? falhaHtml(rec.id, i, rec.celular, info.kage) : ""},
       arroba: {...info, item: i}}];
   }
   return [{tipo: "msg", id: `dir-${id8(rec.id)}`, de: "direcionada", texto: "", t: tBase, arroba: {...info, sessoes: itens}}];
@@ -535,7 +569,9 @@ function injetar(linhas, s, o = {}) {
     if (k < 0) continue;   // a pergunta fora da janela: nada
     usados.add(k);
     out[k] = {...out[k], para: reg.para.map(i => ({nome: txt(i.nome), id: cps(i.sid).slice(0, 8).join(""), base: txt(i.base || i.nome)}))};
-    depois.set(k, linhasDaPergunta({id: reg.id, criado: reg.criado, celular: true}, itensDoReg(reg, ctxL), out[k], ctxL));
+    // 19/12: com a conversa (o Kage dela na nota do «não entrou»)
+    depois.set(k, linhasDaPergunta({id: reg.id, criado: reg.criado, celular: true, conversa: `${txt(s.pc)}|${txt(s.id)}`},
+      itensDoReg(reg, ctxL), out[k], ctxL));
   }
   // 3. as do Konoha do PC: os chips já; o bloco com o agente 0.9.0.34 (s.direcionadas); sem ele, a nota
   const vivo = versaoMin(versao, AGENTE_VIVO), itUsados = new Set();
@@ -550,7 +586,8 @@ function injetar(linhas, s, o = {}) {
     if (it) {
       itUsados.add(it); konoha.push(it);
       out[k] = {...l, para};
-      depois.set(k, linhasDaPergunta({id: txt(it.id), criado: num(it.criado), celular: false}, itensDoKonoha(it, ctxL), out[k], ctxL));
+      depois.set(k, linhasDaPergunta({id: txt(it.id), criado: num(it.criado), celular: false, conversa: `${txt(s.pc)}|${txt(s.id)}`},
+        itensDoKonoha(it, ctxL), out[k], ctxL));
     } else out[k] = {...l, para, ...(vivo ? {} : {arNota: true})};
   });
   // 4. a cópia informativa que o Konoha digitou no Hokage some quando o bloco dela está aqui (sem_copias, direcionar.py:455)
@@ -584,8 +621,10 @@ function faixaHtml(i, recId = "") {
 }
 // O "não entrou": o porquê, que o Hokage já está com a pergunta e o "Tentar de novo" (só as perguntas feitas daqui).
 // 07/12 (A1): a cópia que ficou horas sem rede: a mensagem ao Hokage também ficou parada (a página não a manda sozinha)
-function falhaHtml(recId, i, celular) {
-  const nota = i.motivo === MOTIVO_VELHA_REDE ? "A mensagem ao Hokage também ficou parada: confira o balão dela." : "O Hokage já está com a pergunta.";
+// 19/12: kage, o da central da conversa da pergunta (kageDe do rec.conversa: «O Raikage já está com a pergunta.»)
+function falhaHtml(recId, i, celular, kage = "Hokage") {
+  const k = txt(kage).trim() || "Hokage";
+  const nota = i.motivo === MOTIVO_VELHA_REDE ? `A mensagem ao ${k} também ficou parada: confira o balão dela.` : `O ${k} já está com a pergunta.`;
   return `<div class="ar-falha"><span class="ar-motivo">${esc(i.motivo || "a mensagem não entrou nesse ninja")}</span>`
     + `<span class="ar-nota">${esc(nota)}</span>`
     + (celular ? `<button type="button" class="ar-refaz" data-ar-refazer="${esc(`${recId}|${i.sid}`)}">Tentar de novo</button>`
@@ -625,7 +664,7 @@ function cartaoHtml(info, i) {
     h += `<div class="ar-card-espera">${esc(espera)}</div>`;
   }
   if (info.celular) h += naoMandarHtml(info.rec, i);
-  if (i.estado === "falhou") h += falhaHtml(info.rec, i, info.celular);
+  if (i.estado === "falhou") h += falhaHtml(info.rec, i, info.celular, info.kage);
   return h + `</div>`;
 }
 function blocoHtml(id, info, itens, horaPergunta) {
@@ -699,15 +738,16 @@ function pintarLista() {
   const lista = el("lista"), campo = el("campo");
   if (!lista) return;
   const todas = itensTela(), itens = livresDe(todas, estado.escolhidas, estado.filtro);
-  estado.indice = Math.max(0, Math.min(estado.indice, itens.length - 1));
+  // 19/12: o realce só em quem recebe (a apagada do começo da lista passa a vez à 1ª que recebe)
+  estado.indice = quemRecebe(itens, Math.max(0, Math.min(estado.indice, itens.length - 1)));
   const vazio = !todas.length ? "Nenhum ninja aberto para marcar agora."
     : livresDe(todas, estado.escolhidas, "").length === 0 ? "Todos já estão marcados." : "Nenhum ninja com esse nome.";
-  const h = htmlLista(itens, {indice: estado.indice, marcadas: estado.escolhidas.length, vazio});
+  const h = htmlLista(itens, {indice: estado.indice, marcadas: estado.escolhidas.length, vazio, kage: kageDe(estado.chave)});
   if (h !== estado.listaHtml || lista.classList.contains("hidden")) { lista.innerHTML = h; estado.listaHtml = h; }
   lista.classList.remove("hidden");
   if (campo) {
     campo.setAttribute("aria-expanded", "true"); campo.setAttribute("aria-controls", lista.id || "dArrobaLista");
-    if (itens.length) campo.setAttribute("aria-activedescendant", `arOp${estado.indice}`); else campo.removeAttribute("aria-activedescendant");
+    if (estado.indice >= 0) campo.setAttribute("aria-activedescendant", `arOp${estado.indice}`); else campo.removeAttribute("aria-activedescendant");
   }
   const b = el("botao");
   if (b) b.setAttribute("aria-expanded", "true");
@@ -798,7 +838,7 @@ function pintarChips() {
   const chips = el("chips"), b = el("botao"), campo = el("campo"), d = el("doc");
   const n = estado.escolhidas.length;
   if (chips) {
-    const h = htmlChips(estado.escolhidas);
+    const h = htmlChips(estado.escolhidas, {kage: kageDe(estado.chave)});
     if (h !== estado.chipsHtml) { chips.innerHTML = h; estado.chipsHtml = h; }
     chips.classList.toggle("hidden", !n);
   }
@@ -815,7 +855,8 @@ function pintarChips() {
 function aplicarPh() {
   const campo = el("campo"), n = estado.escolhidas.length;
   if (!campo) return;
-  if (n) { campo.placeholder = n > 1 ? "Fale com o Hokage e com os ninjas marcados…" : `Fale com o Hokage e com ${estado.escolhidas[0].nome}…`; estado.mudouPh = true; }
+  const kage = kageDe(estado.chave);   // 19/12: o Kage da central aberta
+  if (n) { campo.placeholder = n > 1 ? `Fale com o ${kage} e com os ninjas marcados…` : `Fale com o ${kage} e com ${estado.escolhidas[0].nome}…`; estado.mudouPh = true; }
   else if (estado.mudouPh) { if (!estado.loteOn) campo.placeholder = "Mensagem"; estado.mudouPh = false; }
 }
 function mostrarBotao() {
@@ -1034,7 +1075,8 @@ function tecla(e) {
     const n = livres().length;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault(); e.stopPropagation();
-      if (n) { estado.indice = (estado.indice + (e.key === "ArrowDown" ? 1 : n - 1)) % n; pintarLista(); }
+      // 19/12: as setas pulam as que não recebem daqui (o realce é só de quem recebe)
+      if (n) { const desce = e.key === "ArrowDown"; estado.indice = quemRecebe(livres(), estado.indice + (desce ? 1 : -1), desce ? 1 : -1); pintarLista(); }
       return;
     }
     if ((e.key === "Enter" || e.key === "Tab") && !e.isComposing && !e.shiftKey) {
@@ -1218,6 +1260,7 @@ function ligar(c = {}) {
 
 const Arroba = {MAX, CHAVE, MARCA_FIM, AGENTE_VIVO, NOTA_PC, ROTULO_ESTADO, apelido, montarMarca, tirarMarca, textoDaCopia, consulta,
   semAcento, pessoal, marcaveis, livresDe, htmlLista, htmlChips, preparar, estadoDaSessao, entregaNaConversa, atualizar, injetar,
+  kageDe, daKumo, quemRecebe, falhaHtml,   // 19/12 (os prints da Kumo)
   linha, enfeitar, paraReacoes, podar, lerRegistros, CSS, instalarCss, ligar, naCentral, lote, quantas, ids, depois, encaminhar,
   tique, refazer, cancelar, esc, tirarAvisoApagada, VELHA_S, MOTIVO_VELHA_REDE, MOTIVO_VELHA_DUVIDA, MOTIVO_CANCELADA,
   emVoo: () => estado.emVoo.size,   // 07/12 (A2): a recarga da versão nova espera a cópia em voo
