@@ -341,12 +341,30 @@ function puxar(st, pcs, agora) {
 // 12/11 (reações): o aviso do ⚠️/❓ do Hokage numa mensagem sua ("reacao") não pede nada a mais: o toque abre o chat
 // da central (a conversa desce na hora) e, com ele aberto, ela já desce porque o PC mudou
 const AVISO_DE_SESSAO = ["pergunta", "terminou", "limite"];
-const AVISO_DO_HOJE = ["decisoes", "para_voce", "ai_rats", "aparelho", "pc", "seaninho_caiu", "entregas"];   // 13/11: a entrega nova
+// 13/11: a entrega nova. popup_prazo 21/12 (celular-popup-ok-2112): o OK do Seaninho no Chrome e o do Desktop também. O card
+// das 18h4x venceu sem ele ver: com o app aberto, o push "ok_chrome" não pedia nada (o card só vinha no inteiro dos ~2 min,
+// e o pedido vence em 3); agora o inteiro sai na volta seguinte e o popup aparece na hora, em qualquer aba
+const AVISO_DO_HOJE = ["decisoes", "para_voce", "ai_rats", "aparelho", "pc", "seaninho_caiu", "entregas", "ok_chrome", "ok_desktop"];
 function avisoDoPc(st, d, agora) {
   if (!d) return "";
   if (AVISO_DE_SESSAO.includes(d.aviso) && d.pc) { forcarLista(st, d.pc, agora); return "lista"; }
   if (AVISO_DO_HOJE.includes(d.aviso)) { st.querInteiro++; return "inteiro"; }
   return "";
+}
+// popup_prazo 21/12: com um item urgente na tela (o popup do que vence: o OK de 3 min, a decisão ou a Ação sua que vencem
+// em até 10 min), o inteiro a cada ~15 s, para ver logo o que foi respondido ou fechou no PC (o card sai do popup). Só pede
+// quando não há inteiro pedido nem no ar e o último tem 15 s; a espera depois de um que falhou continua valendo (o
+// motivoInteiro). `tem`: o popupPrazo.pedeInteiro() da página. Devolve se pediu. Custo: ~355 KB a cada 15 s só enquanto o
+// item espera (o OK vence em 3 min: ~4 MB no pior caso), contra os 2 min do "algum PC mudou".
+const URGENTE_MS = 15000;
+// 21/12 (o cético da frente, ALTO): `tem` também pode ser o intervalo (ms): o push do OK com o app aberto espera o card
+// chegar (o popupPrazo.esperar) com um inteiro a cada ~5 s, por até 20 s.
+function urgente(st, agora, tem) {
+  const ms = typeof tem === "number" ? (tem > 0 ? tem : 0) : tem === true ? URGENTE_MS : 0;
+  if (!ms || !st.inteiroEm || st.querInteiro > Math.max(st.inteiroAtende, st.inteiroEmVoo) || st.inteiroEmVoo > st.inteiroAtende) return false;
+  if (agora - st.inteiroEm < ms - FOLGA_MS) return false;
+  st.querInteiro++;
+  return true;
 }
 
 // ---- Os pedidos acompanhados --------------------------------------------------------------------------------------
@@ -438,7 +456,7 @@ const semLeve = e => !!e && (e.codigo === "PGRST202" || /PGRST202|Could not find
 const Volta = {VOLTA_MS, LISTA_MS, INTEIRO_MUDOU_MS, INTEIRO_PARADO_MS, SEM_LEVE_MS, LEVE_DE_NOVO_MS, PEDIDOS_POR_VOLTA,
   ACOMPANHAR_MS, DEVAGAR_DEPOIS_MS, DEVAGAR_CADA_MS, FOLGA_MS, CABECALHO_B, ORCAMENTO_LISTA_B_H, ORCAMENTO_INTEIRO_B_H,
   LISTA_CONVERSA_MS, ORCAMENTO_LISTA_CONVERSA_B_H, ORCAMENTO_INTEIRO_CONVERSA_B_H, ORCAMENTO_CONVERSA_B_H,
-  CONVERSA_QUENTE_MS, CONVERSA_PARADA, INTEIRO_FALHOU_MS, INTEIRO_PUXAR_MS, FORCAR_MS, FIM, UUID, novo, tamanho, resumo,
+  CONVERSA_QUENTE_MS, CONVERSA_PARADA, INTEIRO_FALHOU_MS, INTEIRO_PUXAR_MS, FORCAR_MS, FIM, UUID, AVISO_DO_HOJE, URGENTE_MS, urgente, novo, tamanho, resumo,
   listaEspera, inteiroEspera, conversaEspera, conversaVez, podeInteiro, motivoInteiro, conversaDe, conversaQuente,
   forcarLista, primeira, resto, trocarSessao, juntar, inteiroSaiu, inteiroFalhou, inteiroChegou, quererInteiro, voltou,
   puxar, avisoDoPc, acompanhar, pedeInteiroNoFim, fimDeAcao, pedidosParaOlhar, olhado, juntarPedidos, semLeve};

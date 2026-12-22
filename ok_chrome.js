@@ -13,11 +13,16 @@
 // dele e devolve em JSON {ok, codigo, erro}. O card mostra "enviando…", "✓ Permitido", "✕ Negado", "já respondido no PC
 // ou venceu" ou o erro com a frase. Sem tela (testado no Node: test_ok_chrome.cjs): aqui só se lê o bloco (desconfiando
 // de tudo, como o agente) e se monta o HTML; o CSS entra sozinho no primeiro desenho (<style id="estiloOkChrome">).
+// popup_prazo 21/12 (celular-popup-ok-2112, o agente 0.9.0.48): o OK do Seaninho no Desktop entra no MESMO bloco do Início.
+// O agente publica hoje.ok_desktop no formato do ok_chrome (uma segunda instância da classe do ok_chrome.py) e responde a
+// ação ok_desktop_responder; o card é o mesmo, com o título do Desktop e o data-okc-tipo="desktop" nos botões (o toque
+// volta {id, pc, resposta, tipo: "desktop"}). O card do Chrome não muda em nada (os testes de antes valem byte a byte).
 (function (raiz) {
 "use strict";
 
 const ACAO = "ok_chrome_responder";
-const AGENTE = "0.9.0.47";          // o agente que publica o bloco e faz o pedido (a versão do agente, como o test_ok_chrome.cjs pede)
+const ACAO_DESKTOP = "ok_desktop_responder";   // popup_prazo 21/12: o OK do Seaninho no Desktop (a mesma régua de origem)
+const AGENTE = "0.9.0.48";          // o agente que publica o bloco e faz o pedido (a versão do agente, como o test_ok_chrome.cjs pede)
 const MAX_CARDS = 6, MAX_LINHAS = 10, LINHA_MAX = 120, TEXTO_MAX = 80;   // os mesmos tetos do ok_chrome.py
 const ONLINE_MS = 150000;           // o online() da página: o PC deu sinal há menos que isso
 const PRAZO_PEDIDO_MS = 3 * 60000;  // o pedido do celular vale por 3 min (o agente também recusa depois disso)
@@ -25,6 +30,7 @@ const FICA_MS = 10 * 60000;         // o estado que a página guarda depois do t
 const ID_RE = /^[0-9a-f]{8}$/;
 const ESTADOS = ["pendente", "permitido", "negado", "ja_respondido", "fechado", "erro"];
 const TITULO = "🔐 Seaninho no Chrome pede o seu OK";
+const TITULO_DESKTOP = "🖥 Seaninho no Desktop pede o seu OK";   // popup_prazo 21/12 (o título da janela_ok.py do Desktop)
 const TX = {
   permitir: "✓ Permitir", negar: "✕ Negar",
   enviando: r => r === "negar" ? "Negando no PC…" : "Permitindo no PC…",
@@ -38,6 +44,12 @@ const TX = {
   pcOff: pc => `O ${pc} está desligado: tente quando ele ligar.`,
   semPonte: "Nenhuma ponte do Seaninho no Chrome está ligada nesse PC",
 };
+// popup_prazo 21/12: o que muda no texto do card do Desktop (o resto é o do Chrome)
+const TX_DESKTOP = Object.assign({}, TX, {
+  permitido: "✓ Permitido: o Seaninho no Desktop segue com a ação", negado: "✕ Negado: o Seaninho no Desktop não faz",
+  erroAviso: "O OK não chegou ao Seaninho no Desktop", semPonte: "O Seaninho no Desktop não está aberto nesse PC",
+});
+const txDe = tipo => tipo === "desktop" ? TX_DESKTOP : TX;
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const obj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -71,16 +83,17 @@ function card(c) {
     alvo: (Array.isArray(c.alvo) ? c.alvo : []).map(x => linha(x, LINHA_MAX)).filter(Boolean).slice(0, MAX_LINHAS),
     desdeMs, segundos, prazoMs, estado, erro: estado === "erro" ? linha(c.erro, 160) : ""};
 }
-// O hoje.ok_chrome de uma linha de PC (o que veio do banco): os cards normalizados; [] sem o bloco ou com o v errado
-function doPc(p) {
-  const b = obj(p) && obj(p.hoje) ? p.hoje.ok_chrome : null;
+// O hoje.ok_chrome de uma linha de PC (o que veio do banco): os cards normalizados; [] sem o bloco ou com o v errado.
+// popup_prazo 21/12: campo "ok_desktop" lê o hoje.ok_desktop (o mesmo formato)
+function doPc(p, campo) {
+  const b = obj(p) && obj(p.hoje) ? p.hoje[campo === "ok_desktop" ? "ok_desktop" : "ok_chrome"] : null;
   if (!obj(b) || b.v !== 1 || !Array.isArray(b.cards)) return [];
   return b.cards.map(card).filter(Boolean).slice(0, MAX_CARDS);
 }
 // A chave do estado que a página guarda (um PC e um id)
 const chave = (pc, id) => `${pc}|${id}`;
-// O texto do pedido ao PC (o cel_pedir tipo "acao")
-const pedido = (id, resposta) => ({acao: ACAO, id, resposta: resposta === "negar" ? "negar" : "permitir"});
+// O texto do pedido ao PC (o cel_pedir tipo "acao"); popup_prazo 21/12: tipo "desktop", a ação do Desktop
+const pedido = (id, resposta, tipo) => ({acao: tipo === "desktop" ? ACAO_DESKTOP : ACAO, id, resposta: resposta === "negar" ? "negar" : "permitir"});
 // O código da recusa do agente pela frase (quando o pedido voltou em erro)
 function codigoDoErro(msg) {
   const m = String(msg || "");
@@ -91,7 +104,9 @@ function codigoDoErro(msg) {
   return "erro";
 }
 // O pedido do banco (como o vigiarAcoes vê) -> o estado do card na página: {fase: "ok"|"erro", estado, texto}
-function lerResposta(p, resposta) {
+// (popup_prazo 21/12: tipo "desktop", com os textos do Desktop)
+function lerResposta(p, resposta, tipo) {
+  const TX = txDe(tipo);
   if (!obj(p)) return {fase: "erro", estado: "erro", texto: TX.erro("sem resposta do PC")};
   if (p.estado === "entregue") {
     let r = null;
@@ -113,15 +128,16 @@ function lerResposta(p, resposta) {
 }
 // O estado que a tela mostra: o do agente quando não é mais "pendente"; senão o da página (enviando, ok, erro) se
 // ainda vale (FICA_MS); senão "pendente" (os botões)
-function estadoDe(c, local, agora) {
-  if (c.estado !== "pendente") return {estado: c.estado, texto: textoDoEstado(c.estado, c.erro)};
+function estadoDe(c, local, agora, tipo) {   // popup_prazo 21/12: tipo "desktop", com os textos do Desktop
+  if (c.estado !== "pendente") return {estado: c.estado, texto: textoDoEstado(c.estado, c.erro, tipo)};
   if (local && agora - (local.t || 0) < FICA_MS) {
     if (local.fase === "enviando") return {estado: "enviando", texto: TX.enviando(local.resposta)};
-    return {estado: local.estado || "erro", texto: local.texto || textoDoEstado(local.estado, "")};
+    return {estado: local.estado || "erro", texto: local.texto || textoDoEstado(local.estado, "", tipo)};
   }
   return {estado: "pendente", texto: ""};
 }
-function textoDoEstado(estado, erro) {
+function textoDoEstado(estado, erro, tipo) {
+  const TX = txDe(tipo);   // popup_prazo 21/12
   if (estado === "permitido") return TX.permitido;
   if (estado === "negado") return TX.negado;
   if (estado === "ja_respondido") return TX.ja_respondido;
@@ -133,15 +149,18 @@ function textoDoEstado(estado, erro) {
 function acaoDe(el) {
   const b = el && el.closest ? el.closest("[data-okc-resposta]") : null;
   if (!b || b.disabled) return null;
-  return {id: String(b.dataset.okcId || ""), pc: String(b.dataset.okcPc || ""), resposta: b.dataset.okcResposta === "negar" ? "negar" : "permitir"};
+  return {id: String(b.dataset.okcId || ""), pc: String(b.dataset.okcPc || ""), resposta: b.dataset.okcResposta === "negar" ? "negar" : "permitir",
+    ...(b.dataset.okcTipo === "desktop" ? {tipo: "desktop"} : {})};   // popup_prazo 21/12: o botão do card do Desktop
 }
 
 // ---- O HTML -------------------------------------------------------------------------------------------------------
-// Um card. opts: {agora, comSinal (o PC deu sinal), local (o estado da página para este card)}
+// Um card. opts: {agora, comSinal (o PC deu sinal), local (o estado da página para este card), tipo ("desktop": o card do
+// Seaninho no Desktop, popup_prazo 21/12)}
 function htmlCard(pc, c, opts = {}) {
   const agora = Number.isFinite(opts.agora) ? opts.agora : Date.now();
   const curto = nomeCurto(pc), comSinal = opts.comSinal !== false;
-  const e = estadoDe(c, opts.local, agora);
+  const dt = opts.tipo === "desktop" ? ` data-okc-tipo="desktop"` : "";
+  const e = estadoDe(c, opts.local, agora, opts.tipo);
   const resta = c.prazoMs ? c.prazoMs - agora : 0;
   const venceu = !!c.prazoMs && resta <= 0;
   const acao = `${esc(c.acao)}${c.site ? ` <span class="okc-em">${TX.em}</span> <b>${esc(c.site)}</b>` : ""}`;
@@ -156,8 +175,8 @@ function htmlCard(pc, c, opts = {}) {
     const off = !comSinal || venceu;
     const dis = off ? " disabled" : "";
     fim = `<div class="okc-bts">`
-      + `<button class="btn okc-sim" data-okc-id="${esc(c.id)}" data-okc-pc="${esc(pc)}" data-okc-resposta="permitir"${dis}>${TX.permitir}</button>`
-      + `<button class="btn sec okc-nao" data-okc-id="${esc(c.id)}" data-okc-pc="${esc(pc)}" data-okc-resposta="negar"${dis}>${TX.negar}</button></div>`
+      + `<button class="btn okc-sim" data-okc-id="${esc(c.id)}" data-okc-pc="${esc(pc)}" data-okc-resposta="permitir"${dt}${dis}>${TX.permitir}</button>`
+      + `<button class="btn sec okc-nao" data-okc-id="${esc(c.id)}" data-okc-pc="${esc(pc)}" data-okc-resposta="negar"${dt}${dis}>${TX.negar}</button></div>`
       + (!comSinal ? `<p class="okc-nota">${esc(TX.semSinal(curto))}</p>` : "");
   } else {
     const cls = e.estado === "permitido" ? "ok" : e.estado === "enviando" ? "indo" : e.estado === "negado" ? "nao" : "falha";
@@ -165,22 +184,26 @@ function htmlCard(pc, c, opts = {}) {
   }
   const aria = [curto, c.acao + (c.site ? ` em ${c.site}` : ""), ...c.alvo, c.sessao ? `ninja ${c.sessao}` : "",
     e.estado === "pendente" ? (!c.prazoMs ? "" : venceu ? "venceu" : `vence em ${mmss(resta)}`) : e.texto].filter(Boolean).join(", ");
-  return `<div class="okc-card ${esc(e.estado)}${comSinal ? "" : " off"}" role="group" aria-label="${esc(aria)}" data-okc-card="${esc(chave(pc, c.id))}">${l1}${alvo}${l3}${fim}</div>`;
+  return `<div class="okc-card ${esc(e.estado)}${comSinal ? "" : " off"}" role="group" aria-label="${esc(aria)}" data-okc-card="${esc(chave(pc, c.id))}"${dt}>${l1}${alvo}${l3}${fim}</div>`;
 }
 // O bloco inteiro para o Início: os cards de cada PC que publicou o bloco (na ordem da lista); "" sem nenhum.
-// opts: {agora, online (a função da página), estados (o mapa chave -> estado da página), doc}
+// opts: {agora, online (a função da página), estados (o mapa chave -> estado da página), estadosDesktop (popup_prazo
+// 21/12: o mesmo mapa para os cards do Desktop), doc}. Os do Chrome primeiro, com o título de sempre; os do Desktop
+// depois, com o título deles, no mesmo bloco (é o mesmo pedido de OK, de outro Seaninho).
 function bloco(lista, opts = {}) {
   const agora = Number.isFinite(opts.agora) ? opts.agora : Date.now();
-  const estados = obj(opts.estados) ? opts.estados : {};
-  const cards = [];
+  const estados = obj(opts.estados) ? opts.estados : {}, estadosD = obj(opts.estadosDesktop) ? opts.estadosDesktop : {};
+  const cards = [], desk = [];
   for (const p of Array.isArray(lista) ? lista : []) {
     const pc = String((p && p.pc) || "");
     const comSinal = typeof opts.online === "function" ? !!opts.online(p) : agora - msDe(p && p.visto_em) < ONLINE_MS;
     for (const c of doPc(p)) cards.push(htmlCard(pc, c, {agora, comSinal, local: estados[chave(pc, c.id)]}));
+    for (const c of doPc(p, "ok_desktop")) desk.push(htmlCard(pc, c, {agora, comSinal, local: estadosD[chave(pc, c.id)], tipo: "desktop"}));
   }
-  if (!cards.length) return "";
+  if (!cards.length && !desk.length) return "";
   estilo(opts.doc);
-  return `<section class="bloco okc-bloco"><h3>${TITULO}</h3>${cards.join("")}</section>`;
+  return `<section class="bloco okc-bloco">${cards.length ? `<h3>${TITULO}</h3>${cards.join("")}` : ""}`
+    + `${desk.length ? `<h3 class="okc-h-desk">${TITULO_DESKTOP}</h3>${desk.join("")}` : ""}</section>`;
 }
 // A contagem anda a cada segundo sem refazer a tela (o tic do index.html): os [data-okc-ate]
 function tic(doc, agora) {
@@ -206,6 +229,7 @@ const CSS = `
 .okc-bloco h3{color:var(--gold)}
 .okc-card{padding:10px 0 8px;border-top:1px solid var(--stroke)}
 .okc-bloco h3+.okc-card,.okc-bloco .esp-cab+.okc-card{border-top:0;padding-top:0}
+.okc-bloco .okc-card+h3.okc-h-desk{margin-top:14px}
 .okc-card.off{opacity:.62}
 .okc-l1{display:flex;align-items:baseline;gap:8px;min-width:0}
 .okc-l1 .cr-pcn{flex:none;font-size:12px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.28);color:var(--muted)}
@@ -240,9 +264,9 @@ function estilo(d) {
   d.head.appendChild(s);
 }
 
-const OkChrome = {ACAO, AGENTE, MAX_CARDS, MAX_LINHAS, LINHA_MAX, TEXTO_MAX, ONLINE_MS, PRAZO_PEDIDO_MS, FICA_MS, TITULO, TX, CSS,
-  ESTADOS, card, doPc, chave, pedido, codigoDoErro, lerResposta, estadoDe, textoDoEstado, acaoDe, htmlCard, bloco, tic, estilo,
-  linha, mmss, nomeCurto, esc};
+const OkChrome = {ACAO, ACAO_DESKTOP, AGENTE, MAX_CARDS, MAX_LINHAS, LINHA_MAX, TEXTO_MAX, ONLINE_MS, PRAZO_PEDIDO_MS, FICA_MS, TITULO,
+  TITULO_DESKTOP, TX, TX_DESKTOP, CSS, ESTADOS, card, doPc, chave, pedido, codigoDoErro, lerResposta, estadoDe, textoDoEstado, acaoDe,
+  htmlCard, bloco, tic, estilo, linha, mmss, hm, nomeCurto, esc};
 if (typeof module !== "undefined" && module.exports) module.exports = OkChrome;
 raiz.OkChrome = OkChrome;
 })(typeof window !== "undefined" ? window : globalThis);

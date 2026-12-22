@@ -63,6 +63,7 @@ const KG = () => modulo("Kages", "kages.js");
 const MQ = () => modulo("Maquinas", "maquinas.js");
 const NO = () => modulo("NavOrq", "nav_orq.js");
 const PE = () => modulo("Personagens", "personagens.js");
+const GR = () => modulo("Grupo", "grupo.js");   // 21/12: o ⚡ desenhado (Grupo.RAIO), a reserva do rosto do Raikage
 
 const vilaDe = pc => { const K = KG(); return K ? K.vila(pc) : ""; };
 const valida = v => ORDEM.includes(v) ? v : "";
@@ -114,10 +115,17 @@ function kages(d) {
 function acesa(escolha, principalPc) { return valida(escolha) || vilaDe(principalPc) || "konoha"; }
 
 // ---- o HTML ---------------------------------------------------------------------------------------------------------
-// O rosto: o Naruto do Hokage e o Gaara do Kazekage pelas funções do personagens.js (sem ele, o rosto do kages.js); o ⚡ no
-// Raikage, como o kages.js
+// O rosto: o Naruto do Hokage e o Gaara do Kazekage pelas funções do personagens.js (sem ele, o rosto do kages.js).
+// 21/12 (pedido do Arthur: «… e nao tem cara do Raikage.»): o Raikage com o rosto dele (orq/raikage-96.png, a arte do
+// konoha-local, a mesma do cartão do recado no grupo.js); sem o arquivo no app, o ⚡ desenhado (o data-reserva, que o
+// Personagens.ligar troca no erro da imagem); sem o grupo.js, o ⚡ de antes
+const ROSTO_RAIKAGE = "orq/raikage-96.png";
 function rosto(v) {
-  if (v === "kumo") return `<span class="kc-rosto kc-raio" aria-hidden="true">⚡</span>`;
+  if (v === "kumo") {
+    const G = GR();
+    return G && G.RAIO ? `<img class="kc-rosto" src="${ROSTO_RAIKAGE}" data-reserva="${esc(G.RAIO)}" alt="" width="28" height="28" decoding="async">`
+      : `<span class="kc-rosto kc-raio" aria-hidden="true">⚡</span>`;
+  }
   const P = PE();
   if (P && typeof P.retratoHtml === "function" && typeof P.avatar === "function") {
     const q = v === "suna" ? P.CENTRAL_SUNA : P.CENTRAL;

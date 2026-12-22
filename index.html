@@ -1873,6 +1873,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="vpsatividade.js"></script><!-- pro-103: o núcleo do painel "Atividade da VPS" (o mesmo do Monitor geral) -->
 <script src="chrome.js"></script><!-- entrega 6 (Seaninho no Chrome) -->
 <script src="ok_chrome.js"></script><!-- pro-106: o OK do Seaninho no Chrome pelo celular (Permitir / Negar) -->
+<!-- popup_prazo --><script src="popup_prazo.js"></script><!-- 21/12: o popup do que vence (o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo, a reunião do copiloto) na frente de qualquer aba, com o bipe e a pílula do «Ver depois» (CONTRATO-popup-prazo.md) --><!-- /popup_prazo -->
 <script src="cartoes-dia.js"></script>
 <script src="volta.js"></script>
 <script src="espaco.js"></script><!-- entrega 5: o Início organizável -->
@@ -1952,7 +1953,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.47";   // esta página (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.48";   // esta página (v62, a casca seaninho-v62, 22/12, recado-cara-kage-2112-celular: o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou, não como «Você», no grupo.js e no chat.js, e o Raikage ganha rosto, o orq/raikage-96.png no seletor dos Kages e no cartão do recado, com o ⚡ desenhado de reserva; 1 arquivo novo na casca; o agente dos PCs segue o 0.9.0.48; a v59 que a central tinha guardado para esta frente não saiu em nenhuma página, porque a v60 e a v61 entraram antes). Antes: (v61, a casca seaninho-v61, 21/12, celular-popup-ok-2112: o popup do que vence na frente de qualquer aba, com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto, para o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo e a reunião; o arquivo novo popup_prazo.js na casca; pede o agente 0.9.0.48 nos PCs, o que avisa o OK de novo, manda o vence no push, publica o OK do Desktop e o prazo; a v60 é da celular-sem-telhado). Antes: (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -2018,10 +2019,11 @@ const VERSAO_APP = "0.9.0.47";   // esta página (v60, a casca seaninho-v60, 21/
 // (s.direcionadas na central) e responde à "preferencia" e ao "vivo_responder". A página liga cada recurso pela presença
 // do campo: com o 0.9.0.32 ou de antes, o resumo e a nota "precisa do Seaninho do PC atualizado", sem estrago. O 0.9.0.33
 // é o da pro-108 e da pro-125 (sem junção): quem juntar por último acerta o número.
-const AGENTE_ATUAL = "0.9.0.47";   // 21/12 (v60, celular-sem-telhado-2112): o Foco sem o «telhado» pede o agente que manda o nome da base («V3», não «V3 · telhado»), até 60 quadros e a arquivada que volta sozinha (o 0.9.0.42 a 0.9.0.46 subiram sem mexer no AGENTE_ATUAL; a página nova ainda lê o agente de antes, pelo semRotuloVelho do foco.js). Antes: 18/12 (v54, celular-ninjas-nome-1712): o nome e a foto das ninjas pedem o agente que repassa o "nomes" do Konoha e o assunto de cada sessão (o 0.9.0.40, de 14/12, subiu sem novidade na página). Antes: caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
+const AGENTE_ATUAL = "0.9.0.48";   // 21/12 (v61, celular-popup-ok-2112): o popup do que vence pede o agente que avisa o OK do Chrome de novo (o «só os Kages» do 0.9.0.44 o calava), manda o "vence" e o ttl no push, publica o OK do Seaninho no Desktop (hoje.ok_desktop, ok_desktop_responder) e o "prazo" da decisão e da Ação sua; a página nova ainda funciona com o agente de antes (o OK do Chrome que chegar entra no popup; o Desktop, o prazo e o vence só aparecem quando o PC manda). Antes: 21/12 (v60, celular-sem-telhado-2112): o Foco sem o «telhado» pede o agente que manda o nome da base («V3», não «V3 · telhado»), até 60 quadros e a arquivada que volta sozinha (o 0.9.0.42 a 0.9.0.46 subiram sem mexer no AGENTE_ATUAL; a página nova ainda lê o agente de antes, pelo semRotuloVelho do foco.js). Antes: 18/12 (v54, celular-ninjas-nome-1712): o nome e a foto das ninjas pedem o agente que repassa o "nomes" do Konoha e o assunto de cada sessão (o 0.9.0.40, de 14/12, subiu sem novidade na página). Antes: caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
 // 0.9.0.15 (12/11): o agente que entrega no terminal, no app do Claude e no segundo plano (o mesmo do Chat.AGENTE_QUALQUER)
 const AGENTE_QUALQUER = "0.9.0.15";
 const NOVIDADES_APP = [
+  ["0.9.0.48", "O que vence aparece num popup na frente de qualquer aba: o OK do Seaninho no Chrome e no Desktop, a decisão e a Ação sua com prazo e a reunião que vai começar, com a contagem e um bipe. Permitir e Negar vão direto ao PC; na decisão de uma pergunta só, o toque marca a opção e o Enviar manda. Ver depois encolhe o popup numa pílula no alto («⏱ 2 esperando você»), que reabre com um toque. O aviso do OK volta a chegar no celular e fica na tela até você tocar. Precisa do agente 0.9.0.48 nos PCs."],
   ["0.9.0.41", "Toda ninja aparece com a foto e o nome do personagem, o mesmo que o Konoha deu a ela no PC: no chat do Hokage, o recado de cada ninja vem com o rosto, o nome grande (Kankuro) e, menor ao lado, o assunto (360 altos); e também na lista de ninjas, nas Tarefas, no @ e no painel Memória. A lista agora tem 64 personagens, 32 por vila, com os rostos novos. Precisa do agente 0.9.0.41 nos PCs."],
   ["0.9.0.39", "A caixa do chat ficou com um «+» só: nele estão a Prévia, o Lote, o @ Mencionar, o anexo (Foto ou print, Colar imagem, PDF) e as Ações do texto. Toque e segure na caixa, sem mexer o dedo, e solte: vêm as ações do texto, as mesmas do botão direito do Konoha no PC: Corrigir texto, Deixar mais curto, Deixar mais claro, Virar lista e Traduzir PT ↔ EN, com o antes e o depois para você aceitar ou descartar (e o Desfazer); e mais Responder citando, Inserir data e hora, Limpar, Recortar, Copiar, Colar e Selecionar tudo. Com um trecho selecionado, a ação vale só para ele. Texto ditado sem revisão ganha o ✓ Corrigir acima da caixa: um toque mostra o antes e o depois, e a caixa só muda se você aceitar (o × esconde). Texto longo ganha o ⤢ no canto da caixa: ela abre quase na tela inteira, com o teclado aberto, e o ⤡ volta. Nada é mandado sozinho. Precisa do agente 0.9.0.39 nos PCs."],
   ["0.9.0.34", "O app virou a Orquestradora: a aldeia no topo, o Hokage em repouso e o cartão Contas e IA no lugar da faixa. Embaixo, Início · Chat · Contas · Menu; no Início, a galeria das sessões com o print de cada uma; o chat do Hokage virou grupo, com o @ para chamar as sessões. O fundo se troca no ⚙ Ajustes: Automático pela hora, Vila de dia, Vila de noite ou Pergaminho. As Preferências do Hokage e os blocos vivos das decisões pedem o Seaninho do PC atualizado. O nome embaixo do ícone só muda adicionando o app de novo à Tela de Início. Precisa do agente 0.9.0.34 nos PCs."],
@@ -2779,8 +2781,97 @@ function acaoOkChrome({id, pc, resposta}) {
   okcEstados[k] = {fase: "enviando", resposta, t: Date.now()};
   desenharInicio();
   pedirNoPc(pc, OkChrome.pedido(id, resposta), {indo: OkChrome.TX.indo(resposta), ok: OkChrome.TX.okAviso, erro: OkChrome.TX.erroAviso,
-    fim: ped => { okcEstados[k] = {...OkChrome.lerResposta(ped, resposta), resposta, t: Date.now()}; desenharInicio(); }});
+    fim: ped => { okcEstados[k] = {...OkChrome.lerResposta(ped, resposta), resposta, t: Date.now()}; desenharInicio(); if (popupPrazo) popupPrazo.sincronizar(); }});   // popup_prazo 21/12: e o popup mostra a resposta
 }
+// ---- popup_prazo 21/12 (celular-popup-ok-2112, o agente 0.9.0.48; CONTRATO-popup-prazo.md) ------------------------------
+// popup_prazo: o Arthur (21/12, 18h4x, com o print do card do OK do Chrome que venceu no Início sem ele ver): «Isso aqui
+// popup_prazo: deveria aparecer num popup na minha cara aqui no celular. Algo altamente.» O popup_prazo.js junta o que espera
+// popup_prazo: a mão dele E vence (o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo, a reunião do copiloto) e o
+// popup_prazo: mostra na frente de qualquer aba, com o bipe; o toque vai pelos caminhos de sempre (o acaoOkChrome, o envio das
+// popup_prazo: Decisões, a folha do Rodar, a folha do Para você). Sem o módulo (a casca velha) ou com window.__semPopup, nada muda.
+let okdEstados = {};   // popup_prazo 21/12: o okcEstados do OK do Seaninho no Desktop (o estado depois do toque)
+function acaoOkDesktop({id, pc, resposta}) {   // popup_prazo 21/12: o acaoOkChrome do Desktop (a ação ok_desktop_responder)
+  const p = pcs[pc];   // popup_prazo
+  if (!p || !online(p)) return avisar("appAviso", OkChrome.TX.pcOff(nomeCurtoPc(pc)), {erro: true});   // popup_prazo
+  const k = OkChrome.chave(pc, id), tx = OkChrome.TX_DESKTOP;   // popup_prazo
+  okdEstados[k] = {fase: "enviando", resposta, t: Date.now()};   // popup_prazo
+  desenharInicio();   // popup_prazo
+  pedirNoPc(pc, OkChrome.pedido(id, resposta, "desktop"), {indo: tx.indo(resposta), ok: tx.okAviso, erro: tx.erroAviso,   // popup_prazo
+    fim: ped => { okdEstados[k] = {...OkChrome.lerResposta(ped, resposta, "desktop"), resposta, t: Date.now()}; desenharInicio(); if (popupPrazo) popupPrazo.sincronizar(); }});   // popup_prazo
+}   // popup_prazo
+// popup_prazo: os itens do Para você com prazo (o rodado, o avisado e o respondido daqui não entram), com o ⚡ só quando a
+// popup_prazo: caixa do item ofereceria o ⚡ (o comando rodável, sem senha nem administrador, e um PC rodando pelo celular)
+function ppParaVoce() {   // popup_prazo 21/12
+  if (!temV24()) return [];   // popup_prazo
+  const podem = rdPcs().podem.length > 0;   // popup_prazo
+  return itensParaVoce().filter(it => it && it.prazo && !it.slack && !respondidoPv(it.ke) && !rdPedidos[it.ke] && !rdRodei[it.ke]).map(it => {   // popup_prazo (o do Slack fica no caminho dele, como no agente)
+    const cmd = Rodar.comandoDoItem(it), admin = !!cmd && !!Rodar.precisaAdmin && Rodar.precisaAdmin(cmd);   // popup_prazo
+    const roda = !!cmd && it.segredo !== true && !admin && Rodar.rodavel(it) && (typeof PvLista === "undefined" || pvShell(it)) && podem;   // popup_prazo
+    const porque = !cmd || roda ? "" : it.segredo === true ? "🔒 O comando tem senha ou chave: rode no PC" : admin ? Rodar.PRECISA_ADMIN : !podem ? rdPorQueNao(rdPcDoItem(it)) : "";   // popup_prazo
+    return {chave: it.chave, base: it.base, pc: (it.central && it.central.pc) || "", titulo: it.titulo, texto: it.texto, prazo: it.prazo,   // popup_prazo
+      comando: !!cmd, podeRodar: roda, porque};   // popup_prazo
+  });   // popup_prazo
+}   // popup_prazo
+// popup_prazo: a resposta de 1 pergunta pelo MESMO envio das Decisões (o dcEnviar, com o dcEnvios e o andamento de sempre); o
+// popup_prazo: lote que mudou, já foi mandado ou está na conferência abre nas Decisões. Devolve {ok, texto}.
+// popup_prazo 21/12 (o cético da frente): o toque na opção só MARCA (ppConferir: a linha do Decisoes.conferencia, com o
+// popup_prazo: comentário do rascunho); o Enviar do popup manda (ppDecidir), com a marca da versão que ele conferiu (o
+// popup_prazo: dcConfDe, a trava «o lote mudou»), e o estado parte do rascunho dele (dcEstadoDe), não de um estado vazio.
+function ppLote(it) {   // popup_prazo 21/12: o lote do item como as Decisões o montam (null: mandado, sem conteúdo ou de várias perguntas)
+  const l = dcJuntar().lotes.find(x => x.chave === it.lote), lote = l && !dcMandado(l) ? Decisoes.montarLote(l) : null;   // popup_prazo
+  return lote && lote.cartoes.length === 1 ? lote : null;   // popup_prazo
+}   // popup_prazo
+function ppMarcar(lote, opcao) {   // popup_prazo 21/12: {estado} com a opção marcada sobre o rascunho, ou {erro}
+  const c = lote.cartoes[0], base = dcEstadoDe(lote, "");   // popup_prazo
+  const r = Decisoes.aplicar(base, opcao === "__nao" ? {cartao: c.id, coluna: "nao_gostei"}   // popup_prazo
+    : opcao === "__sim" ? {cartao: c.id, coluna: "gostei"} : {cartao: c.id, opcao, coluna: "gostei"});   // popup_prazo
+  return r.ok ? {estado: r.estado} : r.msg ? {erro: r.msg} : {estado: base};   // popup_prazo (sem msg: o rascunho já tinha essa opção)
+}   // popup_prazo
+function ppConferir(it, opcao) {   // popup_prazo 21/12: a conferência do popup (nada sai daqui)
+  const lote = ppLote(it);   // popup_prazo
+  if (!lote || dcConf || lote.ver !== it.ver || lote.marca !== it.marca) { abrirDecisoes(it.lote); return {ok: false, abriu: true}; }   // popup_prazo
+  const m = ppMarcar(lote, opcao);   // popup_prazo
+  if (m.erro) return {ok: false, texto: m.erro};   // popup_prazo
+  return {ok: true, linhas: Decisoes.conferencia(lote, m.estado).map(x => ({ico: x.ico, resumo: x.resumo, comentario: x.comentario}))};   // popup_prazo
+}   // popup_prazo
+async function ppDecidir(it, opcao, quer = {}) {   // popup_prazo 21/12
+  const lote = ppLote(it);   // popup_prazo
+  if (!lote || dcConf) { abrirDecisoes(it.lote); return {ok: false, texto: "Abri o lote nas Decisões: decida lá"}; }   // popup_prazo
+  if (lote.ver !== quer.ver || lote.marca !== quer.marca) { abrirDecisoes(it.lote); return {ok: false, texto: DC_MUDOU}; }   // popup_prazo: o que ele conferiu mudou no PC
+  const m = ppMarcar(lote, opcao);   // popup_prazo
+  if (m.erro) return {ok: false, texto: m.erro};   // popup_prazo
+  const antes = dcAtual, k = lote.chave, t0 = Date.now();   // popup_prazo
+  dcEstados[k] = {ver: lote.ver, marca: lote.marca, estado: m.estado};   // popup_prazo
+  dcAtual = {lote, mostrado: lote, k, modo: ""};   // popup_prazo
+  dcConfDe = {chave: k, ver: quer.ver, marca: quer.marca, refazer: false};   // popup_prazo: a marca do que ele conferiu vai no pedido
+  const indo = dcEnviar();   // popup_prazo
+  if (telaV24 !== "decisoes") dcAtual = antes;   // popup_prazo: a tela Decisões aberta se refaz sozinha (o desenharDecisoes do envio)
+  await indo;   // popup_prazo
+  const e = dcEnvios[k], f = e && e.t >= t0 ? dcFase(e) : null;   // popup_prazo
+  return f && f.fase !== "erro" ? {ok: true} : {ok: false, texto: f ? f.texto : "A decisão não saiu: veja o porquê nas Decisões"};   // popup_prazo
+}   // popup_prazo
+function ppRodar(it) {   // popup_prazo 21/12: o «⚡ Rodar no PC» do popup abre a folha de sempre (rdFolha) no PC do item
+  const item = rdItem(it.pv), op = item && rdOpcoes(item);   // popup_prazo
+  if (!item || !op) return abrirPvFolha(it.pv);   // popup_prazo
+  const alvo = rdPcDoItem(item), pc = op.pcs.includes(alvo) ? alvo : op.pcs[0] || alvo || op.pcCentral;   // popup_prazo
+  acaoRodar({acao: "rodar", chave: item.chave, pc});   // popup_prazo
+}   // popup_prazo
+// popup_prazo 21/12 (o cético da frente): o toque no push de um item que o popup não leva (venceu, já foi respondido, a
+// popup_prazo: casca sem o v24) abre o destino de antes (o lote nas Decisões, o Para você, o card do OK no Início)
+function ppSemPopup(k) {   // popup_prazo
+  const c = window.PopupPrazo ? PopupPrazo.lerChave(String(k || "")) : null;   // popup_prazo
+  if (!c) return;   // popup_prazo
+  if (c.tipo === "decisao") return abrirPeloAviso({decisoes: true, lote: c.pc ? `${c.pc}|${c.id}` : c.id});   // popup_prazo
+  if (c.tipo === "para_voce") return abrirPeloAviso({pv: true});   // popup_prazo
+  if (c.tipo === "ok_chrome" || c.tipo === "ok_desktop") return abrirPeloAviso({okchrome: true});   // popup_prazo
+}   // popup_prazo
+let popupPrazo = window.PopupPrazo && !window.__semPopup ? PopupPrazo.ligar({doc: document, store, nomePc: nomeCurtoPc,   // popup_prazo 21/12
+  dados: () => ({agora: Date.now(), lista: pcsDeVerdade(), online, okc: okcEstados, okd: okdEstados,   // popup_prazo
+    lotes: temV24() ? dcPendentes() : [], paraVoce: ppParaVoce()}),   // popup_prazo
+  responder: (it, resposta) => it.tipo === "ok_desktop" ? acaoOkDesktop({id: it.id, pc: it.pc, resposta}) : acaoOkChrome({id: it.id, pc: it.pc, resposta}),   // popup_prazo
+  conferir: (it, opcao) => ppConferir(it, opcao), decidir: (it, opcao, quer) => ppDecidir(it, opcao, quer), rodar: it => ppRodar(it),   // popup_prazo
+  topoPilula: () => { const d = $("detalhe"), c = d && !d.classList.contains("hidden") && d.querySelector(".chat-topo"); return c ? c.getBoundingClientRect().bottom : null; },   // popup_prazo 21/12 (o cético): a pílula abaixo do cabeçalho do chat
+  abrir: it => it.tipo === "decisao" ? abrirDecisoes(it.lote) : it.tipo === "para_voce" ? abrirPvFolha(it.pv) : null}) : null;   // popup_prazo
 function fecharAbaNoPc(pc, id, titulo) {
   if (!confirm(`Fechar a aba “${titulo || "sessão"}” no ${nomeCurtoPc(pc)}?\n\nLibera memória do PC. A conversa continua no histórico do Claude e pode ser reaberta.`)) return;
   pedirNoPc(pc, {acao: "fechar_sessao", sessao: id, origem: "celular", de: "menu"}, {indo: "Fechando a aba no PC…", ok: "Aba fechada no PC.", erro: "Não fechou"});
@@ -3218,7 +3309,7 @@ function desenharInicio() {
   por($("p-decisoes"), window.InicioOrq ? "" : blocoDecisoes());   // v24; 07/12: com o inicio_orq.js, a Batelada lista os mesmos lotes
   // pro-106: o OK do Seaninho no Chrome (ok_chrome.js): os cards de cada PC com Permitir e Negar; o estado depois do toque
   // fica em okcEstados até o agente publicar o dele (permitido, negado, já respondido)
-  por($("p-okchrome"), window.OkChrome ? OkChrome.bloco(lista, {agora, online, estados: okcEstados}) : "");
+  por($("p-okchrome"), window.OkChrome ? OkChrome.bloco(lista, {agora, online, estados: okcEstados, estadosDesktop: okdEstados}) : "");   // popup_prazo 21/12: e o OK do Desktop
   por($("p-limite"), window.Limite ? Limite.blocoInicio(hokageAgora(), limiteCtx()) : "");   // 07/12: o Hokage parou no limite (limite.js)
   por($("p-airats"), blocoAiRats());
   por($("p-esperando"), blocoEsperando(ss, agora));
@@ -8194,6 +8285,7 @@ async function desenharTudo(voltou) {
   guardarUltimo();
   drenarFila();
   vigiarAcoes();
+  if (popupPrazo) popupPrazo.sincronizar();   // popup_prazo 21/12: o que vence, num popup na frente de qualquer aba
   vigiarOrdem();   // 16/11: a prioridade das seções pedida daqui
   if (window.Reacoes) Reacoes.volta();   // 12/11: as minhas reações: o fim do pedido, a lista do PC e a fila sem rede
   // fixar
@@ -8404,6 +8496,7 @@ function quererInteiro() { Volta.voltou(corte, Date.now()); ciclo(); }
 // pede a lista daquele PC na volta que sai agora; o de decisões, do Para você e do PC, o inteiro (Volta.avisoDoPc).
 function avisoChegou(d) {
   if (!chave || !d) return;
+  if (popupPrazo && (d.aviso === "ok_chrome" || d.aviso === "ok_desktop")) popupPrazo.esperar(Date.now());   // popup_prazo 21/12 (o cético, ALTO): o card do OK que ainda não veio no inteiro: outro a cada ~5 s, até 20 s
   if (Volta.avisoDoPc(corte, d, Date.now())) ciclo();
 }
 
@@ -10287,7 +10380,7 @@ $("tabInicio").addEventListener("click", e => {
     if (e.target.closest("[data-rd-rodar], [data-rd-rodei]")) return;   // o botão desligado (sem PC, comando grande) não faz nada
   }
   const okc = window.OkChrome ? OkChrome.acaoDe(e.target) : null;   // pro-106: Permitir / Negar do OK do Chrome
-  if (okc) return acaoOkChrome(okc);
+  if (okc) return okc.tipo === "desktop" ? acaoOkDesktop(okc) : acaoOkChrome(okc);   // popup_prazo 21/12: e o do Desktop
   if (e.target.closest("[data-okc-resposta]")) return;   // o botão desligado (PC sem sinal, prazo vencido) não faz nada
   const t = e.target.closest("[data-trocar]");
   if (t) return t.disabled ? null : trocarConta(t.dataset.trocar, t);
@@ -10447,6 +10540,7 @@ setInterval(() => {
     if (el.textContent !== t) el.textContent = t;
   }
   if (window.OkChrome) OkChrome.tic(document, Date.now());   // pro-106: o "vence em 2:41" do OK do Chrome (e os botões, vencido)
+  if (popupPrazo) { popupPrazo.tic(Date.now()); Volta.urgente(corte, Date.now(), popupPrazo.pedeInteiro(Date.now())); }   // popup_prazo 21/12: a contagem do popup e o inteiro a cada ~15 s com item urgente
 }, 1000);
 $("aiRats").addEventListener("click", e => {
   if (e.target.closest("#arFechar")) return fecharAiRats();
@@ -10983,6 +11077,7 @@ document.addEventListener("visibilitychange", () => {
       // a resposta de um bloco vivo sendo escrita e a cópia do @ em voo
       || (prefTela && prefTela.ocupado && prefTela.ocupado()) || (vivoTela && vivoTela.ocupado && vivoTela.ocupado())
       || (window.Arroba && Arroba.emVoo && Arroba.emVoo())
+      || (popupPrazo && popupPrazo.ocupado())   // popup_prazo 21/12: o popup do que vence na frente (ou o toque dele andando)
       || (window.Manda && Manda.ocupado())   // manda 14/12: o «Manda» esperando o Desfazer ou saindo, ou o motivo do «Não manda» com texto
       || locais.some(l => !l.pedidoId && !(l.fila || l.velha) || l.grande || (l.grandes || []).length || l.grupo || (l.args && l.args.audio) || l.mime)) return;
   location.reload();
@@ -10990,6 +11085,7 @@ document.addEventListener("visibilitychange", () => {
 const pvSlackEnviando = () => Object.keys(pvSlack).some(k => estadoSlack(k).fase === "enviando");
 function abrirPeloAviso(d) {
   if (!chave) return;
+  if (d.prazo && popupPrazo) popupPrazo.querFocar(String(d.prazo));   // popup_prazo 21/12: o toque no push do que vence abre o popup no item
   if (window.EstoqueTela && EstoqueTela.aberta()) EstoqueTela.soltar();   // o trem 0.9.0.18: o destino nunca por baixo do Estoque
   // 07/12 (o cético dos fluxos, F3): nem por baixo do Menu (z-index 7) nem da camada "todas as sessões" (z-index 6) da
   // etapa 2: com eles abertos, o aviso abria o destino por baixo e o Arthur continuava vendo o Menu ou a grade
@@ -11042,10 +11138,12 @@ function abrirPeloAviso(d) {
     if (el) el.scrollIntoView({block: "start", behavior: "smooth"});
   });
   if (d.okchrome) return atualizar().finally(() => {   // pro-106: o push do OK do Chrome abre o Início no card
+    if (popupPrazo && popupPrazo.focar(d.prazo || "ok")) return;   // popup_prazo 21/12: com o popup na frente, ele fica na aba em que está
     if (aberta) fechar();
     fecharComputadores(); mostrarAba("Inicio"); desenharInicio();
     const el = $("p-okchrome"); if (el) el.scrollIntoView({block: "start", behavior: "smooth"});
   });
+  if (d.prazo && popupPrazo) return atualizar().finally(() => { if (!popupPrazo.focar(d.prazo)) ppSemPopup(d.prazo); });   // popup_prazo 21/12: só o #prazo= (o que o popup não leva abre onde abria antes)
   if (d.sessao) {
     // 07/12 (F3): o aviso de sessão com uma tela cheia aberta (Batelada, Preferências, Decisões) abria a conversa por baixo
     // dela: a tela sai antes, sem o history.back (como no EstoqueTela.soltar), e a entrada dela vira a página
@@ -11055,10 +11153,12 @@ function abrirPeloAviso(d) {
 }
 addEventListener("hashchange", () => {
   const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("prazo") && popupPrazo) popupPrazo.querFocar(h.get("prazo"));   // popup_prazo 21/12: o popup abre no item do push
   if (h.get("sessao") && !(aberta && aberta.id === h.get("sessao"))) abrirPeloAviso({sessao: h.get("sessao"), pc: h.get("pc") || ""});
   else if (h.get("airats")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({airats: true}); }
   else if (h.get("pv")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({pv: true}); }
   else if (h.get("okchrome")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({okchrome: true}); }   // pro-106
+  else if (h.get("prazo") && !telaDoHash(h)) { history.replaceState(null, "", location.pathname); abrirPeloAviso({prazo: h.get("prazo")}); }   // popup_prazo 21/12 (o cético: com o #decisoes=, o lote abre e o popup vem por cima)
   else if (h.has("pcs")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({pcs: h.get("pcs") || ""}); }
   else if (h.get("ajustes")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({ajustes: true}); }
   else if (h.get("frente") && h.get("frente") !== frAberta) { const k = h.get("frente"); if (aberta) fechar(); abrirFrente(k); }   // 0.9.0.4
@@ -11071,10 +11171,12 @@ if (!CFG.url || !CFG.publica) {
   lerFila();
   entrar();
   const h = new URLSearchParams(location.hash.slice(1));   // vindo de uma notificação
+  if (h.get("prazo") && popupPrazo) popupPrazo.querFocar(h.get("prazo"));   // popup_prazo 21/12: o popup abre no item do push
   if (h.get("sessao")) atualizar().then(() => abrir(h.get("pc") || "", h.get("sessao")));
   else if (h.get("airats")) { history.replaceState(null, "", location.pathname); atualizar().then(abrirAiRats); }
   else if (h.get("pv")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({pv: true}); }
   else if (h.get("okchrome")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({okchrome: true}); }   // pro-106
+  else if (h.get("prazo") && !telaDoHash(h)) { history.replaceState(null, "", location.pathname); abrirPeloAviso({prazo: h.get("prazo")}); }   // popup_prazo 21/12 (o cético: com o #decisoes=, o lote abre e o popup vem por cima)
   else if (h.has("pcs")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({pcs: h.get("pcs") || ""}); }
   else if (h.get("ajustes")) { history.replaceState(null, "", location.pathname); abrirPeloAviso({ajustes: true}); }
   else if (h.get("frente")) { const k = h.get("frente"); atualizar().finally(() => abrirFrente(k)); }   // 0.9.0.4: o link da frente

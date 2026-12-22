@@ -195,8 +195,20 @@
 // quadros (eram 24) e a arquivada que volta sozinha com imagem nova. O número foi combinado pela central às 20h4x: a v59
 // fica com a recado-cara-kage e a v61 com a celular-popup-ok. A CASCA é a da v58; é o CACHE novo que faz o iPhone largar o
 // foco.js da v58 guardado.
-const CACHE = "seaninho-v60";
-const CASCA = ["./", "./index.html", "./vilas.js", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./vivo_chat.js", "./personagens.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./orq/kazekage-96.png", "./orq/kazekage-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css", "./modelo_central.js", "./memoria.js", "./memoria.css", "./kages.js", "./orq/kazekage-rosto-96.png", "./kages_chat.js"];
+// v61 (21/12, celular-popup-ok-2112; o arquivo novo popup_prazo.js na casca; o agente 0.9.0.48 nos PCs; Arthur 21/12, 18h4x:
+// «Isso aqui deveria aparecer num popup na minha cara aqui no celular»): o popup do que vence, na frente de qualquer aba,
+// com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto (o OK do Chrome e do Desktop, a
+// decisão e a Ação sua com prazo, a reunião), o ok_chrome.js com os cards do Desktop, o volta.js com o OK no AVISO_DO_HOJE
+// e o push com "vence" em requireInteraction aqui embaixo. O número foi combinado pela central às 20h4x de 21/12 (a v60 é
+// da celular-sem-telhado). A CASCA é a da v60 com o popup_prazo.js no fim.
+// v62 (22/12, recado-cara-kage-2112-celular; o arquivo novo orq/raikage-96.png na casca; sem agente novo nos PCs, segue o
+// 0.9.0.48): o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou,
+// não como «Você» (grupo.js, chat.js), e o Raikage ganha rosto: o orq/raikage-96.png no seletor dos Kages (kages_chat.js)
+// e no cartão do recado (grupo.js), com o ⚡ desenhado de reserva. Sem ele no site, o addAll falha e o iPhone fica na
+// versão de antes. A central tinha guardado a v59 para esta frente, mas a v60 e a v61 entraram antes: a v59 não saiu em
+// nenhuma página, e esta sai como v62, depois do rebase sobre a 01b0f73. A CASCA é a da v61 com o orq/raikage-96.png no fim.
+const CACHE = "seaninho-v62";
+const CASCA = ["./", "./index.html", "./vilas.js", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./vivo_chat.js", "./personagens.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./orq/kazekage-96.png", "./orq/kazekage-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css", "./modelo_central.js", "./memoria.js", "./memoria.css", "./kages.js", "./orq/kazekage-rosto-96.png", "./kages_chat.js", "./popup_prazo.js", "./orq/raikage-96.png"];
 
 self.addEventListener("install", e => {
   // "reload": sem o cache HTTP do GitHub Pages (10 min), que podia misturar arquivos de duas versões
@@ -257,6 +269,20 @@ self.addEventListener("fetch", e => {
 // O aviso de decisões: a tag e o lote que a página abre ("<PC do lote>|<id>", a chave da página; só o id sem o PC).
 const tagDecisoes = d => (/^dc:./.test(String(d.tag || "")) ? String(d.tag) : `dc:${d.lote || d.id || ""}`);
 const loteDoAviso = d => { const id = String(d.lote || d.id || ""); return id && d.pc ? `${d.pc}|${id}` : id; };
+// popup_prazo 21/12 (celular-popup-ok-2112, o agente 0.9.0.48; o Arthur: «Isso aqui deveria aparecer num popup na minha cara
+// aqui no celular»): o aviso do que vence. O OK do Chrome e o do Desktop, e o aviso com o "vence" (a decisão e a Ação sua com
+// prazo; época em ms), saem para ficar na tela até o toque, tocar de novo com a mesma tag, com som e vibração (o
+// requireInteraction, o renotify e o vibrate valem no Android; o iOS ignora quase tudo, mas mostra o banner com o som); todo
+// push continua mostrando a notificação (o iOS desassina quem não mostra). O toque abre o popup no item:
+// "#prazo=<tipo>|<pc>|<id>" na URL (com o "#okchrome=1" de antes, para a casca velha) e o "prazo" no recado à janela aberta.
+const urgenteDoAviso = d => d.tipo === "ok_chrome" || d.tipo === "ok_desktop" || (Number.isFinite(Number(d.vence)) && Number(d.vence) > 0);
+const PRAZO_TIPO = {ok_chrome: ["ok_chrome", /^okc:/], ok_desktop: ["ok_desktop", /^okd:/], decisoes: ["decisao", null], para_voce: ["para_voce", /^pv:/]};
+function prazoDoAviso(d) {
+  const t = PRAZO_TIPO[d.tipo];
+  if (!t || !urgenteDoAviso(d)) return "";
+  const tag = String(d.tag || ""), id = d.tipo === "decisoes" ? String(d.lote || d.id || "") : t[1].test(tag) ? tag.replace(t[1], "") : String(d.id || "");
+  return id ? `${t[0]}|${String(d.pc || "")}|${id}`.slice(0, 300) : "";
+}
 
 // Corretor de 12/11 (o corte de tráfego): o aviso também vai à página aberta ({tipo: "mudou"}), que traz já o que ele
 // anuncia: a lista do PC da sessão que pergunta, terminou ou parou no limite (antes, ~30 s até a lista seguinte; com 6
@@ -269,6 +295,8 @@ self.addEventListener("push", e => {
     // o id do lote ("lote") e a tag "dc:<PC do lote>|<id>", a mesma nos dois PCs (o iPhone troca um aviso pelo outro);
     // sem ela, "dc:<lote>"
     body: d.texto || "", tag: d.tipo === "decisoes" ? tagDecisoes(d) : d.tag || d.sessao || "seaninho", data: d, icon: "icone-192.png",
+    // popup_prazo 21/12: o que vence fica na tela até o toque, toca de novo e vibra (a tag nunca é vazia: o renotify pede)
+    ...(urgenteDoAviso(d) ? {requireInteraction: true, renotify: true, silent: false, vibrate: [300, 120, 300, 120, 300], timestamp: Date.now()} : {}),
   });
   const contar = self.clients.matchAll({type: "window", includeUncontrolled: true}).then(abertas => {
     for (const c of abertas) c.postMessage({tipo: "mudou", aviso: d.tipo || "", pc: d.pc || "", sessao: d.sessao || ""});
@@ -280,10 +308,11 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   const d = e.notification.data || {};
   const doPc = d.tipo === "pc" || d.tipo === "seaninho_caiu";   // 0.9.0.7: o Seaninho do PC caiu: o cartão do PC
+  const okc = d.tipo === "ok_chrome" || d.tipo === "ok_desktop", prazo = prazoDoAviso(d);   // popup_prazo 21/12: o do Desktop e o item do popup
   const url = d.tipo === "ai_rats" ? "./#airats=1"   // a prévia do post do AI Rats
     : d.tipo === "decisoes" ? `./#decisoes=1${loteDoAviso(d) ? `&lote=${encodeURIComponent(loteDoAviso(d))}` : ""}`   // v24: o lote novo, já aberto
     : d.tipo === "entregas" ? `./#entregas=1${d.entrega ? `&lote=${encodeURIComponent(d.entrega)}` : ""}`   // 13/11: a entrega nova, no detalhe
-    : d.tipo === "ok_chrome" ? "./#okchrome=1"   // pro-106: o OK do Seaninho no Chrome: o Início, no card
+    : okc ? "./#okchrome=1"   // pro-106: o OK do Seaninho no Chrome: o Início, no card (popup_prazo 21/12: e o do Desktop, no mesmo bloco)
     : d.tipo === "aparelho" ? "./#ajustes=1"   // 0.9.0: aparelho novo na conta: o ⚙ (aprovar ou não)
     : doPc ? `./#pcs=${encodeURIComponent(d.pc || "")}`   // 0.9.0: o PC caiu, voltou ou vai desligar: o cartão dele
     : d.tipo === "para_voce" || d.tipo === "teste" ? "./#pv=1"   // o Para você (0.8.9)
@@ -294,11 +323,12 @@ self.addEventListener("notificationclick", e => {
       c.postMessage({tipo: "abrir", sessao: doPc ? "" : d.sessao || "", pc: d.pc || "", airats: d.tipo === "ai_rats",
                      pv: d.tipo === "para_voce" || d.tipo === "teste", ...(doPc ? {pcs: d.pc || ""} : {}),
                      ...(d.tipo === "aparelho" ? {ajustes: true, sessao: ""} : {}),
-                     ...(d.tipo === "ok_chrome" ? {okchrome: true, sessao: ""} : {}),   // pro-106
+                     ...(okc ? {okchrome: true, sessao: ""} : {}),   // pro-106 (popup_prazo 21/12: e o do Desktop)
+                     ...(prazo ? {prazo} : {}),   // popup_prazo 21/12: o popup abre nesse item
                      ...(d.tipo === "decisoes" ? {decisoes: true, sessao: "", lote: loteDoAviso(d)} : {}),
                      ...(d.tipo === "entregas" ? {entregas: true, sessao: "", lote: String(d.entrega || "")} : {})});
       return c.focus();
     }
-    return self.clients.openWindow(url);
+    return self.clients.openWindow(prazo ? `${url}&prazo=${encodeURIComponent(prazo)}` : url);   // popup_prazo 21/12
   }));
 });

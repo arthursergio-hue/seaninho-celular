@@ -345,7 +345,8 @@ function montar(s, pedidos, locais, agora) {
     }
     if (alvo && orq) {   // digitado no VS Code (entrou como fala na conversa): a linha da orquestra, com o texto de lá
       casados.add(alvo.id);
-      Object.assign(alvo, linhaDaOrquestra({}, {sinal: "", texto: alvo.texto}), {pedido: p.id, mime: p.mime || ""});
+      // 21/12: naConversa = o recado já está na conversa; o grupo.js desenha o de um Kage (o cabeçalho do cru) com o rosto dele
+      Object.assign(alvo, linhaDaOrquestra({}, {sinal: "", texto: alvo.texto}), {pedido: p.id, mime: p.mime || "", naConversa: true});
       continue;
     }
     if (orq) {
@@ -503,10 +504,12 @@ function corpoDaOrquestra(texto) {   // o texto sem o "🎼 Orquestra (<quem>):"
   const resto = t.slice(m[0].length).trim(), quem = String(m[1] || "").trim();
   return quem && resto ? `(${quem}) ${resto}` : resto;
 }
+// 21/12 (o recado de um Kage): o "cru" guarda o texto como veio (o corpoDaOrquestra tira o «🎼 Orquestra:» do começo, e o
+// cabeçalho «🎼 Orquestra: do Kazekage (central do Suna), 21/12 08h2x.» só se lê inteiro); o grupo.js o lê, a linha não muda
 function linhaDaOrquestra(base, est) {   // a linha do pedido da orquestra, no lugar do balão meu
   const detalhe = (est.sinal === "erro" || est.sinal === "esperando") && est.erro ? ` — ${est.erro}` : "";
   return {...base, de: "sessao", nome: NOME_ORQ, orqPedido: true, sinal: est.sinal,
-          texto: (ICONE_ORQ[est.sinal] || "") + corpoDaOrquestra(est.texto) + detalhe};
+          texto: (ICONE_ORQ[est.sinal] || "") + corpoDaOrquestra(est.texto) + detalhe, cru: String(est.texto || "")};
 }
 
 // Quantas imagens o pedido leva: "image/jpeg" é uma (no próprio pedido); "imagens/<grupo>/<n>" são n, cada uma num
