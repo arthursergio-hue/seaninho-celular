@@ -22,6 +22,9 @@
 // puros (testados no Node: test_foco.cjs); a tela (pintar, ligar) só no navegador (test_web_foco.py).
 // (10/12) Embaixo de cada imagem, o andamento daquela vista e daquele cenário (o estado, as marcas com ✓, quem faz e a
 // previsão), até 5 linhas, e o «ver tudo» (a seção «o andamento de cada vista», mais abaixo).
+// (21/12; Arthur 17/12, 09h11: «Retira essa parada de "telhado"») Uma imagem por vista, como o Foco do Konoha 08ed63b: o
+// quadro leva o nome que o agente manda (a base, «V3»), sem a etiqueta «telhado», sem o lugar vazio «sem versão com telhado
+// ainda» e sem cenário; os dois cenários lado a lado («V3» e «V3·02») só com o interruptor gravado à mão no manifesto.
 (function (raiz) {
 "use strict";
 
@@ -31,7 +34,13 @@ const DICAS = {modelo: "Modelo: o 3D antes do render", cru: "Cru: o render saiu,
   reprovada: "Reprovada pelo revisor", aprovada: "Aprovada pelo revisor", previas: "Nas Prévias: já foi para o painel de prévias"};
 const TITULO = "Foco · Trancoso, 4 imagens";
 const RX_FOTO = /^[0-9a-f]{16,40}$/;
-const MAX_VISTAS = 24;   // (10/12) eram 12; o manifesto de hoje tem 16 (o VISTAS_MAX do foco_celular.py)
+// (10/12) eram 12; o manifesto de hoje tem 16 (o VISTAS_MAX do foco_celular.py). (21/12, a central às 20h4x: «suba já, nos
+// dois lados, de 24 para 60 [...] as vistas novas (P1 e P2 V3 a V6, BASE) estão ficando fora») 60, o mesmo do agente: o
+// Konoha mostrava 34 às 20h40 e as 10 mais novas não chegavam. O juntar() conta as vistas dos dois PCs juntas.
+const MAX_VISTAS = 60;
+// (21/12) As miniaturas guardadas na memória da tela (o F.cache): eram 40, menos que os 60 quadros, e cada redesenho do
+// bloco (o innerHTML novo) pedia de novo as que tinham saído. Cabem a de agora e a de antes de cada quadro
+const MAX_MINIS = 2 * MAX_VISTAS;
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]));
 const umaLinha = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
@@ -79,6 +88,14 @@ function quemDe(v) {
     avatar: P.avatar(v.personagem), central: false};
 }
 
+// (21/12) O motivo que a arrumação do PC de antes (o «só o telhado») gravou nas cópias da 01 para a ·02 («(só estava no
+// cenário 01)», «só no cenário 01 desde …») vai à tela com a frase de agora: o motivo_tela do foco.py do Konoha 08ed63b
+// (as mesmas duas trocas; o dado fica no manifesto). A prova com os dados reais de 21/12 achou o «(só estava no cenário 01)»
+// na MILAGRES BASE V1 e na V2, que o Konoha já mostra como «(só estava na outra versão da vista)»
+const MOTIVO_ANTIGO = [[/\(só estava no cenário 01\)/g, "(só estava na outra versão da vista)"],
+  [/\bsó no cenário 01 desde\b/g, "só na outra versão da vista desde"]];
+const motivoTela = s => MOTIVO_ANTIGO.reduce((t, [rx, novo]) => t.replace(rx, novo), String(s == null ? "" : s));
+
 // ---- juntar os PCs ------------------------------------------------------------------------------------------------------
 // Uma versão como veio do agente, conferida campo a campo (o que não é do formato sai); null quando não vale.
 function versao(x) {
@@ -89,7 +106,7 @@ function versao(x) {
   // ruim: o PC tentou e a imagem não abre (corrompida, cortada, grande demais): o quadro diz isso em vez do brilho de
   // «carregando» (o foco_celular.py manda "ruim": true com a foto null; vale até o arquivo mudar)
   const P = pers(), pn = P && P.valido(x.personagem) ? {personagem: x.personagem, quem: curto(x.quem, 120)} : {};   // personagens 08/12
-  return {etapa, rotulo: ROTULOS[etapa], pc: curto(x.pc, 20), quando: seg(x.quando), motivo: curto(x.motivo, 200),
+  return {etapa, rotulo: ROTULOS[etapa], pc: curto(x.pc, 20), quando: seg(x.quando), motivo: curto(motivoTela(x.motivo), 200),
     nome: curto(x.nome, 120), foto, ruim: !foto && x.ruim === true, ...pn};
 }
 
@@ -232,7 +249,8 @@ const htmlMarca = m => `<span class="fc-and-l fc-and-m"${m.feita ? ' data-feita=
 // O «quem» curto da linha fechada: sem o parêntese da frente («Sakura (Vistas 0712)» -> «Sakura»; o rosto já diz quem é); o
 // inteiro fica na dica e no «ver tudo»
 const quemCurto = q => String(q).replace(/\s*\([^()]*\)/g, "").trim() || String(q);
-// «V3·02» -> «V3, cenário 02» (a voz do grupo, como a do PC)
+// «V3·02» -> «V3, cenário 02» (a voz do grupo, como a do PC). (21/12) Só no lado a lado (o interruptor), o único em que o
+// quadro se chama pela chave: no padrão, uma por vista, o nome já é a base («V3») e a voz não fala de cenário
 const nomeVoz = vista => { const m = /^(.+?)\s*·\s*0?2$/.exec(vista); return m ? `${m[1]}, cenário 02` : vista; };
 // O bloco embaixo do quadro, fora do botão do quadro (o «ver tudo» é outro botão). aberto: o «ver tudo» já aberto.
 // O «ver tudo» vai à mostra quando há o que abrir (marcas no resto, a nota, o placar, a fonte); sem isso, escondido no
@@ -270,17 +288,27 @@ function htmlAndamento(v, aberto, ctx = {}) {
 // (12/12, o cético) As vistas arquivadas (o «essas 8 que ja foram pode retirar» do Arthur) somem do Foco de TODOS os PCs:
 // o agente de cada PC só filtra as do próprio manifesto, e o notebook com um manifesto seu (sem as arquivadas) as traria
 // de volta pela união daqui. Cada PC manda os nomes (a base, só o nome: "arquivadas" no hoje.painel.foco), e a união deles
-// vale para as vistas de todos. A chave é a da BASE dos dois lados (o foco.arquivada do PC): sem o «·02» e sem o rótulo
-// do cenário que o agente põe no quadro («V3 · telhado», o ROTULO_SO_CENARIO do foco_celular.py).
+// vale para as vistas de todos. A chave é a da BASE dos dois lados (o foco.arquivada do PC): sem o «·02» (a chave do lado a
+// lado) e sem o rótulo velho do «só o telhado» (semRotuloVelho, abaixo).
+// (21/12; Arthur 17/12, 09h11: «Retira essa parada de "telhado", isso foi um cenário diferente que a gente fez outra vez e
+// ficou fixo em todas as sessões, não sei por quê.») O agente novo (0.9.0.47, foco_celular.py sem o «só o telhado») manda o
+// quadro com o NOME DA BASE («V3», «360 DRONE P1 LESTE»): uma imagem por vista, a ·02 no lugar da base, sem cenário. O
+// agente de antes (até o 0.9.0.46) ainda manda «V3 · telhado» (o ROTULO_SO_CENARIO de 11/12), às vezes cortado em 24 letras
+// («360 DRONE P1 LESTE · te…», «FAROL II CENÁRIO C100 ·…»). Enquanto um PC estiver com ele, a página tira esse rótulo e
+// mostra só a base: o «telhado» não chega à tela, e a vista dele e a do agente novo são a mesma (a mesma chave).
 const RX_CEN02 = /^(.+?)\s*·\s*0?2$/;
-const ROTULOS_DO_QUADRO = [" · telhado", " · cenário 01"];
+// (21/12, o fecho; o cético) também o « · cenário 01» do agente de antes (o ROTULO_SO_CENARIO["01"], com
+// "cenarios_visiveis": ["01"] gravado), inteiro ou cortado («MILAGRES BASE V1 · cená…»), que a v58 tirava (ROTULOS_DO_QUADRO)
+const RX_TELHADO_VELHO = /\s+·\s*(?:telhado|cenário 01|(?:t|te|tel|telh|telha|telhad|c|ce|cen|cená|cenár|cenári|cenário|cenário 0)?…)$/;
+const semRotuloVelho = nome => umaLinha(nome).replace(RX_TELHADO_VELHO, "").trim();
 function baseDe(nome) {
-  let t = umaLinha(nome);
-  for (const r of ROTULOS_DO_QUADRO) if (t.endsWith(r) && t.length > r.length) { t = t.slice(0, -r.length).trim(); break; }
-  const m = RX_CEN02.exec(t);
+  const t = semRotuloVelho(nome), m = RX_CEN02.exec(t);
   return chaveVista(m ? m[1] : t);
 }
-const MAX_ARQUIVADAS = 64;   // por PC (o N_ARQUIVADAS do foco_celular.py)
+// (21/12, o fecho da 2ª rodada; o cético) eram 64, as mais velhas do manifesto; o agente 0.9.0.47 manda as MAIS NOVAS
+// primeiro, até 200 (o N_ARQUIVADAS do foco_celular.py, no teto de bytes dele): a vista arquivada hoje no Konoha não
+// volta pelo Foco do outro PC. O agente de antes manda no máximo 64
+const MAX_ARQUIVADAS = 200;   // por PC (o N_ARQUIVADAS do foco_celular.py)
 function arquivadasDe(pubs) {
   const out = new Set();
   for (const x of pubs) {
@@ -290,6 +318,15 @@ function arquivadasDe(pubs) {
     }
   }
   return out;
+}
+
+// (21/12, o fecho; o cético) Dois PCs com o mesmo quadro: a ·02 da vista (o "c02" do agente novo) vence a 01 do outro PC,
+// mesmo mais nova, como no manifesto de cada PC (a regra de 17/12: a vista com a ·02 mostra a ·02, e a 01 dela não volta;
+// o Suna com só a 01 de uma vista não toma o quadro da ·02 do Konoha). Entre duas do mesmo tipo, como antes: a que tem
+// imagem e, das duas com imagem, a mais nova.
+function venceQuadro(item, ja) {
+  if (!!item.c02 !== !!ja.c02) return !!item.c02;
+  return !!((item.etapa && !ja.etapa) || (item.etapa && item.quando > ja.quando));
 }
 
 // pcs: os PCs da página (cada um com hoje.painel.foco); ctx: {online(pc)}. Devolve null (nenhum PC publica o foco) ou
@@ -314,22 +351,24 @@ function juntar(pcs, ctx = {}) {
   for (const x of pubs) {
     for (const v of x.f.vistas) {
       if (!obj(v)) continue;
-      const nome = curto(v.vista, 24), k = chaveVista(nome);
+      // (21/12) o nome é o que o agente manda (a base), sem o rótulo velho do «só o telhado» (semRotuloVelho)
+      const nome = curto(semRotuloVelho(v.vista), 24), k = chaveVista(nome);
       if (!k || (arquivadas.size && arquivadas.has(baseDe(nome)))) continue;
       if (!doTitulo) doTitulo = x;
       const atual = versao(v), ant = atual ? versao(v.anterior) : null;
-      // (11/12) só o telhado: a vista sem o cenário à vista vem vazia com o aviso «sem versão com telhado ainda» (falta)
-      const falta = !atual && typeof v.falta === "string" ? curto(v.falta, 60) : "";
+      // (21/12) saiu o «falta» do «só o telhado» de 11/12 (a vista sem o 02 vazia, «sem versão com telhado ainda»): a vista
+      // sem ·02 vem com a imagem dela; o "falta" do agente de antes não entra (a vista vazia diz «ainda sem imagem»)
       const item = {vista: nome, ...(atual || {etapa: "", rotulo: "", pc: "", quando: 0, motivo: "", nome: "", foto: null, ruim: false}),
-        ...(falta ? {falta} : {}), anterior: ant, _pub: x.pc,
+        anterior: ant, _pub: x.pc,
         andamento: andamentoDe(v.andamento),   // (10/12) o andamento: só o PC que tem a Orquestradora o publica
+        ...(v.c02 === true ? {c02: true} : {}),   // (21/12) o quadro é a ·02 da vista (o agente 0.9.0.47, no padrão)
         ...(x360() ? x360().campos(v) : {})};   // (12/12) o aéreo 360: tipo, nome em palavras, renderizando, hora, pano
       const ja = porChave.get(k);
       if (!ja) {
         if (ordem.length >= MAX_VISTAS) continue;
         ordem.push(k);
         porChave.set(k, item);
-      } else if ((item.etapa && !ja.etapa) || (item.etapa && item.quando > ja.quando)) porChave.set(k, {...item, vista: ja.vista, andamento: item.andamento || ja.andamento});   // o nome é o da ordem
+      } else if (venceQuadro(item, ja)) porChave.set(k, {...item, vista: ja.vista, andamento: item.andamento || ja.andamento});   // o nome é o da ordem
       else if (!ja.andamento && item.andamento) ja.andamento = item.andamento;
     }
   }
@@ -348,24 +387,19 @@ const metaDe = (v, agora, semRelogio) => `${v.pc ? `<b class="fc-pc">${esc(typeo
 // posição na lista. Copia a grade das skills do Estoque daqui (estoque.js, o .es-sk-item com o botão dentro); o
 // role="listitem" no próprio <button> trocava o papel de botão pelo de item (o papel explícito vence o do elemento).
 const ITEM = conteudo => `<div role="listitem">${conteudo}</div>`;
-// (11/12) só o telhado: o agente manda «V3 · telhado»; o canto mostra o nome da vista e, logo abaixo, a etiqueta «telhado»
-// (a .fc-cen-tag do Foco do Konoha, que põe a vista e o «telhado» separados). Numa linha só, a 390 px o nome comprido
-// («AÉREA · telhado») passava por baixo do selo da etapa. Sem o « · », como antes.
-function rotuloVista(nome) {
-  const i = nome.lastIndexOf(" · ");
-  return i > 0 ? `${esc(nome.slice(0, i))}<span class="fc-cen-tag">${esc(nome.slice(i + 3))}</span>` : esc(nome);
-}
+// (21/12; Arthur 17/12, 09h11: «Retira essa parada de "telhado"») saiu o rotuloVista de 11/12 (o nome da vista e, logo
+// abaixo, a etiqueta «telhado», a .fc-cen-tag): o canto mostra o nome que o agente manda, numa linha só, como antes do
+// 11/12 e como o Foco do Konoha 08ed63b (sem etiqueta de cenário). Com o interruptor do lado a lado, a chave («V3·02»).
 function htmlQuadro(v, ctx = {}) {
   if (v && v.tipo === "360" && x360()) return x360().htmlQuadro(v, ctx);   // (12/12) o aéreo que gira (foco_360.js)
   const ag = ctx.agora;
   // (10/12) o andamento embaixo do quadro, no lugar da linha do motivo; aberto: o «ver tudo» dele já aberto
   const and = v.andamento ? htmlAndamento(v, !!(ctx.abertos && fn(ctx.abertos.has) && ctx.abertos.has(v.vista)), ctx) : "";
   if (!v.etapa) {
-    // (11/12) só o telhado: a vista que só tem o 01 diz «sem versão com telhado ainda» (o 01 nunca aparece); (10/12) com
-    // andamento, ele vai embaixo no lugar da linha vazia
-    const falta = umaLinha(v.falta);
-    return ITEM(`<div class="fc-q sem${falta ? " fc-falta" : ""}" data-fc-vista="${esc(v.vista)}"><span class="fc-foto"><span class="fc-vista">${rotuloVista(v.vista)}</span>`
-      + `<span class="fc-vazio">${esc(falta || "ainda sem imagem")}</span></span>${and ? "" : `<span class="fc-linha vazia">${falta ? "aparece aqui assim que um ninja gravar" : "os ninjas ainda não marcaram esta vista"}</span>`}</div>${and}`);
+    // a vista do manifesto ainda sem imagem; (10/12) com andamento, ele vai embaixo no lugar da linha vazia. (21/12) saiu o
+    // lugar tracejado «sem versão com telhado ainda» do «só o telhado» de 11/12: a vista sem ·02 vem com a imagem dela
+    return ITEM(`<div class="fc-q sem" data-fc-vista="${esc(v.vista)}"><span class="fc-foto"><span class="fc-vista">${esc(v.vista)}</span>`
+      + `<span class="fc-vazio">ainda sem imagem</span></span>${and ? "" : `<span class="fc-linha vazia">os ninjas ainda não marcaram esta vista</span>`}</div>${and}`);
   }
   const q = quemDe(v), P = q ? pers() : null;   // personagens 08/12
   const rot = `${v.vista}, ${v.rotulo}${v.motivo ? `: ${v.motivo}` : ""}${q ? `, ${q.rotulo}` : ""}${v.pc ? (typeof window !== "undefined" && window.KonohaVilas && window.KonohaVilas.vila(v.pc) ? `, em ${window.KonohaVilas.curto(v.pc)}` : `, no ${v.pc}`) : ""}${v.quando && !ctx.semRelogio ? `, ${ha(v.quando, ag)}` : ""}`;
@@ -381,7 +415,7 @@ function htmlQuadro(v, ctx = {}) {
   // (10/12) com o andamento, ele vem logo embaixo da imagem (como a faixa do PC), e o nome e o «PC · há N» descem para
   // depois dele, fora do botão (o andamento tem o botão «ver tudo», que não pode ficar dentro do botão do quadro)
   return ITEM(`<button type="button" class="fc-q" data-fc-vista="${esc(v.vista)}" data-e="${esc(v.etapa)}" aria-label="${esc(rot + " · tocar para ver antes × agora; segurar para escolher como")}">`
-    + `<span class="fc-foto">${foto}<span class="fc-vista">${rotuloVista(v.vista)}</span>`
+    + `<span class="fc-foto">${foto}<span class="fc-vista">${esc(v.vista)}</span>`
     + `<span class="fc-selo" title="${esc(DICAS[v.etapa] || "")}">${esc(v.rotulo)}</span></span>`
     + (and ? `</button>${and}<div class="fc-pe">${pe}</div>`
       : (v.motivo ? `<span class="fc-linha">${esc(v.motivo)}</span>` : "") + `${pe}</button>`));
@@ -538,6 +572,12 @@ const prender = e => ({...e, tx: limita(e.tx, e.qw - e.qw * e.s, 0), ty: limita(
 // pintar (o toque no «ver tudo» redesenha com eles)
 const F = {op: null, d: null, cache: new Map(), voando: new Set(), falhou: new Map(), fila: [], relogio: 0, abertos: new Set(), el: null, ctx: {}};
 const agoraTela = () => (F.op && fn(F.op.agora) ? Number(F.op.agora()) || Date.now() : Date.now());
+// (21/12) A miniatura que chegou vai para o F.cache (a de novo vai para o fim); passou de MAX_MINIS, sai a mais antiga
+function guardarMini(id, url) {
+  F.cache.delete(id);
+  F.cache.set(id, url);
+  while (F.cache.size > MAX_MINIS) F.cache.delete(F.cache.keys().next().value);
+}
 
 function porFoto(id, url) {
   if (!raiz.document) return;
@@ -545,33 +585,50 @@ function porFoto(id, url) {
     if (url && im.getAttribute("src") !== url) { im.src = url; im.closest(".fc-foto") && im.closest(".fc-foto").classList.add("ok"); }
   }
 }
+// (21/12, o fecho da 2ª rodada; o cético) A fila pedia as miniaturas na ordem dos quadros, 2 por vez, e o aparelho não as
+// guarda de uma abertura para a outra (o SF_MINI de 40 KB do index.html, de outra frente): com os 60 quadros, as vistas
+// novas do Milagres, no FIM da lista, chegavam por último mesmo com o Arthur olhando para elas. Agora, a cada vaga, vai
+// primeiro a que está na tela (ou a meia tela dela); sem nenhuma, a ordem dos quadros, como antes
+function proximaDaFila(fila, naTela) {
+  for (let i = 0; i < fila.length; i++) if (naTela(fila[i])) return i;
+  return 0;
+}
+function naTela(id) {
+  const doc = raiz.document, h = Number(raiz.innerHeight) || 0;
+  if (!doc || !h || !RX_FOTO.test(id)) return false;
+  const im = doc.querySelector(`#p-foco img[data-fc-foto="${id}"]`);
+  if (!im || !fn(im.getBoundingClientRect)) return false;
+  const r = im.getBoundingClientRect();
+  return r.width > 0 && r.bottom > -h / 2 && r.top < h * 1.5;
+}
 function bombear() {
   while (F.voando.size < 2 && F.fila.length) {
-    const id = F.fila.shift();
+    const id = F.fila.splice(proximaDaFila(F.fila, naTela), 1)[0];
     if (F.cache.has(id) || F.voando.has(id)) continue;
     F.voando.add(id);
     Promise.resolve().then(() => F.op.foto(id, "media")).then(url => {
       if (typeof url === "string" && /^(data:image\/|blob:)/.test(url)) {
-        F.cache.set(id, url);
-        if (F.cache.size > 40) F.cache.delete(F.cache.keys().next().value);
+        guardarMini(id, url);
         porFoto(id, url);
       } else F.falhou.set(id, Date.now() + 60000);   // o banco ainda não tem: 1 min
     }, () => F.falhou.set(id, Date.now() + 20000))   // sem rede: 20 s
       .finally(() => { F.voando.delete(id); bombear(); });
   }
 }
-function pedir(id) {
+function pedir(id, ja = true) {
   if (!F.op || !fn(F.op.foto) || !RX_FOTO.test(id) || F.cache.has(id) || F.voando.has(id) || F.fila.includes(id) || (F.falhou.get(id) || 0) > Date.now()) return;
   F.fila.push(id);
-  bombear();
+  if (ja) bombear();
 }
-// As miniaturas do bloco: a que está na memória entra na hora; as outras pela fila (2 por vez)
+// As miniaturas do bloco: a que está na memória entra na hora; as outras pela fila (2 por vez). (21/12, o fecho da 2ª
+// rodada) a fila inteira antes da 1ª vaga: assim as 2 primeiras também são as da tela (o proximaDaFila)
 function vigiar(el) {
   if (!el || !el.querySelectorAll) return;
   for (const im of el.querySelectorAll("img[data-fc-foto]")) {
     const id = im.dataset.fcFoto;
-    if (F.cache.has(id)) porFoto(id, F.cache.get(id)); else pedir(id);
+    if (F.cache.has(id)) porFoto(id, F.cache.get(id)); else pedir(id, false);
   }
+  bombear();
 }
 function contar() {   // o «há N» anda sozinho (só o texto)
   const doc = raiz.document;
@@ -600,6 +657,7 @@ function pintar(el, d, ctx = {}) {
     el._html = html;
     el.innerHTML = html;
     for (const [id, url] of F.cache) porFoto(id, url);
+    seloLivre(el);   // (21/12) na hora, sem esperar o próximo quadro: o selo nunca cobre o nome
     ajustar(el);
   }
   vigiarLargura(el);
@@ -687,8 +745,30 @@ function ajustar(el) {
   const raf = raiz.requestAnimationFrame || (f => setTimeout(f, 0));
   raf(() => {
     ajustes.delete(el);
+    seloLivre(el);
     for (const and of el.querySelectorAll(".fc-and")) ajustarUm(and);
   });
+}
+// (21/12) O selo da etapa nunca cobre o nome da vista (o card M11 do Foco do Konoha, 20/12: «o selo comprido ficava por
+// cima do fim do nome»). Sem a etiqueta «telhado» de 11/12, que deixava o nome em duas linhas estreitas, o nome volta a
+// uma linha só, e os de hoje são compridos («MILAGRES P1 MOODBOARD», «IMBASSAÍ FRONTAL»): a 360 e a 390 px o selo, no alto
+// à direita, passava por cima do fim dele. Medido depois de desenhar (e quando a largura muda): o selo que encosta no nome
+// desce para logo abaixo dele, ainda à direita (o «desce para a 2ª linha» do Konoha). A 320 px o selo já fica no pé da
+// imagem (o foco.css) e não muda. O 360 tem o rótulo dele (foco_360.css). Refaz do zero a cada vez.
+function seloLivre(el) {
+  if (!el || !el.querySelectorAll) return;
+  for (const q of el.querySelectorAll(".fc-q[data-e]:not(.f360)")) {
+    const f = q.querySelector(":scope > .fc-foto"), s = f && f.querySelector(":scope > .fc-selo"), v = f && f.querySelector(":scope > .fc-vista");
+    if (!s || !v) continue;
+    if (s.style.top) { s.style.removeProperty("top"); q.removeAttribute("data-fc-desce"); }
+    if (!visivel(s) || !visivel(v)) continue;
+    const a = s.getBoundingClientRect(), b = v.getBoundingClientRect(), r = f.getBoundingClientRect();
+    if (a.top > r.top + r.height / 2) continue;   // o selo no pé da imagem (abaixo de 360 px)
+    if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+      s.style.top = `${Math.round(b.bottom - r.top + 4)}px`;
+      q.setAttribute("data-fc-desce", "");
+    }
+  }
 }
 // A largura do bloco mudou (girar o celular, o Início que estava escondido e volta): mede de novo. Só a largura (a altura
 // muda com o próprio ajustar e não pede outro).
@@ -722,7 +802,7 @@ async function abrir(vista) {
   }
   // as miniaturas das duas (a anterior quase nunca está na memória): espera no máximo 1,2 s e abre assim mesmo
   const minis = lista.map(f => F.cache.has(f.id) ? Promise.resolve(F.cache.get(f.id))
-    : Promise.resolve().then(() => F.op.foto(f.id, "media")).then(u => { if (typeof u === "string" && u) F.cache.set(f.id, u); return u || ""; }, () => ""));
+    : Promise.resolve().then(() => F.op.foto(f.id, "media")).then(u => { if (typeof u === "string" && u) guardarMini(f.id, u); return u || ""; }, () => ""));
   await Promise.race([Promise.all(minis), new Promise(r => setTimeout(r, 1200))]);
   const fotos = lista.map(f => ({...f, mini: F.cache.get(f.id) || ""}));
   if (F.op && fn(F.op.ver)) F.op.ver(fotos, indice);
@@ -745,7 +825,7 @@ function fotoCmp(im) {
   if (!id || !F.op || !fn(F.op.foto)) return;
   const por = u => { if (typeof u === "string" && u && im.isConnected && im.dataset.fcCmpAlta !== "1") im.src = u; };
   if (F.cache.has(id)) por(F.cache.get(id));
-  else Promise.resolve().then(() => F.op.foto(id, "media")).then(u => { if (typeof u === "string" && u) F.cache.set(id, u); por(u); }, () => {});
+  else Promise.resolve().then(() => F.op.foto(id, "media")).then(u => { if (typeof u === "string" && u) guardarMini(id, u); por(u); }, () => {});
   Promise.resolve().then(() => F.op.foto(id, "alta")).then(u => {
     if (typeof u === "string" && u && im.isConnected) { im.src = u; im.dataset.fcCmpAlta = "1"; }
   }, () => {});
@@ -804,7 +884,7 @@ async function abrirVisor(vista, qual) {
   if (!lista.length) return;
   const i = qual === "antes" && v.anterior && v.anterior.foto ? 0 : lista.length - 1;
   const faltam = lista.filter(f => !F.cache.has(f.id)).map(f => Promise.resolve().then(() => F.op.foto(f.id, "media"))
-    .then(u => { if (typeof u === "string" && u) F.cache.set(f.id, u); }, () => {}));
+    .then(u => { if (typeof u === "string" && u) guardarMini(f.id, u); }, () => {}));
   if (faltam.length) {
     await Promise.race([Promise.all(faltam), new Promise(r => setTimeout(r, 1200))]);
     if (!C.el || C.vista !== vista) return;   // voltou ao Início (ou passou a vista) enquanto esperava
@@ -1032,8 +1112,8 @@ function ligar(op) {
   F.relogio = setInterval(contar, 20000);
 }
 
-const Foco = {ETAPAS, ROTULOS, DICAS, TITULO, ESTADOS, AND_LINHAS, MAX_VISTAS, juntar, baseDe, versao, andamentoDe, linhasAnd, aparar, contaDe, resumoAnd, linhasVisor, previsaoTexto,
-  htmlAndamento, rotuloVista, htmlQuadro, htmlBloco, fotosDe, ha, quando, chaveVista, pintar, vigiar, ligar, abrir, alternar, ajustar,
+const Foco = {ETAPAS, ROTULOS, DICAS, TITULO, ESTADOS, AND_LINHAS, MAX_VISTAS, MAX_MINIS, MAX_ARQUIVADAS, guardarMini, proximaDaFila, juntar, baseDe, versao, andamentoDe, linhasAnd, aparar, contaDe, resumoAnd, linhasVisor, previsaoTexto,
+  htmlAndamento, semRotuloVelho, motivoTela, htmlQuadro, htmlBloco, fotosDe, ha, quando, chaveVista, pintar, vigiar, ligar, abrir, alternar, ajustar,
   // (11/12, v47) a comparação: slider (o padrão), lado a lado ou só a final
   MODOS, MODO_ROT, CHAVE_MODO, podeModos, modoVisto, itensMenu, htmlComparar, zoomEm, abrirComparar, fecharComparar, trocarModo,
   comparando: () => C.el ? {vista: C.vista, modo: C.modo, pos: C.pos, zoom: C.z.s} : null, _F: F, _C: C};

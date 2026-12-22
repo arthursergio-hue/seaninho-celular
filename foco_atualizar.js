@@ -10,7 +10,8 @@
 //      (foco_atualizar_celular.py) chama a rota
 //      local POST /api/foco/atualizar da Orquestradora (só 127.0.0.1, o token do url.txt) e devolve na resposta do pedido
 //      {"v", "novas", "vistas", "nomes"?, "hora", "ms", "sem_vigia"?, "prazo"?, "repetido"?} (11/12: «vistas» são só as
-//      que o Foco do PC mostra, hoje o telhado, e «nomes» as mesmas como a tela as chama);
+//      que o Foco do PC mostra, as chaves do manifesto, e «nomes» as mesmas como a tela as chama; 21/12: uma por vista, o
+//      nome é a base, «V3», como no quadro);
 //   2. enquanto anda: o ↻ girando, «atualizando…» no botão e, ao lado, onde está («pedindo ao Konoha…», «o vigia está
 //      relendo as pastas…»);
 //   3. no fim: «nada novo · 14:32:09» ou «2 imagens novas · 14:32:09», com as vistas que mudaram na linha de baixo e o aro
@@ -46,6 +47,9 @@ const FREIO_MS = 5000;                  // entre o fim de um e o próximo toque 
 const ESPERA_FOCO_MS = 25000;           // com imagem nova, o resultado espera o Foco relido até isso
 const SEM_RESPOSTA_MS = 120000;         // o pedido sem fim depois disso: «o PC não respondeu»
 const ARO_MS = 12000;                   // o aro verde nos quadros que mudaram
+// (21/12, o fecho da 2ª rodada; o cético) as vistas da resposta que acendem o aro: eram 24; agora o MAX_VISTAS do foco.js
+// (60) e o N_VISTAS do foco_atualizar_celular.py, para um lote grande não deixar sem aro as do fim (as mais novas)
+const N_VISTAS = 60;
 const BOTAO = "Atualizar", RODANDO = "atualizando…";
 const RX_HORA = /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
 const FIM = ["entregue", "erro", "cancelado"];
@@ -74,8 +78,22 @@ const chaveVista = s => umaLinha(s).normalize("NFD").replace(/[\u0300-\u036f]/g,
 // ==== a parte pura ======================================================================================================
 const imagens = n => n === 1 ? "1 imagem nova" : `${n} imagens novas`;
 const carimbo = hora => hora ? `atualizado às ${hora}` : "";
-// «V3·02» -> «V3 (cenário 02)» (o vistaTela do PC)
-const vistaTela = k => { const [b, c] = String(k || "").split("·"); return c ? `${b} (cenário ${c})` : b; };
+// «V3·02» -> «V3» (o vistaTela do PC 08ed63b). (21/12; Arthur 17/12, 09h11: «Retira essa parada de "telhado"») o nome é a
+// base; o «(cenário 02)» de antes só vem nos nomes do PC, com o lado a lado (o interruptor)
+const vistaTela = k => String(k || "").split("·")[0];
+// (21/12) Os quadros do aro: as «vistas» da resposta são as chaves do manifesto («V3·02»); o quadro se chama pela base no
+// padrão (uma por vista: «V3») e pela chave no lado a lado («V3·02»). Vale o quadro da chave; sem ele, o da base. Antes, a
+// chave «V3·02» nunca casava com o quadro «V3 · telhado», e o aro não aparecia na vista que mudou. quadros: os nomes dos
+// quadros na tela. Devolve o Set das chaves (chaveVista) dos quadros que ganham o aro
+function quadrosDoAro(vistas, quadros) {
+  const tem = new Set(arr(quadros).map(chaveVista)), out = new Set();
+  for (const v of arr(vistas)) {
+    const k = chaveVista(v), b = chaveVista(vistaTela(v));
+    if (k && tem.has(k)) out.add(k);
+    else if (b && tem.has(b)) out.add(b);
+  }
+  return out;
+}
 
 // (18/12) A régua do PC (desenho 5.2, o web/foco_atualizar.js do konoha-local): a resposta com frase passa pelo comFrase;
 // a do freio, a do prazo e a sem frase (o PC de antes) seguem as frases de antes. status: o HTTP da rota do PC (o agente
@@ -158,8 +176,9 @@ function resultado(row) {
   if (!obj(r)) return erro("O PC respondeu torto: tente de novo.");
   const hora = typeof r.hora === "string" && RX_HORA.test(r.hora) ? r.hora : "", em = hora ? ` · ${hora}` : "";
   const n = Number.isInteger(r.novas) && r.novas > 0 ? Math.min(r.novas, 999) : 0;
-  const vistas = arr(r.vistas).filter(v => typeof v === "string").map(v => curto(v, 24)).filter(Boolean).slice(0, 24);
-  // (11/12, «só o telhado») os nomes da tela que o PC manda («V3», não «V3·02»), um por vista; sem eles, a chave em palavras
+  const vistas = arr(r.vistas).filter(v => typeof v === "string").map(v => curto(v, 24)).filter(Boolean).slice(0, N_VISTAS);
+  // (11/12) os nomes da tela que o PC manda («V3», não «V3·02»; «V3 (cenário 02)» só no lado a lado), um por vista; sem eles
+  // (o PC de antes), a base da chave (21/12, o vistaTela do PC 08ed63b)
   const nomes = arr(r.nomes).length === vistas.length && arr(r.nomes).every(x => typeof x === "string" && umaLinha(x))
     ? arr(r.nomes).map(x => curto(x, 40)) : vistas.map(vistaTela);
   const base = {hora, vistas: [], novas: 0};
@@ -188,8 +207,8 @@ function andamento(fase, row, nome, arruma = false) {
   return `esperando o ${nome}…`;
 }
 
-const PURO = {ACAO, CHAVE, MOSTRAR_MS, FREIO_MS, ESPERA_FOCO_MS, SEM_RESPOSTA_MS, BOTAO, RODANDO, imagens, carimbo, vistaTela,
-  sinal, geradoDe, pedido, resultado, andamento, chaveVista, usaFrase, comFrase, dicaNada, sozinhoDe, linhaSozinho, CONFERINDO,
+const PURO = {ACAO, CHAVE, N_VISTAS, MOSTRAR_MS, FREIO_MS, ESPERA_FOCO_MS, SEM_RESPOSTA_MS, BOTAO, RODANDO, imagens, carimbo, vistaTela,
+  quadrosDoAro, sinal, geradoDe, pedido, resultado, andamento, chaveVista, usaFrase, comFrase, dicaNada, sozinhoDe, linhaSozinho, CONFERINDO,
   SOZINHO, RX_FRASE, RX_CURTO};
 
 // ==== a tela (só no navegador) ==========================================================================================
@@ -197,7 +216,7 @@ const PURO = {ACAO, CHAVE, MOSTRAR_MS, FREIO_MS, ESPERA_FOCO_MS, SEM_RESPOSTA_MS
 // soz (18/12): a linha do «arruma sozinho», logo embaixo do título (antes da do botão).
 const E = {op: null, doc: null, el: null, bt: null, tx: null, res: null, sub: null, soz: null, lista: [], sinal: null, fase: "pronto",
   id: "", pc: "", desde: 0, row: null, gerado0: 0, chegou: null, chegandoAte: 0, ultimo: null, mostrarAte: 0, hora: "",
-  proxToque: 0, freioAte: 0, novos: new Set(), aroAte: 0, tid: 0, relogio: 0, mo: null};
+  proxToque: 0, freioAte: 0, novos: [], aroAte: 0, tid: 0, relogio: 0, mo: null};
 const agoraMs = () => (E.op && fn(E.op.agora) ? Number(E.op.agora()) || Date.now() : Date.now());
 const nomePc = pc => (E.op && fn(E.op.nomePc) ? E.op.nomePc(pc) : String(pc || "PC")) || "PC";
 const online = pc => !(E.op && fn(E.op.online)) || !!E.op.online(pc);
@@ -258,9 +277,10 @@ function colocar() {
 function aros() {
   const doc = E.doc;
   if (!doc) return;
-  const vale = E.novos.size > 0 && Date.now() < E.aroAte;
-  for (const q of doc.querySelectorAll("#p-foco [data-fc-vista]")) {
-    const novo = vale && E.novos.has(chaveVista(q.dataset.fcVista));
+  const vale = E.novos.length > 0 && Date.now() < E.aroAte, qs = [...doc.querySelectorAll("#p-foco [data-fc-vista]")];
+  const alvo = vale ? quadrosDoAro(E.novos, qs.map(q => q.dataset.fcVista)) : new Set();   // (21/12) pela chave ou pela base
+  for (const q of qs) {
+    const novo = vale && alvo.has(chaveVista(q.dataset.fcVista));
     if (novo !== q.hasAttribute("data-fca-novo")) { if (novo) q.setAttribute("data-fca-novo", ""); else q.removeAttribute("data-fca-novo"); }
   }
 }
@@ -318,7 +338,7 @@ function concluir(r) {
   if (r.hora) E.hora = r.hora;
   E.mostrarAte = agora + (r.tipo === "erro" ? MOSTRAR_ERRO_MS : MOSTRAR_MS);
   E.proxToque = agora + FREIO_MS;
-  if (r.tipo === "novo") { E.novos = new Set(r.vistas.map(chaveVista)); E.aroAte = agora + ARO_MS; }
+  if (r.tipo === "novo") { E.novos = [...r.vistas]; E.aroAte = agora + ARO_MS; }   // (21/12) as chaves; o aros() acha o quadro
   if (r.tipo === "erro" && E.op && fn(E.op.avisar)) E.op.avisar(`O Foco não atualizou: ${r.sub}`, {erro: true});
   relogio(false);
   clearTimeout(E.tid);

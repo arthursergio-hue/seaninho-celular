@@ -188,7 +188,14 @@
 // no kages_chat.js; pcs.js, personagens.js, kages.js, kages_chat.js, maquinas.js e o index.html mudam. A CASCA é a da v56.
 // v58 (21/12, celular-a-pagina-v58-com; sem arquivo novo na casca e sem agente novo nos PCs): a página publicada passa a ter o fundo do
 // chat de cada Kage na vila dele (Konoha, Suna ou Kumo), que a main já tinha desde o PR #87 (6031e66) e a v57 publicada não. A CASCA é a da v57.
-const CACHE = "seaninho-v58";
+// v60 (21/12, celular-sem-telhado-2112; sem arquivo novo na casca; o agente 0.9.0.47 nos PCs; Arthur 17/12, 09h11: «Retira
+// essa parada de "telhado"»): o Foco com uma imagem por vista, como o do Konoha 08ed63b (o foco.js, o foco.css e o
+// foco_atualizar.js novos: o nome da base no quadro, sem a etiqueta «telhado», sem o «sem versão com telhado ainda», o
+// «(cenário 02)» só no lado a lado e o aro do ↻ Atualizar no quadro da base) e, na 2ª rodada (a central, 20h4x), até 60
+// quadros (eram 24) e a arquivada que volta sozinha com imagem nova. O número foi combinado pela central às 20h4x: a v59
+// fica com a recado-cara-kage e a v61 com a celular-popup-ok. A CASCA é a da v58; é o CACHE novo que faz o iPhone largar o
+// foco.js da v58 guardado.
+const CACHE = "seaninho-v60";
 const CASCA = ["./", "./index.html", "./vilas.js", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./vivo_chat.js", "./personagens.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./orq/kazekage-96.png", "./orq/kazekage-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css", "./modelo_central.js", "./memoria.js", "./memoria.css", "./kages.js", "./orq/kazekage-rosto-96.png", "./kages_chat.js"];
 
 self.addEventListener("install", e => {
