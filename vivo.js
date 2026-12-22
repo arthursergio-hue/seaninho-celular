@@ -411,6 +411,36 @@ function valido(est) {
   if (nItem && !com) return false;
   return tocadosDe(est).size > 0 || com.length > 0 || nItem;
 }
+// 21/12 (o Arthur, 22h2x, com print: «aqui acho que altou um botão»; o bloco tinha "comentario": true e "enviar": ""):
+// caixa de comentário à vista = botão de enviar à vista, como no Konoha (vivo.js, temCaixa e soPelaCaixa). O "enviar": ""
+// só tira o botão do bloco SEM caixa (sem «Nenhum serve» e sem comentário: o só de mostrar de verdade); com a caixa, o
+// botão do chat vem como «Enviar». O lote (as Decisões) não muda: o botão é o dele, e o valido acima segue o mesmo
+// (cético, 21/12) a caixa só conta quando serve: o comentário, o «Nenhum serve» geral, ou o {"por_item": true} num bloco
+// com algum widget de valor (o «Nenhum serve» de cada item só nasce nele; num bloco só de mostrar não há onde marcar, e o
+// texto sem "comentario" o validarEnvio jogaria fora). Igual ao Konoha (vivo.js, temCaixa)
+const decide = w => objeto(w) && !SEM_VALOR.has(w.w) && w.w !== "acao";
+const temCaixa = b => !!(objeto(b) && (b.comentario || b.nenhum_serve === true
+  || (b.nenhum_serve && (!b.nenhum_serve.por_item || (Array.isArray(b.itens) && b.itens.some(decide))))));
+const soPelaCaixa = b => objeto(b) && b.enviar === "" && temCaixa(b);   // o botão está ali só por causa da caixa
+// o texto escrito que o validarEnvio (o do vivo.py) descartaria (bloco sem "comentario" e nenhum «Nenhum serve» marcado),
+// no «Enviar» que veio só pela caixa: segura o botão, com o aviso, em vez de ser recusado («nada foi respondido») ou de
+// sumir calado da resposta
+const textoSemLugar = est => !!(est && soPelaCaixa(est.bloco) && !est.bloco.comentario && !est.nenhum
+  && !Object.values(est.nenhumItem || {}).some(Boolean) && String(est.comentario || "").trim().length > 0);
+const SEM_LUGAR = "Este bloco não leva comentário: marque «Nenhum serve» ou apague o texto";
+// o «Enviar» do próprio bloco (o do chat). Fora do botão só pela caixa, o valido de sempre. Com ele, nunca vazio nem um
+// texto que não vai: o comentário só conta quando o bloco o aceita ("comentario") ou com um «Nenhum serve» marcado; tocar
+// um item (inclusive um «acao») também liga. Igual ao valido do Konoha
+function validoNoChat(est) {
+  const b = est && est.bloco;
+  if (!objeto(b) || !Array.isArray(b.itens)) return false;
+  if (!soPelaCaixa(b)) return valido(est);
+  const com = String(est.comentario || "").trim().length > 0, nItem = Object.values(est.nenhumItem || {}).some(Boolean);
+  if (est.nenhum) return com;
+  if (nItem && !com) return false;
+  if (textoSemLugar(est)) return false;
+  return tocadosDe(est).size > 0 || com || nItem;
+}
 // o que vai de um card (vivo.js l.673-679): um valor por widget que tem valor (o não mexido com o inicial), os mexidos
 function coletar(est) {
   const b = est.bloco, toc = tocadosDe(est), respostas = {}, mudou = [];
@@ -1454,8 +1484,8 @@ function travar(inst, sim) {
   inst.q.pe.querySelectorAll("textarea,button").forEach(x => { x.disabled = !!sim; });
   if (inst.q.env) inst.q.env.disabled = !!sim || !podeEnviar(inst);   // destravado, o Enviar só vale com algo respondido
 }
-// o «Enviar decisão» do bloco (o do chat) pode ir: algo respondido (o valido), nada saindo e ainda não enviado
-const podeEnviar = inst => !inst.enviado && !inst.enviando && !inst.el.classList.contains("vv-travado") && valido(estadoDe(inst));
+// o «Enviar decisão» do bloco (o do chat) pode ir: algo respondido (o validoNoChat), nada saindo e ainda não enviado
+const podeEnviar = inst => !inst.enviado && !inst.enviando && !inst.el.classList.contains("vv-travado") && validoNoChat(estadoDe(inst));
 function selo(inst) {
   inst.q.sel.className = "vv-aviso on ok";
   inst.q.sel.textContent = `enviado v${inst.enviado.versao}${inst.enviado.hora ? " · " + inst.enviado.hora : ""}`;
@@ -1496,12 +1526,13 @@ function rodape(inst) {
   com.addEventListener("input", () => { inst.comentario = com.value; crescer(); atualizarPe(inst); inst.salvar(); });
   if (inst.comentario) setTimeout(crescer, 0);
   inst.q.com = null; inst.q.env = null; inst.q.msg = null;
-  if (spec.comentario || spec.nenhum_serve) { q.pe.append(linha, com); inst.q.com = com; }
+  if (temCaixa(spec)) { q.pe.append(linha, com); inst.q.com = com; }
   else if (linha.childNodes.length) q.pe.append(linha);
-  // 18/12 (o chat): o «Enviar decisão» do próprio bloco e o aviso dele, como no Konoha (vivo.js l.1044-1048); "enviar": ""
-  // é bloco só de mostrar, sem botão
-  if (inst.op && typeof inst.op.enviar === "function" && spec.enviar !== "") {
-    const l2 = el("div", "vv-pe-l vv-pe-env"), b = btn("vv-enviar", spec.enviar || "Enviar decisão", () => { if (podeEnviar(inst)) inst.op.enviar(inst); });
+  // 18/12 (o chat): o «Enviar decisão» do próprio bloco e o aviso dele, como no Konoha (vivo.js, rodape). 21/12: "enviar": ""
+  // só tira o botão do bloco sem caixa (o só de mostrar de verdade); com a caixa à vista, o botão vem como «Enviar»
+  if (inst.op && typeof inst.op.enviar === "function" && (spec.enviar !== "" || temCaixa(spec))) {
+    const rotulo = spec.enviar || (spec.enviar === "" ? "Enviar" : "Enviar decisão");
+    const l2 = el("div", "vv-pe-l vv-pe-env"), b = btn("vv-enviar", rotulo, () => { if (podeEnviar(inst)) inst.op.enviar(inst); });
     const aviso = el("div", "vv-msg");
     aviso.setAttribute("role", "status"); aviso.setAttribute("aria-live", "polite"); aviso.hidden = true;
     l2.append(b, aviso); q.pe.append(l2);
@@ -1513,8 +1544,17 @@ function rodape(inst) {
 function atualizarPe(inst) {
   const com = inst.q.com;
   if (com) {
-    com.placeholder = inst.nenhum || Object.values(inst.nenhumItem).some(Boolean) ? "Diga o que faltou (obrigatório)" : "Comentário (opcional)";
+    // com o botão só pela caixa, a dica diz o que liga o «Enviar» (nunca «opcional» num campo que é a própria resposta)
+    com.placeholder = inst.nenhum || Object.values(inst.nenhumItem).some(Boolean) ? "Diga o que faltou (obrigatório)"
+      : inst.q.env && soPelaCaixa(inst.spec) ? (inst.spec.comentario ? "Escreva sua resposta" : "Marque «Nenhum serve» e diga o que faltou")
+      : "Comentário (opcional)";
     com.classList.toggle("falta", (inst.nenhum || Object.values(inst.nenhumItem).some(Boolean)) && !inst.comentario.trim());
+  }
+  // (cético, 21/12) o texto que não iria: o porquê do botão desligado ao lado dele (a dica some quando ele escreve)
+  const m = inst.q.msg;
+  if (m && inst.q.env) {
+    if (textoSemLugar(estadoDe(inst))) { m.textContent = SEM_LUGAR; m.className = "vv-msg nota"; m.hidden = false; m.dataset.semLugar = "1"; }
+    else if (m.dataset.semLugar) { m.textContent = ""; m.className = "vv-msg"; m.hidden = true; delete m.dataset.semLugar; }
   }
   if (inst.q.env) inst.q.env.disabled = !podeEnviar(inst);
   if (inst.aoMudar) inst.aoMudar(inst);
@@ -1957,7 +1997,7 @@ function instalarCss(doc) {
   doc.head.append(s);
 }
 
-const Vivo = {MAX_ITENS, MAX_OPCOES, MAX_PEDIDO, NOTA_AGENTE, SEM_VALOR, avaliar, normalizarBloco, normalizarWidget, img, inicial, ajustar, valido, coletar,
+const Vivo = {MAX_ITENS, MAX_OPCOES, MAX_PEDIDO, NOTA_AGENTE, SEM_VALOR, avaliar, normalizarBloco, normalizarWidget, img, inicial, ajustar, valido, validoNoChat, temCaixa, soPelaCaixa, coletar,
   pedido, cabe, lotes, doLote, temResponder, faseEnvio, podar, FAB, ligar, CSS: CSS + CSS_REDUZ, instalarCss,
   // o bloco vivo no chat (vivo_chat.js, 18/12): o formato do Konoha e o que o chat reaproveita do lote
   PC_CHAT, MAX_MSG_JSON, MAX_BLOCOS_FALA, lerBlocoChat, validarEnvio, corpoEnvio, cabecalho, agoraIso, mensagemDecisao, jsonPy, decisaoDe, textoDecisao, lerJsonPy, avaliarPy,

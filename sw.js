@@ -207,7 +207,12 @@
 // e no cartão do recado (grupo.js), com o ⚡ desenhado de reserva. Sem ele no site, o addAll falha e o iPhone fica na
 // versão de antes. A central tinha guardado a v59 para esta frente, mas a v60 e a v61 entraram antes: a v59 não saiu em
 // nenhuma página, e esta sai como v62, depois do rebase sobre a 01b0f73. A CASCA é a da v61 com o orq/raikage-96.png no fim.
-const CACHE = "seaninho-v62";
+// v63 (22/12, celular-vivo-enviar-2112; sem arquivo novo na casca e sem agente novo nos PCs: o agente segue o 0.9.0.48; Arthur
+// 21/12, 22h2x: «aqui acho que altou um botão»): a caixa de comentário do bloco vivo no chat sempre com o botão Enviar, também
+// com "enviar": "" (o «ok» escrito sozinho sai), como no vivo.js do Konoha; o texto que o bloco não leva segura o Enviar com
+// o aviso ao lado. Só o vivo.js muda, por cima da v62 da main (PR #98, a da recado-cara-kage). A central tinha guardado a v62
+// para esta frente, mas a v62 da recado-cara-kage entrou antes. A CASCA é a da v62.
+const CACHE = "seaninho-v63";
 const CASCA = ["./", "./index.html", "./vilas.js", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./vivo_chat.js", "./personagens.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./orq/kazekage-96.png", "./orq/kazekage-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css", "./modelo_central.js", "./memoria.js", "./memoria.css", "./kages.js", "./orq/kazekage-rosto-96.png", "./kages_chat.js", "./popup_prazo.js", "./orq/raikage-96.png"];
 
 self.addEventListener("install", e => {
