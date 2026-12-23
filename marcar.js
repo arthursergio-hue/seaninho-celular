@@ -264,6 +264,7 @@ const V = {e: {s: 1, x: 0, y: 0}, dedos: new Map(), w: 0, h: 0, W: 0, H: 0, opts
 
 // opts: {lista: [{src, nome, sub, subLinhas?, chave?, carregarAlta?, recorte?}], indice, aoMarcar(foto)?, faixa?, extra?}
 // carregarAlta(progresso?): a promessa da alta; progresso(url), quando vem, põe na tela a «media» que chegou antes (21/12)
+// lapis (22/12): o ✏ Marcar só com o ícone, do tamanho dos botões ao lado (o visor do Foco)
 // (ou uma foto só: {src, nome, ...}). faixa: as miniaturas embaixo (PDF, galeria); extra: [{rotulo, acao(foto)}] em cima;
 // recorte(r, px): o pedaço r ({x0, y0, x1, y1}, de 0 a 1) nítido, com px de largura (PDF no zoom).
 // subLinhas (11/12, o andamento do Foco): a legenda em até 6 linhas, cada uma com «…» própria, no lugar do sub de uma
@@ -362,6 +363,12 @@ function mostrarFoto() {
     $("vNome").append(el);
   } else if (sub) { const el = document.createElement("small"); el.textContent = sub; $("vNome").append(el); }
   $("vMarcar").classList.toggle("hidden", !V.opts.aoMarcar);
+  // (22/12, o lápis do visor do Foco; Arthur: «Add o lápis aqui») lapis: o ✏ só com o ícone, do tamanho do copiar e do
+  // compartilhar ao lado (44 px, sem a pílula «Marcar»), com o nome dito pelo leitor de tela; sem ele, a pílula de sempre
+  const soIcone = !!V.opts.lapis;
+  $("vMarcar").classList.toggle("so-icone", soIcone);
+  if (soIcone) { $("vMarcar").setAttribute("aria-label", "Marcar esta imagem (lápis)"); $("vMarcar").title = "Marcar (lápis)"; }
+  else { $("vMarcar").removeAttribute("aria-label"); $("vMarcar").removeAttribute("title"); }
   V.e = {s: 1, x: 0, y: 0};
   aplicar(false);
   semRecorte();

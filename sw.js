@@ -220,7 +220,12 @@
 // abre na hora, na imagem da tela, e troca pela alta quando ela chega (o index.html, o marcar.js no baixarAlta, o volta.js,
 // o lista.js e o galeria_sessoes.js). Sem o foto_alta.js no site, o addAll falha e o iPhone fica na versão de antes.
 // A CASCA é a da v63 com o foto_alta.js depois do marcar.js. O popup_prazo.js e o orq/raikage-96.png seguem no fim.
-const CACHE = "seaninho-v64";
+// v65 (22/12, celular-lapis-foco-2212; sem arquivo novo na casca; o agente 0.9.0.50 nos PCs; Arthur 22/12, 21h48, com o print
+// do visor aberto de um quadro do Foco: «Add o lápis aqui»): o visor do Foco ganha o lápis, só com o ícone, ao lado do
+// copiar e do compartilhar; ele abre o editor de marcas de sempre e manda a imagem marcada à ninja dona do quadro, ou à
+// central quando ela não está recebendo (o foco.js, o marcar.js e o index.html). O agente 0.9.0.50 manda a dona de cada
+// quadro; com o de antes, a página a acha pelo «quem» do andamento. A CASCA é a da v64.
+const CACHE = "seaninho-v65";
 const CASCA = ["./", "./index.html", "./vilas.js", "./config.js", "./markdown.js", "./chat.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./foto_alta.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./vivo_chat.js", "./personagens.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./orq/kazekage-96.png", "./orq/kazekage-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css", "./modelo_central.js", "./memoria.js", "./memoria.css", "./kages.js", "./orq/kazekage-rosto-96.png", "./kages_chat.js", "./popup_prazo.js", "./orq/raikage-96.png"];
 
 self.addEventListener("install", e => {

@@ -361,6 +361,10 @@ function juntar(pcs, ctx = {}) {
       const item = {vista: nome, ...(atual || {etapa: "", rotulo: "", pc: "", quando: 0, motivo: "", nome: "", foto: null, ruim: false}),
         anterior: ant, _pub: x.pc,
         andamento: andamentoDe(v.andamento),   // (10/12) o andamento: só o PC que tem a Orquestradora o publica
+        ...(andamentoDe(v.andamento) ? {_andPub: x.pc} : {}),   // (22/12) de que PC veio o andamento (o «quem» do lápis)
+        // (22/12) a ninja dona do quadro (o lápis do visor manda a ela): só a do próprio quadro; o que vence não herda a do que
+        // perdeu (outra imagem, outro cenário, outro PC: o cético de 22/12), e sem ela vale o «quem» do andamento
+        ...(sessaoOk(v.sessao) ? {sessao: v.sessao} : v.sem_dona === true ? {sem_dona: true} : {}),
         ...(v.c02 === true ? {c02: true} : {}),   // (21/12) o quadro é a ·02 da vista (o agente 0.9.0.47, no padrão)
         ...(x360() ? x360().campos(v) : {})};   // (12/12) o aéreo 360: tipo, nome em palavras, renderizando, hora, pano
       const ja = porChave.get(k);
@@ -368,8 +372,9 @@ function juntar(pcs, ctx = {}) {
         if (ordem.length >= MAX_VISTAS) continue;
         ordem.push(k);
         porChave.set(k, item);
-      } else if (venceQuadro(item, ja)) porChave.set(k, {...item, vista: ja.vista, andamento: item.andamento || ja.andamento});   // o nome é o da ordem
-      else if (!ja.andamento && item.andamento) ja.andamento = item.andamento;
+      } else if (venceQuadro(item, ja)) porChave.set(k, {...item, vista: ja.vista, andamento: item.andamento || ja.andamento,   // o nome é o da ordem
+        ...(item.andamento ? {} : ja._andPub ? {_andPub: ja._andPub} : {})});   // (22/12) o andamento herdado leva o PC de onde veio
+      else if (!ja.andamento && item.andamento) { ja.andamento = item.andamento; ja._andPub = item._andPub; }
     }
   }
   if (!ordem.length) return null;
@@ -447,12 +452,81 @@ function fotosDe(v, agora) {
     const foto = [motivoDe(x), x.pc, quando(x.quando, agora), x.nome].filter(Boolean).join(" · ");
     const and = lado === "agora" ? linhasVisor(v.andamento, agora) : [];
     const f = {id: x.foto, rotulo: lado === "antes" ? "Antes" : "Agora", nome: `${v.vista} · ${lado} · ${x.rotulo}`,
-      sub: [lado === "agora" ? resumoAnd(v.andamento, agora) : "", foto].filter(Boolean).join(" · "), motivo: x.motivo};
+      sub: [lado === "agora" ? resumoAnd(v.andamento, agora) : "", foto].filter(Boolean).join(" · "), motivo: x.motivo,
+      lado, arquivo: x.nome || ""};   // (22/12) o lado e o arquivo vão no texto da marca do lápis (textoDaMarca)
     if (and.length) f.subLinhas = [...and, foto].filter(Boolean);
     return f;
   };
   const lista = [um(v.anterior, "antes"), um(v, "agora")].filter(Boolean);
   return {lista, indice: Math.max(0, lista.length - 1)};
+}
+
+// ---- a dona do quadro e o lápis do visor (22/12) --------------------------------------------------------------------------
+// Pedido do Arthur às 21h48 de 22/12, com o print do visor aberto de um quadro do Foco («FAROL II UND A B · agora · no rev…»:
+// o X, o copiar e o compartilhar em cima, as miniaturas 1 e 2 embaixo): «Add o lápis aqui». O lápis é o do visor de sempre
+// (marcar.js, o #vMarcar do chat e das frentes), aqui só com o ícone, do tamanho do copiar e do compartilhar ao lado: abre o
+// editor de marcas sobre a imagem que está na tela e manda a marcada. Ela vai à ninja dona do quadro: a sessão de nome igual
+// ao "sessao" da vista (o agente 0.9.0.50 manda o nome dela no Herdr, o foco_celular.dona_de) ou, com o agente de antes, ao
+// nome que o «quem» do andamento traz entre parênteses («Hiruzen (Farol d101 2112)» é a farol-d101-2112: a «tela» que o
+// foco_andamento.quem do Konoha escreve). Sem a dona recebendo, vai à central, com a vista e a dona no texto para repassar
+// (o caminho das frentes de fundo: o textoDaMarcacao do workflows.js). A tela (index.html, marcarNoFoco) acha as sessões e
+// manda; aqui, as contas puras (test_foco.cjs).
+const RX_SESSAO = /^[a-z0-9][a-z0-9_-]{0,63}$/;   // o RX_SESSAO do foco_celular.py
+const sessaoOk = s => typeof s === "string" && RX_SESSAO.test(s);
+// «farol-d101-2112», «Farol d101 2112» e «farol_d101_2112» são o mesmo nome: a «tela» do Konoha (o humanizar do foco_rotas)
+// troca «-» e «_» por espaço. As fronteiras ficam («farol-d101» não é «farol-d1-01»: o cético de 22/12)
+const chaveNome = s => umaLinha(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-_\s]+/g, " ").trim();
+// A dona do quadro: {vista, sessao, quem, pc} (pc: o PC que publicou o quadro, o _pub do juntar). null sem a vista. O «quem»
+// do andamento só vale quando é do próprio quadro (o andamento herdado de outro PC fala de outra imagem: o cético de 22/12) e
+// quando o agente não disse que a vista está sem dona («ninguém nela», duas executoras: o "sem_dona" do agente 0.9.0.50).
+function donaDe(v) {
+  if (!obj(v) || !v.vista) return null;
+  const quem = v.sem_dona === true || !v.andamento || v._andPub !== v._pub ? "" : v.andamento.quem || "";
+  return {vista: umaLinha(v.vista), sessao: sessaoOk(v.sessao) ? v.sessao : "", quem, pc: typeof v._pub === "string" ? v._pub : ""};
+}
+// O nome da ninja que o «quem» traz: o que está entre parênteses («Hiruzen (Farol d101 2112) assumiu» -> «farol d101 2112»)
+// ou, sem parênteses, o «quem» inteiro sem o «assumiu»/«fez». Com duas ninjas («X e Y») ou a coordenação («na coordenação:
+// …», «ninguém nela agora»), nenhuma: não escolhe por ele.
+function chaveDoQuem(quem) {
+  const q = umaLinha(quem);
+  if (!q || /^ningu[eé]m\b|\bna coordena[cç][aã]o\b/i.test(q) || / e /.test(q.replace(/\([^()]*\)/g, ""))) return "";
+  const m = /\(([^()]{2,60})\)/.exec(q);
+  return chaveNome(m ? m[1] : q.replace(/\s+(assumiu|fez)$/i, ""));
+}
+// As sessões que podem receber a marca, na ordem de tentar (a tela usa a 1ª que recebe agora, o mzEnvio; nenhuma: a
+// central). Primeiro as de nome igual ao "sessao" da dona (ou o título igual a ele, por inteiro); depois as do «quem» (o
+// agente de antes não manda o "sessao"; e a dona que não recebe pode ter outra que «assumiu»): pelo nome técnico com as
+// fronteiras, inteiro, nunca pelo título livre nem pelo fim do nome (a «Vistas 0712» sem o projeto casaria com a ninja de
+// outro projeto: o cético de 22/12; sem casar, vai à central). Dois nomes diferentes que casam: nenhum (não escolhe). Em
+// cada grupo, a do PC que publicou o quadro, depois a ligada, depois a mais nova.
+function sessoesDaDona(dona, sessoes) {
+  if (!dona) return [];
+  const ss = arr(sessoes).filter(s => obj(s) && s.pc && s.id);
+  const ordem = l => l.slice().sort((a, b) => ((b.pc === dona.pc) - (a.pc === dona.pc)) || (!!a.desligado - !!b.desligado)
+    || ((Number(b.desde) || 0) - (Number(a.desde) || 0)));
+  const porNome = dona.sessao ? ss.filter(s => s.nome === dona.sessao || s.titulo === dona.sessao) : [];
+  const k = chaveDoQuem(dona.quem);
+  const igual = k ? ss.filter(s => typeof s.nome === "string" && s.nome && chaveNome(s.nome) === k) : [];
+  const porQuem = new Set(igual.map(s => s.nome)).size === 1 ? igual : [];
+  const out = [], vistos = new Set();
+  for (const s of [...ordem(porNome), ...ordem(porQuem)]) {
+    const c = s.pc + "\n" + s.id;
+    if (!vistos.has(c)) { vistos.add(c); out.push(s); }
+  }
+  return out;
+}
+// A 1ª candidata (sem olhar se recebe agora), ou null
+const sessaoDaDona = (dona, sessoes) => sessoesDaDona(dona, sessoes)[0] || null;
+// O texto que vai com a imagem marcada: «Marcação de Arthur sobre a imagem <arquivo> do Foco (<vista>, a de agora): <legenda>».
+// Pela central, com a dona para ela repassar. foto: a do visor ({fcArquivo, fcLado, nome}).
+function textoDaMarca(dona, foto, legenda, pelaCentral = false) {
+  const d = dona || {}, f = foto || {};
+  const arq = curto(f.fcArquivo || f.nome || "", 90) || "do Foco";
+  const onde = [d.vista ? curto(d.vista, 40) : "", f.fcLado === "antes" ? "a de antes" : f.fcLado === "agora" ? "a de agora" : ""].filter(Boolean).join(", ");
+  const dono = curto(d.sessao || (chaveDoQuem(d.quem) ? d.quem : ""), 90);   // «ninguém nela agora» não é dona
+  const cab = `Marcação de Arthur sobre a imagem ${arq} do Foco${onde ? ` (${onde})` : ""}`
+    + (pelaCentral ? (dono ? `, para a ninja dona do quadro: ${dono} (ela não está recebendo agora; repasse a ela)` : ", sem a dona do quadro à vista (repasse a quem faz)") : "");
+  return `${cab}: ${String(legenda == null ? "" : legenda).trim() || "marquei na imagem o que precisa ajustar."}`;
 }
 
 // ==== a comparação: slider, lado a lado ou só a final (11/12, v47) ======================================================
@@ -805,7 +879,7 @@ async function abrir(vista) {
     : Promise.resolve().then(() => F.op.foto(f.id, "media")).then(u => { if (typeof u === "string" && u) guardarMini(f.id, u); return u || ""; }, () => ""));
   await Promise.race([Promise.all(minis), new Promise(r => setTimeout(r, 1200))]);
   const fotos = lista.map(f => ({...f, mini: F.cache.get(f.id) || ""}));
-  if (F.op && fn(F.op.ver)) F.op.ver(fotos, indice);
+  if (F.op && fn(F.op.ver)) F.op.ver(fotos, indice, donaDe(v));   // (22/12) a dona do quadro: o lápis do visor manda a ela
 }
 // ---- a comparação na tela (11/12, v47): slider, lado a lado ou só a final ----------------------------------------------
 // A tela fica por cima do Início (z-index 6, abaixo do visor do app, 7, que ela mesma abre) e põe body.fc-cmp-aberto (o
@@ -889,7 +963,7 @@ async function abrirVisor(vista, qual) {
     await Promise.race([Promise.all(faltam), new Promise(r => setTimeout(r, 1200))]);
     if (!C.el || C.vista !== vista) return;   // voltou ao Início (ou passou a vista) enquanto esperava
   }
-  F.op.ver(lista.map(f => ({...f, mini: F.cache.get(f.id) || ""})), i);
+  F.op.ver(lista.map(f => ({...f, mini: F.cache.get(f.id) || ""})), i, donaDe(v));   // (22/12) a dona: o lápis do visor manda a ela
 }
 // o tamanho do quadro do slider: a imagem inteira (contain) no palco, com a proporção da de agora
 function arrumar() {
@@ -1101,7 +1175,7 @@ function ligarTela(doc) {
     else if (k === "," || k === ".") { e.preventDefault(); irVista(k === "," ? -1 : 1); }
   }, true);
 }
-// op: {doc, foto(id, tamanho) -> Promise<url>, ver(fotos, indice), avisar(msg), agora() -> ms, menu(itens, ancora)}
+// op: {doc, foto(id, tamanho) -> Promise<url>, ver(fotos, indice, dona) (22/12: a dona do quadro, o donaDe, para o lápis do visor), avisar(msg), agora() -> ms, menu(itens, ancora)}
 function ligar(op) {
   F.op = op || {};
   const doc = (op && op.doc) || raiz.document;
@@ -1114,6 +1188,8 @@ function ligar(op) {
 
 const Foco = {ETAPAS, ROTULOS, DICAS, TITULO, ESTADOS, AND_LINHAS, MAX_VISTAS, MAX_MINIS, MAX_ARQUIVADAS, guardarMini, proximaDaFila, juntar, baseDe, versao, andamentoDe, linhasAnd, aparar, contaDe, resumoAnd, linhasVisor, previsaoTexto,
   htmlAndamento, semRotuloVelho, motivoTela, htmlQuadro, htmlBloco, fotosDe, ha, quando, chaveVista, pintar, vigiar, ligar, abrir, alternar, ajustar,
+  // (22/12) o lápis do visor: a dona do quadro, a sessão que recebe e o texto da marca
+  RX_SESSAO, donaDe, chaveDoQuem, sessoesDaDona, sessaoDaDona, textoDaMarca,
   // (11/12, v47) a comparação: slider (o padrão), lado a lado ou só a final
   MODOS, MODO_ROT, CHAVE_MODO, podeModos, modoVisto, itensMenu, htmlComparar, zoomEm, abrirComparar, fecharComparar, trocarModo,
   comparando: () => C.el ? {vista: C.vista, modo: C.modo, pos: C.pos, zoom: C.z.s} : null, _F: F, _C: C};
