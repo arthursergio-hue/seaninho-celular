@@ -1576,7 +1576,10 @@ function maisImagens() {
   mais(true, "imagens");
 }
 
-const CaixaTexto = {...PURO, ligar, mais, maisImagens, abrirTx, fecharTx, sair, mandou, agir, pintarMais, coberta, pintarChip, pintarCaixa,
+// 23/12 (o cético da v67): ocupada = uma ação de texto em andamento (a espera do PC, o antes × depois) ou a folha aberta;
+// o chat do Hokage não pula para a central nova no meio dela (o seguirCentral do index.html)
+const ocupada = () => !!(E.est || E.aberta === "tx");
+const CaixaTexto = {...PURO, ligar, mais, maisImagens, abrirTx, fecharTx, sair, mandou, agir, pintarMais, coberta, pintarChip, pintarCaixa, ocupada,
   cheia, _E: E};
 if (typeof module !== "undefined" && module.exports) module.exports = CaixaTexto;
 else raiz.CaixaTexto = CaixaTexto;

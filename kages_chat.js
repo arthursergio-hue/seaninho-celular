@@ -4,7 +4,8 @@
 //   - Uma faixa logo abaixo do cabeçalho da conversa de uma central (o #dKages do #detalhe) e no alto do «Chat vazio» do
 //     NavOrq (o #tabChat): «Hokage · Konoha», «Kazekage · Suna», «Raikage · Kumo», cada um com o rosto (o Naruto e o Gaara
 //     pelas funções do personagens.js; o ⚡ no Raikage, como o kages.js), o ponto do estado (cinza = fora, com o porquê no
-//     title) e o selo de não lidas (o NavOrq.naoLidas, com a última fala vista de cada Kage).
+//     title) e o selo de não lidas (o NavOrq.naoLidas, com a última fala vista de cada Kage; 23/12, a v67: na conversa que
+//     o chat mostra, sem os bastidores, pelo NavOrq.naoLidasDe).
 //   - Nada novo no agente nem no banco: o Kage de cada vila é o Kages.kageDoPc (a central do Pcs.centrais achada pelo
 //     NavOrq.acharSessao, o que a página já calcula no kageInfo).
 //   - Tocar num Kage guarda a escolha no aparelho (seaninho.chat.kage) e a página abre a central daquele PC (ou o Chat vazio
@@ -95,7 +96,8 @@ function kagePc(v, d) {
   else if (!s) porque = kumo ? TX.kumo.fechada : TX.fechada(nm.vila);
   const cor = porque ? "fora" : est === "trabalhando" ? "trab" : est === "esperando" ? "esp" : "ok";
   const vis = obj(chamar(d.visto, v)) ? chamar(d.visto, v) : null;
-  const n = s && vis && N ? N.naoLidas(s.conversa, vis.id, vis.t) : 0;
+  // 23/12 (a v67, a rodada 2, o item 10): conta na conversa que o chat mostra (sem os bastidores), não na crua
+  const n = !(s && vis && N) ? 0 : typeof N.naoLidasDe === "function" ? N.naoLidasDe(s, vis.id, vis.t) : N.naoLidas(s.conversa, vis.id, vis.t);
   return {...base, sessao: s ? txt(s.id) : "", cinza: !!porque, cor, porque, estado, n: Math.min(TETO, n),
     nota: porque || [estado, k && k.curto ? `sessão ${k.curto}` : ""].filter(Boolean).join(" · ")};
 }

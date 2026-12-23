@@ -137,6 +137,32 @@ function naoLidas(conversa, vistoId, vistoT) {
   return Math.min(TETO_NAO_LIDAS, depois.filter(x => x.de === "claude" || x.de === "sessao").length);
 }
 
+// 23/12 (a v67, a rodada 2 da central, o item 10): o selo conta o que o chat mostra, a conversa sem os bastidores (o
+// Chat.conversaDe: o TESTE e a passagem com o turno da central, o retomador, o «No response requested.»), e não a crua: a
+// fala escondida não chama o Arthur para o chat. Sem o chat.js (a casca velha, um teste sem ele), a crua, como antes. O
+// visto (marcarLido) segue com a crua: a vista que ficou escondida conta pela hora dela (o vistoT do naoLidas)
+let chatDoNode;
+function moduloChat() {
+  if (raiz.Chat) return raiz.Chat;
+  if (chatDoNode === undefined) {
+    chatDoNode = null;
+    if (typeof module !== "undefined" && module.exports && typeof require === "function") {
+      try { chatDoNode = require("./chat.js"); } catch (e) { /* sem o chat.js */ }
+    }
+  }
+  return chatDoNode;
+}
+function conversaVisivel(s) {
+  if (!obj(s) || !Array.isArray(s.conversa)) return [];
+  const Ch = moduloChat();
+  if (Ch && typeof Ch.conversaDe === "function") {
+    try { return arr(Ch.conversaDe(s)); } catch (e) { /* a crua */ }
+  }
+  return s.conversa;
+}
+// as falas novas da sessão s desde a vista, na conversa que o chat mostra
+const naoLidasDe = (s, vistoId, vistoT) => naoLidas(conversaVisivel(s), vistoId, vistoT);
+
 // As seções do Menu (telas.js 680-701, no vocabulário daqui). dados: {nWf, nSessoes, nBatelada, nDecisoes, nEntregasNovas,
 // temV24, temPreferencias, prefResumo, temChatReserva, chatReservaNota, pcs: [{pc, nome, modo}], vps: [pc], centrais (14/12: ver secaoHokage)}. Item: {id, icone, texto, nota, arg?, apagado?, notaApagado?}.
 // 07/12 (o cético do pedido, F6): como no Menu do Konoha (telas.js:687 e :693), a busca acha "Preferências" (só com o
@@ -396,7 +422,7 @@ function pintarSelos() {
     if (c) {
       lembrarHokage(c);
       const s = acharSessao(sessoesAgora(), c.pc, c.id), v = lerVisto();
-      n = s && v ? naoLidas(s.conversa, v.id, v.t) : 0;
+      n = s && v ? naoLidasDe(s, v.id, v.t) : 0;   // a conversa que o chat mostra (a rodada 2, o item 10)
     }
     const t = n ? String(n) : "";
     if (nChat.textContent !== t) nChat.textContent = t;
@@ -653,7 +679,7 @@ function ligar(ctx) {
 }
 
 const NavOrq = {ABAS_DO_MENU, ICONES, CSS, NOTA_V24, CHAVE_VISTO, CHAVE_HOKAGE, LIMIAR_ARRASTO,
-  botaoDaAba, acharSessao, centralParaChat, naoLidas, secoes, filtrar, achatar, htmlLista, htmlMenu, htmlChatVazio, quandoTxt,
+  botaoDaAba, acharSessao, centralParaChat, naoLidas, naoLidasDe, conversaVisivel, secoes, filtrar, achatar, htmlLista, htmlMenu, htmlChatVazio, quandoTxt,
   rodapeHtml, semAcento, ehPessoal, esc,
   ligar, interceptar, centralAgora, marcar, pintarSelos, marcarLido, abrirMenu, fecharMenu, menuAberto};
 if (typeof module !== "undefined" && module.exports) module.exports = NavOrq;

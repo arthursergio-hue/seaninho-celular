@@ -265,6 +265,13 @@ header h1,header .pcs,.painel-topo{text-shadow:0 1px 6px rgba(3,8,24,.9)}
   text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .msgs .aviso b{color:var(--ink);font-weight:600}
 .msgs .aviso.sessao span{color:#c3cfe9;background:rgba(127,211,255,.09);border-radius:10px;-webkit-line-clamp:3}
+/* 23/12 (a v67): os bastidores, a fileira de ferramentas pequena e fechada; aberta, os nomes */
+.msgs .aviso.bastidores{margin:4px 0 2px}
+.msgs .aviso .bast{font:inherit;font-size:11px;line-height:1.3;color:var(--muted);opacity:.72;background:transparent;border:1px dashed rgba(255,255,255,.13);
+  border-radius:999px;padding:2px 10px;display:inline-flex;align-items:center;gap:5px;max-width:88%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.msgs .aviso .bast .bast-ic{font-style:normal;font-size:10px;opacity:.8}
+.msgs .aviso.bastidores.aberto .bast{opacity:.95;flex-wrap:wrap;justify-content:center;border-radius:12px;background:rgba(255,255,255,.04)}
+.msgs .aviso .bast .bast-lista{flex-basis:100%;font-size:11.5px;color:#c3cfe9;margin-top:2px;text-align:center}
 .linha-msg{display:flex;flex-direction:column;margin-top:8px}
 .linha-msg.seguida{margin-top:2px}
 .bolha{position:relative;max-width:85%;min-width:72px;padding:6px 9px 5px 10px;border-radius:12px;font-size:15.5px;line-height:1.38;overflow-wrap:anywhere}
@@ -1884,6 +1891,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="vilas.js"></script><!-- 09/12: Konoha (o WIN) e Suna (o notebook), os nomes de tela dos PCs -->
 <script src="config.js"></script>
 <script src="markdown.js"></script>
+<script src="bastidores.js"></script><!-- 23/12 (a v67): os bastidores do chat do Hokage, a regra do bastidores.json (antes do chat.js, que a usa) -->
 <script src="chat.js"></script>
 <script src="reacoes.js"></script>
 <!-- fixar --><script src="fixadas_msg.js"></script><script src="emdia.js"></script><!-- /fixar -->
@@ -1978,7 +1986,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.50";   // esta página (v66, a casca seaninho-v66, 22/12, celular-lapis-nome-2212: o aviso do lápis do Foco diz a dona pelo personagem e o tema curto, como na galeria, no lugar do rótulo longo com a tarefa de agora e o projeto; só o index.html muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v65, a casca seaninho-v65, 22/12, celular-lapis-foco-2212: o lápis no visor de um quadro do Foco, só o ícone ao lado do copiar e do compartilhar, que abre o editor de marcas e manda a imagem marcada à ninja dona do quadro, ou à central quando ela não recebe; sem arquivo novo na casca; pede o agente 0.9.0.50 nos PCs, o que manda a dona de cada quadro, e a página nova funciona com o de antes). Antes: (v64, a casca seaninho-v64, 22/12, celular-imagens-2212: a imagem que o Claude mostra no chat abre nítida no visor, com o zoom, como as do Foco, pela alta que a página pede ao PC quando ela abre, e a imagem de trabalho de uma ninja vira a linha 🔧 no balão e abre nítida sob pedido; o ✏ Marcar abre na hora; o foto_alta.js novo na casca; pede o agente 0.9.0.49 nos PCs, e a página nova funciona com o de antes). Antes: (v63, a casca seaninho-v63, 22/12, celular-vivo-enviar-2112: no bloco vivo do chat, a caixa de comentário à vista vem sempre com o botão Enviar, também quando o bloco manda o rótulo do botão vazio, como o vivo.js do Konoha, e o «ok» escrito sozinho já sai; o texto que o bloco não leva segura o Enviar com o aviso ao lado; só o vivo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.48, por cima da v62 da main do PR #98). Antes: (v62, a casca seaninho-v62, 22/12, recado-cara-kage-2112-celular: o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou, não como «Você», no grupo.js e no chat.js, e o Raikage ganha rosto, o orq/raikage-96.png no seletor dos Kages e no cartão do recado, com o ⚡ desenhado de reserva; 1 arquivo novo na casca; o agente dos PCs segue o 0.9.0.48; a v59 que a central tinha guardado para esta frente não saiu em nenhuma página, porque a v60 e a v61 entraram antes). Antes: (v61, a casca seaninho-v61, 21/12, celular-popup-ok-2112: o popup do que vence na frente de qualquer aba, com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto, para o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo e a reunião; o arquivo novo popup_prazo.js na casca; pede o agente 0.9.0.48 nos PCs, o que avisa o OK de novo, manda o vence no push, publica o OK do Desktop e o prazo; a v60 é da celular-sem-telhado). Antes: (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.50";   // esta página (v67, a casca seaninho-v67, 23/12, celular-chat-segue-central-2312: o chat do Hokage aberto segue a central quando ela troca de sessão, sem perder o que estava escrito, o texto, o cursor, os anexos e a citação, com a linha discreta «A conversa continua aqui» na conversa nova; e os bastidores saem do chat do Hokage, a passagem da central, o TESTE de ninja, o «/orquestra» do laço e os avisos de tarefa, com a fileira de ferramentas pequena e fechada, pela regra do bastidores.json, a mesma do Konoha; o bastidores.js novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v66, a casca seaninho-v66, 22/12, celular-lapis-nome-2212: o aviso do lápis do Foco diz a dona pelo personagem e o tema curto, como na galeria, no lugar do rótulo longo com a tarefa de agora e o projeto; só o index.html muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v65, a casca seaninho-v65, 22/12, celular-lapis-foco-2212: o lápis no visor de um quadro do Foco, só o ícone ao lado do copiar e do compartilhar, que abre o editor de marcas e manda a imagem marcada à ninja dona do quadro, ou à central quando ela não recebe; sem arquivo novo na casca; pede o agente 0.9.0.50 nos PCs, o que manda a dona de cada quadro, e a página nova funciona com o de antes). Antes: (v64, a casca seaninho-v64, 22/12, celular-imagens-2212: a imagem que o Claude mostra no chat abre nítida no visor, com o zoom, como as do Foco, pela alta que a página pede ao PC quando ela abre, e a imagem de trabalho de uma ninja vira a linha 🔧 no balão e abre nítida sob pedido; o ✏ Marcar abre na hora; o foto_alta.js novo na casca; pede o agente 0.9.0.49 nos PCs, e a página nova funciona com o de antes). Antes: (v63, a casca seaninho-v63, 22/12, celular-vivo-enviar-2112: no bloco vivo do chat, a caixa de comentário à vista vem sempre com o botão Enviar, também quando o bloco manda o rótulo do botão vazio, como o vivo.js do Konoha, e o «ok» escrito sozinho já sai; o texto que o bloco não leva segura o Enviar com o aviso ao lado; só o vivo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.48, por cima da v62 da main do PR #98). Antes: (v62, a casca seaninho-v62, 22/12, recado-cara-kage-2112-celular: o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou, não como «Você», no grupo.js e no chat.js, e o Raikage ganha rosto, o orq/raikage-96.png no seletor dos Kages e no cartão do recado, com o ⚡ desenhado de reserva; 1 arquivo novo na casca; o agente dos PCs segue o 0.9.0.48; a v59 que a central tinha guardado para esta frente não saiu em nenhuma página, porque a v60 e a v61 entraram antes). Antes: (v61, a casca seaninho-v61, 21/12, celular-popup-ok-2112: o popup do que vence na frente de qualquer aba, com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto, para o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo e a reunião; o arquivo novo popup_prazo.js na casca; pede o agente 0.9.0.48 nos PCs, o que avisa o OK de novo, manda o vence no push, publica o OK do Desktop e o prazo; a v60 é da celular-sem-telhado). Antes: (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -2048,7 +2056,7 @@ const AGENTE_ATUAL = "0.9.0.50";   // 22/12 (v65, celular-lapis-foco-2212): o l�
 // 0.9.0.15 (12/11): o agente que entrega no terminal, no app do Claude e no segundo plano (o mesmo do Chat.AGENTE_QUALQUER)
 const AGENTE_QUALQUER = "0.9.0.15";
 const NOVIDADES_APP = [
-  ["0.9.0.50", "Dá para marcar as imagens do Foco: no visor, o lápis ao lado do copiar e do compartilhar abre o editor de marcas sobre a imagem aberta, e a imagem marcada vai direto à ninja que faz aquele quadro. Quando ela não está recebendo, vai à central, que repassa. O aviso de envio diz a ninja pelo personagem e o tema, como na lista de ninjas. Precisa do agente 0.9.0.50 nos PCs."],
+  ["0.9.0.50", "Dá para marcar as imagens do Foco: no visor, o lápis ao lado do copiar e do compartilhar abre o editor de marcas sobre a imagem aberta, e a imagem marcada vai direto à ninja que faz aquele quadro. Quando ela não está recebendo, vai à central, que repassa. O aviso de envio diz a ninja pelo personagem e o tema, como na lista de ninjas. Quando a central troca de sessão, o chat do Hokage aberto vai sozinho para a nova, com o que você estava escrevendo. O chat mostra só o que é para você: os recados internos somem, e o que a central faz por trás fica na linha «bastidores», que abre com um toque. Precisa do agente 0.9.0.50 nos PCs."],
   ["0.9.0.49", "As imagens do chat abrem nítidas no visor, com o zoom, como as do Foco: antes, algumas ficavam borradas, em blocos. A imagem que o Claude mostrou chega em alta quando você abre, e a imagem de trabalho de uma ninja (a folha de conferência) vira uma linha 🔧 no balão, que abre nítida ao tocar. O ✏ Marcar abre na hora, com a imagem da tela, e troca pela nítida quando ela chega. Precisa do agente 0.9.0.49 nos PCs."],
   ["0.9.0.48", "O que vence aparece num popup na frente de qualquer aba: o OK do Seaninho no Chrome e no Desktop, a decisão e a Ação sua com prazo e a reunião que vai começar, com a contagem e um bipe. Permitir e Negar vão direto ao PC; na decisão de uma pergunta só, o toque marca a opção e o Enviar manda. Ver depois encolhe o popup numa pílula no alto («⏱ 2 esperando você»), que reabre com um toque. O aviso do OK volta a chegar no celular e fica na tela até você tocar. No bloco vivo, a caixa de comentário vem sempre com o botão Enviar: dá para responder só «ok». Precisa do agente 0.9.0.48 nos PCs."],
   ["0.9.0.41", "Toda ninja aparece com a foto e o nome do personagem, o mesmo que o Konoha deu a ela no PC: no chat do Hokage, o recado de cada ninja vem com o rosto, o nome grande (Kankuro) e, menor ao lado, o assunto (360 altos); e também na lista de ninjas, nas Tarefas, no @ e no painel Memória. A lista agora tem 64 personagens, 32 por vila, com os rostos novos. Precisa do agente 0.9.0.41 nos PCs."],
@@ -6517,6 +6525,11 @@ function abrir(pc, id) {
   if (frAberta) fecharFrente();
   const mesma = !!(aberta && aberta.pc === pc && aberta.id === id);   // caixa 12/12 (a rodada 2 do cético): o toque no aviso da conversa aberta
   aberta = {pc, id};
+  if (!trocandoCentral) {   // 23/12: aberta como a central do Chat, ela segue a central quando trocar (seguirCentral)
+    const c = centralDoChat();
+    centralNoChat = c && !c.velho && c.pc === pc && c.id === id ? {pc, id} : null;
+    centralNova = null;
+  }
   assinaturaChat = ""; ultimaMsg = ""; novas = 0;   // 0.8.9: os balões que não saíram ficam (antes, sumiam ao sair do chat)
   limparAnexos(); menuAnexo(false); naoCitar(); fecharMenuBalao();
   // caixa 12/12 (o cético): a ação de texto da outra conversa não vai à caixa desta. (a rodada 2) Na MESMA conversa (o push
@@ -6550,8 +6563,82 @@ function ajustarAltura() {
   el.style.top = (vv ? Math.max(0, vv.offsetTop) : 0) + "px";
 }
 
+// 23/12 (a central-nova-0812, 08h5x: «quando a central troca, o chat do Hokage aberto no celular pula sozinho para a
+// conversa nova, sem perder o que ele estava digitando, e mostra uma linha discreta («a conversa continua aqui»)»). Às
+// 08h12 a central do Konoha trocou de sessão, e o chat do Hokage aberto no iPhone continuou na conversa antiga (o «aberta»
+// fica preso ao id): o que o Arthur escreveu às 08h14, 08h18, 08h23 e 08h34 foi para ela (o agente 0.9.0.53, do PR #103, também
+// desvia o pedido a uma central antiga). Agora a conversa aberta enquanto ela era a central do Chat (a NavOrq.centralAgora:
+// a do hokageDe ou a do Kage escolhido) segue a central do MESMO PC quando ela troca: a central nova precisa aparecer em
+// duas voltas seguidas (CENTRAL_FIRME_MS; um piscar do dado não faz pular) e estar na lista. A troca leva o que ele estava
+// escrevendo (o texto, a posição do cursor e o foco, os anexos e a citação) e deixa na conversa nova a linha discreta
+// «A conversa continua aqui», no estilo das linhas de aviso do chat (a mensagem de serviço do WhatsApp quando o grupo
+// muda), só na página. Gravando o áudio, no editor de imagem ou no chat de outro PC (o WIN fora e o Chat no Kazekage), não
+// pula. A conversa antiga aberta de propósito depois da troca (o Menu) nunca é a central, e não pula.
+const CENTRAL_FIRME_MS = 6000;
+let centralNoChat = null;    // {pc, id}: a conversa aberta enquanto ela era a central do Chat
+let centralNova = null;      // {pc, id, desde}: a central nova vista na volta de antes (precisa firmar)
+let trocandoCentral = false;
+const trocasDeCentral = new Map();   // id da conversa nova -> {t, nome}: a linha «A conversa continua aqui»
+const centralDoChat = () => { try { return window.NavOrq && NavOrq.centralAgora ? NavOrq.centralAgora() : null; } catch (e) { return null; } };
+function seguirCentral(agora = Date.now()) {
+  if (!aberta || trocandoCentral) return false;
+  const c = centralDoChat();
+  if (!c || c.velho || !c.id || c.pc !== aberta.pc) { centralNova = null; return false; }
+  if (c.id === aberta.id) { centralNoChat = {pc: aberta.pc, id: aberta.id}; centralNova = null; return false; }
+  if (!centralNoChat || centralNoChat.pc !== aberta.pc || centralNoChat.id !== aberta.id) return false;
+  if (!todasSessoes().some(x => x.pc === c.pc && x.id === c.id)) return false;
+  if (!centralNova || centralNova.pc !== c.pc || centralNova.id !== c.id) { centralNova = {pc: c.pc, id: c.id, desde: agora}; return false; }
+  if (agora - centralNova.desde < CENTRAL_FIRME_MS) return false;
+  if (ocupadoNaConversa()) return false;   // ele no meio de algo nesta conversa: espera a próxima volta (a central já firmou)
+  trocarParaCentral(c);
+  return true;
+}
+// O que segura a troca (o cético da v67, 23/12): ele no meio de algo nesta conversa. O áudio gravando ou ainda
+// transcrevendo (o texto cairia no rascunho da antiga), o editor ou o visor de imagem, a ação de texto (a espera do PC ou o
+// antes × depois), a prévia do ✨ Melhorar ou outro pedido dele ainda saindo pela antiga (novo, escrevendo ou pronto), a
+// fila de envio da conversa, um campo da conversa com o foco (a «Outra resposta» da enquete, o rascunho, o Manda?, o bloco
+// vivo) e os menus abertos. Quando nada disso está pendente, a troca sai na volta seguinte (a central nova segue firme).
+function ocupadoNaConversa() {
+  if (gravando || transcrevendo || Marcar.aberto() || (Marcar.aberturaVisor && Marcar.aberturaVisor())) return true;
+  if (window.CaixaTexto && CaixaTexto.ocupada && CaixaTexto.ocupada()) return true;
+  if (Chat.pedidosDaSessao(pedidos, aberta.id).some(p => (p.tipo || "claude") === "claude" && ["novo", "escrevendo", "pronto"].includes(p.estado))) return true;
+  if (locais.some(l => l.sessao === aberta.id && !l.pedidoId && (l.fila || l.sinal === "mandando"))) return true;
+  if (escrevendoEm($("dMsgs")) || escrevendoEm($("dRascunho")) || (window.Manda && Manda.editando()) || (vivoChat && vivoChat.ocupado())) return true;   // manda
+  return !$("dMenuBalao").classList.contains("hidden") || !$("tabMenu").classList.contains("hidden");
+}
+function trocarParaCentral(c) {
+  const antiga = aberta.id, caixa = $("texto"), escrito = caixa.value, foco = document.activeElement === caixa;
+  const ini = caixa.selectionStart, fim = caixa.selectionEnd;
+  const guardados = anexos.slice(), cita = citando, resumo = resumoCorrecoes;
+  const corr = [...correcoes].map(([k, v]) => [k, v instanceof Map ? new Map(v) : v]);   // o abrir() limpa (limparAnexos)
+  centralNoChat = {pc: c.pc, id: c.id}; centralNova = null;
+  trocasDeCentral.set(c.id, {t: Math.floor(Date.now() / 1000), nome: Pcs.nomeDaCentral ? Pcs.nomeDaCentral("Hokage", c.pc, true) : "Hokage"});
+  trocandoCentral = true;
+  try { abrir(c.pc, c.id); } finally { trocandoCentral = false; }
+  // o que ele estava escrevendo vai junto (o rascunho que a conversa nova já tinha, se houver, fica antes)
+  const ja = caixa.value;
+  const junto = escrito && ja && ja.trim() !== escrito.trim() ? `${ja.replace(/\s+$/, "")}\n${escrito}` : (escrito || ja);
+  caixa.value = junto;
+  store.set("seaninho.rascunho." + c.id, junto);
+  if (escrito) store.set("seaninho.rascunho." + antiga, "");
+  if (guardados.length) { anexos = guardados; correcoes.clear(); corr.forEach(([k, v]) => correcoes.set(k, v)); resumoCorrecoes = resumo; desenharAnexos(); }
+  if (cita) { citando = cita; desenharCitando(); }
+  ajustarCaixa(); micDoChat();
+  if (foco) {
+    caixa.focus({preventScroll: true});
+    const k = junto.length - escrito.length;
+    try { caixa.setSelectionRange(k + (ini == null ? escrito.length : ini), k + (fim == null ? escrito.length : fim)); } catch (e) { /* sem cursor */ }
+  }
+  desenharDetalhe(true);
+}
+// a linha da troca na conversa nova (só na página; some quando ela recarrega)
+function linhasDaTroca(id) {
+  const tr = trocasDeCentral.get(id);
+  return tr ? [{id: "troca:" + id, de: "aviso", t: tr.t, texto: `A conversa continua aqui · o ${tr.nome} trocou de sessão às ${horaDe(tr.t)}`}] : [];
+}
 function desenharDetalhe(paraOFim = false) {
   if (!aberta) return;
+  if (seguirCentral()) return;   // 23/12: a central trocou: a conversa aberta como a central segue a nova (já redesenhou)
   const s = sessaoAberta();
   const ped = Chat.pedidosDaSessao(pedidos, aberta.id);
   const antes = locais.length;
@@ -6672,7 +6759,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   if (!forcar && !paraOFim && (gestoBalao || !$("dMenuBalao").classList.contains("hidden") || !$("tabMenu").classList.contains("hidden")
       || (window.Reacoes && Reacoes.aberto()))) return;   // 12/11: a fileira solta, a grade do "+" ou a hora do chip abertas
   if (!forcar && vivoChat && vivoChat.ocupado()) return;   // vivo 18/12: o dedo arrastando um widget do bloco vivo (a divisão, a ordem, as colunas)
-  const meus = locais.filter(l => l.sessao === s.id);
+  const meus = [...locais.filter(l => l.sessao === s.id), ...linhasDaTroca(s.id)];   // 23/12: a linha «A conversa continua aqui»
   const linhas0 = Chat.montar(s, pedidos.filter(p => !reenviados.has(p.id) && !ocultos[p.id]), meus, Date.now());
   // 04/12: o @ (arroba.js): o balão do Arthur sem a marca e com o "Para @…" e, logo depois dele, a resposta de cada sessão
   // marcada (o balão dela citando a pergunta, que o grupo.js desenha, ou o bloco "Respostas à pergunta de HH:MM"). Só
@@ -6914,6 +7001,8 @@ function pePorModelo(l, s) {
 }
 function desenharLinha(l, ant, s) {
   if (l.tipo === "dia") return `<div class="dia"><span>${esc(l.rotulo)}</span></div>`;
+  // 23/12 (a v67): a fileira de ferramentas sem fala, pequena e fechada («⚙ bastidores · N»), abre com um toque (o data-mais)
+  if (l.de === "aviso" && l.ferramentas && window.Bastidores) return Bastidores.linha(l, abertos.has(l.id), esc);
   if (l.de === "aviso") {
     const causa = window.ChatReserva ? ChatReserva.textoAviso(l, s) : null;   // chat_reserva 11/12: o erro do porteiro em palavras
     const t = l.ferramentas ? `🔧 ${l.ferramentas.map(esc).join(" · ")}${l.n > 1 ? ` <b>${l.n}</b>` : ""}` : esc(causa || l.texto);
@@ -7305,6 +7394,7 @@ function soltarBalao(e) {
 
 // ---- Mandar (com imagem, se tiver) --------------------------------------------------------------------
 async function mandar() {
+  seguirCentral();   // 23/12 (o cético da v67): a central nova já firmou: troca antes de ler a caixa (o texto vem junto)
   let texto = $("texto").value.trim();
   if ((!texto && !anexos.length) || !aberta) return;
   if (envioBloqueado) return avisar("dAviso", envioBloqueado, {erro: true, sessao: aberta.id});

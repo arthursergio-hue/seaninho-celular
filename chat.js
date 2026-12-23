@@ -304,9 +304,18 @@ function semResposta(m) {
     && m.texto.trim() === SEM_RESPOSTA && !ANEXOS_DO_CLAUDE.some(k => cheio(m[k]));
 }
 
+// 23/12 (a v67, os bastidores): o que não é para o Arthur ver sai do chat pela regra do bastidores.js (a mesma do Konoha,
+// o bastidores.json): a passagem da central e o TESTE de ninja com o turno da central que responde a eles, o resumo das
+// rotinas e o retomador, o «/orquestra» do laço e os avisos de tarefa; as fileiras de ferramentas que ficam juntas viram
+// uma só. Sem o bastidores.js (a casca velha, ou um teste sem ele), a conversa como antes.
+const bastidores = () => (typeof module !== "undefined" && module.exports ? require("./bastidores.js") : raiz.Bastidores) || null;
+// 23/12 (a revisão da central): a lista crua vai ao filtrar, que tira o «No response requested.» ele mesmo e precisa da fala
+// de antes para saber se a central já tinha fechado a resposta quando um recado chegou (o recado na fila não abre o turno)
+const semBastidores = lista => { const B = bastidores(); return B ? B.filtrar(lista) : lista.filter(m => !semResposta(m)); };
+
 // Sessão de agente antigo (sem "conversa"): o último pedido e a última fala, como antes. 18/12: sem o semResposta.
 function conversaDe(s) {
-  if (Array.isArray(s.conversa)) return s.conversa.filter(m => !semResposta(m));
+  if (Array.isArray(s.conversa)) return semBastidores(s.conversa);
   const out = [];
   if (s.pedido) out.push({id: "antigo-eu", de: "eu", texto: s.pedido, t: 0});
   if (s.resposta) out.push({id: "antigo-claude", de: "claude", texto: s.resposta, t: s.desde || 0});
@@ -326,7 +335,9 @@ function montar(s, pedidos, locais, agora) {
   // "sessao" na conversa, com o "orq": é o próprio pedido, sem balão meu em dobro; e o id interno não aparece
   for (const m of conversa)
     if (m.de === "sessao" && m.orq) m.texto = String(m.texto || "").replace(MARCA_ORQ, "🎼 Orquestra: ");
+  const B = bastidores();
   for (const p of pedidosDaSessao(pedidos, s.id)) {
+    if (B && B.pedidoEscondido(p)) continue;   // 23/12: o TESTE de uma ninja mandado pelo banco não vira balão meu
     const resp = respostaDeEnquete(p), perm = respostaDePermissao(p);
     const id8 = String(p.id || "").slice(0, 8).toLowerCase();
     const recado = !resp && !perm && id8.length === 8
