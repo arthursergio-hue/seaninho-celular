@@ -90,14 +90,28 @@ const ARTHUR = new RegExp(`^\\s*(?:\\[Mon${I_PY}tor geral${FIM_PY}|\\[Dec${I_PY}
 // (K_HORA_ITEM, K_HORA_PAREN), a seta sem a hora sem folga (o hífen no NINJA_TEC, nada antes dos dois-pontos), o personagem
 // com o nome técnico (PERSONAGEM_TEC), o kageRes sem a vila (null), o re.I do Python letra a letra (o I_PY e o ciPy) e o
 // «URGENTE ·», o «Do Suna (ninja …)» e o «Kazekage (ninja …, Suna)» (URGENTE, DO_VILA_NINJA, KAGE_NINJA, ninjaDoKage).
+// (23/12, a frente recados-formatos: o cético da 2ª rodada da v59; o origem.py da aaca0de) a central pela vila e a ninja com
+// a vila, sempre com a hora ou o nome técnico: «🎼 Konoha (central, 08:5x) → orq-slack:», «Da central do Konoha (…), 08h2x,
+// <assunto>:», «Central do Konoha (…) → x, 21/12 14:0x.», «Central do Konoha (…) ao Kazekage, 21/12 14:1x.», «Central do
+// Konoha → orq-slack, <assunto com a hora>⏎⏎», «🎼 Orquestra · Konoha (WIN), 20/12 21h08:», «Konoha, <assunto> (18h52):» e
+// «Hokage do Suna, 12h5x:» (o Kage da vila); «viagem-2212 do Konoha, 07h37:», «supabase-celular (Konoha), 09:25:» e «passo 7
+// — supabase-celular (Konoha):» (a ninja, com o PC da vila). O assunto do cabeçalho vira a 1ª linha em negrito (o comTitulo).
+// (23/12, o cético 7: as falas reais da conversa do Suna; o origem.py da frente) a hora mascarada no parêntese da central
+// («Central do Konoha (18h1x), para a orq-slack:»), a ninja que escreve pela central («Konoha (recado-cara-kage), 21/12 19h4x:»,
+// «Da suna-viagem (Konoha), 18/12 07h13, …», «Da ninja whatsapp-hokage (Konoha, 12:4x):», «Orquestra (da central-nova-1155, pela
+// ninja usoia-medidor do Konoha, 18/12 21h1x):», «Pedido da central da Konoha (…), pela ninja release-celular, 18/12 18h12:») e
+// «🎼 Orquestra (Kazekage, 14h3x), para o papel do Raikage:»; o «.» entre letras e o «://» nunca são o separador; a hora exata
+// da central só com o nome técnico no parêntese («Central do Konoha, 14h30: caiu?» é do Arthur); e o \s das regras é o do
+// Python (o rxR). (23/12, o caso real das 09:28) o Kage com UM complemento curto entre a hora e o separador («Kazekage, 09h3x,
+// URGENTE (o Arthur está esperando): …»: o KAGE_HORA_TITULO e o kageHoraTitulo; o complemento vira o título)
 // O JS não tem quantificador possessivo: o "\s*+" e o "[^:.\n]{0,30}+" do Python viram o grupo atômico de sempre, a
 // lookahead com a captura e a volta dela, (?=(?<x>…))\k<x> (o mesmo resultado; 50 mil espaços não travam: o teste mede).
 const PC_KONOHA = "WIN-EAD6OD66GE7", PC_SUNA = "SEAZONE192", PC_KUMO = "vps-arthursergio";   // o KUMO_PC do kages.py
 const KAGE_DA_VILA = {konoha: {nome: "Hokage", pc: PC_KONOHA}, suna: {nome: "Kazekage", pc: PC_SUNA}, kumo: {nome: "Raikage", pc: PC_KUMO}};
 // o nome -> a vila do Kage (o kage_de_nome do origem.py): «Hokage do notebook» foi o nome do Kazekage até 09/12; Naruto e
-// Gaara são os personagens das duas centrais
+// Gaara são os personagens das duas centrais; (23/12) «Hokage do Suna», como o Kazekage se citou
 const VILA_DO_KAGE = {"hokage": "konoha", "hokage-win": "konoha", "naruto": "konoha", "kazekage": "suna",
-  "hokage do notebook": "suna", "gaara": "suna", "raikage": "kumo"};
+  "hokage do notebook": "suna", "hokage do suna": "suna", "gaara": "suna", "raikage": "kumo"};
 const kageDeNome = nome => {
   const k = txt(nome).replace(/\s+/g, " ").trim().toLowerCase();
   return Object.prototype.hasOwnProperty.call(VILA_DO_KAGE, k) ? VILA_DO_KAGE[k] : "";
@@ -129,6 +143,33 @@ const HORA = () => `(?:,${AT("\\s*")}(?:(?:\\p{Nd}{1,2}/\\p{Nd}{1,2}${AT("\\s+")
   + `|${AT(`(?:${K_HORA_MEIO}|[^:.\\n]){0,30}`)}))?`;
 const VILA_PAREN = "(?:Suna|Konoha|Kumo|notebook|hokage do notebook)";
 const rx = (p, f = "u") => new RegExp(p, f);
+// O \s do Python (o str.isspace): com o \x1c-\x1f e o \x85, sem o BOM (o \s do JS é o contrário nesses)
+const S_PY = "[\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]";
+const SP_CLASSE = S_PY.slice(1, -1);
+// (23/12, o cético 7: a paridade dos invisíveis) as regras do recado (as 1b, 1c e 1d) se montam pelo rxR: o \s e o \S de fora
+// dos colchetes viram o espaço do Python (o S_PY). Antes, «Konoha\uFEFF (central, 08:12): x» era o Hokage aqui e «Você» lá,
+// e «Hokage do Suna\x85, 12h5x: x» o contrário (o fuzz do cético: 109 de 40 mil, todos com o BOM, o \x85 ou o \x1c-\x1f).
+// Dentro dos colchetes só há o [\s\S] («qualquer letra» nos dois) e o espaço que já é o do Python
+function espacoDoPython(p) {
+  let out = "", classe = false;
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i];
+    if (c === "\\") {
+      const d = p[i + 1];
+      out += classe || (d !== "s" && d !== "S") ? c + d : d === "s" ? S_PY : `[^${SP_CLASSE}]`;
+      i++;
+    } else {
+      if (c === "[") classe = true;
+      else if (c === "]") classe = false;
+      out += c;
+    }
+  }
+  return out;
+}
+const rxR = (p, f = "u") => new RegExp(espacoDoPython(p), f);
+// (23/12, o cético 7) o «.» entre duas letras de palavra (o «hokage_respostas.py», o «x.com») e o «://» de um link nunca são o
+// separador do cabeçalho, como o «:» e o «.» entre dois dígitos (o _K_PALAVRA_MEIO do origem.py; o \w do Python)
+const K_PALAVRA_MEIO = "[\\p{L}\\p{N}_]\\.(?=[\\p{L}\\p{N}_])|://";
 // "Kazekage para a central-nova-0736, 21/12 08h4x. …" (e com o complemento curto: "…, 21/12 09h0x, com cópia à X. …").
 // (21/12, o cético) também o parêntese depois do nome («Kazekage (central do Suna) para a …»), o parêntese com vírgula no
 // destino («… para a central-nova-1627 (pedido d02199b3, a W50 do Suna), 20/12 20h2x.») e a cópia antes da data («…, com
@@ -139,11 +180,12 @@ const K_COPIA = `(?:[^,.:\\n]{1,60}?,${AT("\\s*")})?`;
 // (21/12 16h, a 2ª rodada: o _K_COMPL do origem.py) o complemento depois da hora, até o separador: «, com cópia à x» e também
 // o parêntese inteiro, com vírgula e dois-pontos dentro («…, 21/12 11h0x, em nome da orq-slack (o recado dela foi para a
 // pasta …, que o H: daí não baixa hoje). Os links …»). Atômico e limitado (80 pedaços, o parêntese até 160)
-const K_COMPL = () => `(?:${AT("\\s*")},${AT(`(?:\\([^()\\n]{0,160}\\)|${K_HORA_MEIO}|[^:.\\n]){0,80}`)})?`;
-const KAGE_PARA = rx(`${K_INI()}(?<nome>${K_KAGE})${K_PAREN}${AT("\\s+")}para${AT("\\s+")}(?:a|o)${AT("\\s+")}${K_DESTINO},`
+// (23/12, o cético 7) e o «.» entre duas letras de palavra e o «://» (o K_PALAVRA_MEIO)
+const K_COMPL = () => `(?:${AT("\\s*")},${AT(`(?:\\([^()\\n]{0,160}\\)|${K_HORA_MEIO}|${K_PALAVRA_MEIO}|[^:.\\n]){0,80}`)})?`;
+const KAGE_PARA = rxR(`${K_INI()}(?<nome>${K_KAGE})${K_PAREN}${AT("\\s+")}para${AT("\\s+")}(?:a|o)${AT("\\s+")}${K_DESTINO},`
   + `${AT("\\s*")}${K_COPIA}${K_DATA}${K_HORA}${K_COMPL()}${AT("\\s*")}[.:]\\s*`);
 // "Kazekage, 08h4x: …" e "Raikage (Kumo), 21/12 08h4x. …"
-const KAGE_HORA = rx(`${K_INI()}(?<nome>${K_KAGE})(?:\\s*\\(\\s*${K_VILA}\\s*\\))?\\s*,\\s*${K_DATA}${K_HORA}\\s*[.:]\\s*`);
+const KAGE_HORA = rxR(`${K_INI()}(?<nome>${K_KAGE})(?:\\s*\\(\\s*${K_VILA}\\s*\\))?\\s*,\\s*${K_DATA}${K_HORA}\\s*[.:]\\s*`);
 // (21/12 16h) o destino até a vírgula da hora ou o separador (o parêntese vai inteiro), a hora opcional e o complemento
 // (o _K_DEST2 e o _K_HORA_OPC do origem.py)
 const K_DEST2 = () => AT(`(?:\\([^()\\n]{0,60}\\)|${K_HORA_MEIO}|[^,:.(\\n]){1,80}`);
@@ -155,7 +197,7 @@ const K_HORA_OPC = () => `(?<hora>,${AT("\\s*")}${K_DATA}${K_HORA})?`;
 // Hokage: …»): o Kage DAQUELA vila, com a mesma regra do destino. Com maiúscula, como os outros cabeçalhos; o minúsculo é o
 // nome técnico de uma sessão (o «hokage» é o maestro, de qualquer PC) e fica na SETA genérica, com a trava de lá
 const K_SETA_DE = "(?:Hokage|Kazekage|Raikage|Gaara|Naruto|Konoha|Suna|Kumo)";
-const KAGE_SETA = rx(`${K_INI()}(?<nome>${K_SETA_DE})${AT("\\s*")}(?:→|->)${AT("\\s*")}(?<dest>${K_DEST2()})${K_HORA_OPC()}`
+const KAGE_SETA = rxR(`${K_INI()}(?<nome>${K_SETA_DE})${AT("\\s*")}(?:→|->)${AT("\\s*")}(?<dest>${K_DEST2()})${K_HORA_OPC()}`
   + `(?<compl>${K_COMPL()})${AT("\\s*")}(?<sep>[:.])\\s*`);
 // (21/12 17h, o cético da 2ª rodada; o _seta_de_kage do origem.py) sem a hora, a seta só vale com os dois-pontos e um
 // destino de recado: outro Kage, uma vila, uma central ou o nome técnico de uma ninja (com hífen ou número). «Kazekage →
@@ -167,7 +209,6 @@ const KAGE_SETA = rx(`${K_INI()}(?<nome>${K_SETA_DE})${AT("\\s*")}(?:→|->)${AT
 // nome técnico (central-nova-1245): «Suna → central caiu: veja» e «Kazekage → central caiu, veja: x» são do Arthur.
 // O re.I do Python letra a letra, sem o /i do JS: lá o «i» casa o «İ» e o «ı», o «k» o sinal de Kelvin e o «s» o s longo
 // (o [A-Za-z] também); o /iu daqui não casa os dois do «i». O \s do Python é o S_PY (o str.isspace, o ESPACO_PY)
-const S_PY = "[\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]";
 const CI_PY = {i: "\\u0130\\u0131", k: "\\u212A", s: "\\u017F"};
 const ciPy = w => Array.from(w).map(c => /[A-Za-z]/.test(c) ? `[${c.toLowerCase()}${c.toUpperCase()}${CI_PY[c.toLowerCase()] || ""}]` : c).join("");
 const ciAlt = lista => lista.map(ciPy).join("|");
@@ -175,24 +216,24 @@ const ciAlt = lista => lista.map(ciPy).join("|");
 // central-nova-1245, usoia-medidor: todas as reais): o dígito sozinho era versão, revisão ou UND («Konoha → v0.9.0.46:
 // instalado?», «Hokage → R01.5: …», «Konoha → UND101: …» saíam do Kage)
 const NINJA_TEC = "[A-Za-z\\u0130\\u0131\\u017F\\u212A][\\p{L}\\p{N}_.\\-]*-[\\p{L}\\p{N}_.\\-]*";
-const DEST_DE_KAGE = rx(`^(?:${ciPy("Hokage")}(?:${ciPy("-win")}|${ciPy(" do notebook")})?`
+const DEST_DE_KAGE = rxR(`^(?:${ciPy("Hokage")}(?:${ciPy("-win")}|${ciPy(" do notebook")})?`
   + `|${ciAlt(["Kazekage", "Raikage", "Gaara", "Naruto", "Konoha", "Suna", "Kumo"])}`
   + `|${ciPy("central")}(?:${S_PY}+${ciPy("d")}[oaOA]${S_PY}+(?:${ciAlt(["Konoha", "Suna", "Kumo", "notebook", "Hokage", "Kazekage", "Raikage"])}))?`
   + `|${NINJA_TEC})$`);
-const DEST_E = rx(`${S_PY}+e${S_PY}+`);
+const DEST_E = rxR(`${S_PY}+e${S_PY}+`);
 // (21/12, o cético 5; o _PERSONAGEM_TEC do origem.py) o personagem com o nome técnico entre parênteses («Yamato
 // (usoia-medidor)», como o Kazekage escreve) vale pelo nome técnico. O [^\s()] e o \s são os do Python (o S_PY); a palavra
 // antes nunca passa de um «(» nem de um espaço: linear
-const PERSONAGEM_TEC = rx(`[^${S_PY.slice(1, -1)}()]+${S_PY}*\\(${S_PY}*(${NINJA_TEC})${S_PY}*\\)`, "gu");
+const PERSONAGEM_TEC = rxR(`[^${S_PY.slice(1, -1)}()]+${S_PY}*\\(${S_PY}*(${NINJA_TEC})${S_PY}*\\)`, "gu");
 // (21/12, o cético 5 da v59: a regressão; o _K_HORA_ITEM e o _K_HORA_PAREN do origem.py) a hora também como um ITEM do
 // complemento da KAGE_SETA (o fim, ou entre duas vírgulas; até 30 letras antes dela, com um espaço) e no parêntese do fim do
 // destino: «Kazekage → central do Konoha (central-nova-1245), para a ninja usoia-medidor, 21/12 20:4x. Três coisas. …» (real,
 // 21/12 20h4x: saía «Você»), «Kazekage → central do Konoha, para a ninja usoia-medidor, 17h2x: …» e «Konoha → Kazekage
 // (21/12, 21h1x). x». A versão («…, 0.9.0.46: …») não é hora. O compl e o destino já vêm limitados (80 pedaços); o espaço
 // novo é o do Python (o S_PY)
-const K_HORA_ITEM = rx(`,(?:[^,\\n]{0,30}?${S_PY})?${AT(`${S_PY}*`)}${K_DATA}${K_HORA}${AT(`${S_PY}*`)}(?=,|$)`);
-const K_HORA_PAREN = rx(`\\((?:[^()\\n]{0,60}?,${AT(`${S_PY}*`)})?${K_DATA}${K_HORA}${AT(`${S_PY}*`)}\\)${AT(`${S_PY}*`)}$`);
-const ESPACOS_PY = rx(`${S_PY}+`, "gu");
+const K_HORA_ITEM = rxR(`,(?:[^,\\n]{0,30}?${S_PY})?${AT(`${S_PY}*`)}${K_DATA}${K_HORA}${AT(`${S_PY}*`)}(?=,|$)`);
+const K_HORA_PAREN = rxR(`\\((?:[^()\\n]{0,60}?,${AT(`${S_PY}*`)})?${K_DATA}${K_HORA}${AT(`${S_PY}*`)}\\)${AT(`${S_PY}*`)}$`);
+const ESPACOS_PY = rxR(`${S_PY}+`, "gu");
 const juntaPy = t => txt(t).replace(ESPACOS_PY, " ");   // o re.sub(r"\s+", " ", t) do Python
 const VILAS = ["konoha", "suna", "kumo"];
 // o casefold do Python no que importa aqui (os nomes dos Kages e das vilas): o toLowerCase já leva o sinal de Kelvin ao «k»;
@@ -214,12 +255,13 @@ function destinoDeRecado(dest, daVila = false) {
 // (o cético 5) com a hora (logo depois do destino, como item do complemento ou no parêntese do fim do destino), sim; sem
 // ela, só com os dois-pontos, nada entre o destino e eles («Kazekage → Hokage, me explica: o que houve» é do Arthur) e um
 // destino de recado
-const setaDeKage = g => !!g.hora || K_HORA_ITEM.test(g.compl || "") || K_HORA_PAREN.test(g.dest)
-  || (g.sep === ":" && !g.compl && destinoDeRecado(g.dest, VILAS.includes(dobra(g.nome))));
+// (23/12) daVila: quem manda é a vila (o CENTRAL_SETA passa true; sem ele, o nome diz, como antes)
+const setaDeKage = (g, daVila) => !!g.hora || K_HORA_ITEM.test(g.compl || "") || K_HORA_PAREN.test(g.dest)
+  || (g.sep === ":" && !g.compl && destinoDeRecado(g.dest, daVila === undefined ? VILAS.includes(dobra(g.nome)) : daVila));
 // (21/12, a v59: o achado 5; o _seta_generica do origem.py) a SETA genérica («orq-slack → central-nova-1245: …»): a ninja de
 // sempre. O que a KAGE_SETA lê (o título com maiúscula e a vila) e a vila em qualquer caixa nunca passam aqui; o resto do
 // nome de Kage (sem caixa: kazekage, gaara, hokage-win…) só com o destino de recado, e fica com o nome como veio e sem o PC
-const K_SETA_DE_RX = rx(`^${K_SETA_DE}$`);
+const K_SETA_DE_RX = rxR(`^${K_SETA_DE}$`);
 function setaGenerica(nome, para) {
   if (!vilaDaSeta(nome)) return true;
   if (K_SETA_DE_RX.test(nome) || VILAS.includes(dobra(nome))) return false;
@@ -230,32 +272,41 @@ function setaGenerica(nome, para) {
 const TITULOS_KAGE = ["Hokage", "Kazekage", "Raikage"];
 const kageDoTitulo = r => r && r.tipo === "sessao" && TITULOS_KAGE.includes(r.nome) ? kageDe(r.nome, r.pc) : "";
 // "Konoha (central, 08:12): …" e "Kumo (central, 21/12 08h4x). …" (a hora dentro do parêntese é obrigatória)
-const VILA_CENTRAL = rx(`${K_INI()}(?<vila>${K_VILA})\\s*\\(\\s*central\\s*,\\s*${K_DATA}${K_HORA}\\s*\\)\\s*[.:]\\s*`);
+// (23/12) e com a seta depois do parêntese: «🎼 Konoha (central, 08:5x) → orq-slack: ENVIO …» e «🎼 Konoha (central, 10:2x) →
+// orq-slack, com cópia ao Kazekage: ENVIO …» (a hora já está no parêntese: qualquer destino; o destino e o complemento saem).
+// Os espaços depois do «)» são atômicos e os do Python (o S_PY), também depois do separador: a seta opcional não volta atrás,
+// e o BOM depois do separador fica no texto como lá («Konoha (central, 08:12): U+FEFFx» dava «x» e agora dá «U+FEFFx», o
+// mesmo do origem.py; nenhuma fala real tem o BOM ali)
+const VILA_CENTRAL = rxR(`${K_INI()}(?<vila>${K_VILA})\\s*\\(\\s*central\\s*,\\s*${K_DATA}${K_HORA}\\s*\\)${AT(`${S_PY}*`)}`
+  + `(?:(?:→|->)${AT(`${S_PY}*`)}${K_DEST2()}${K_HORA_OPC()}${K_COMPL()}${AT(`${S_PY}*`)})?[.:]${S_PY}*`);
 // "Suna → Konoha · skill …" e "Konoha → Suna, 08h4x: …" (o «·» ou a hora; o cético de 21/12: "Suna → Konoha. passa o
 // RVT" e "Konoha → Suna: o RVT" são do Arthur)
-const VILA_SETA = rx(`${K_INI()}(?<vila>${K_VILA})\\s*(?:→|->)\\s*${K_VILA}(?:\\s*,\\s*${K_DATA}${K_HORA}\\s*[·:.]|\\s*·)\\s*`);
+const VILA_SETA = rxR(`${K_INI()}(?<vila>${K_VILA})\\s*(?:→|->)\\s*${K_VILA}(?:\\s*,\\s*${K_DATA}${K_HORA}\\s*[·:.]|\\s*·)\\s*`);
 // "Hokage do notebook, ~16h: …" e "Hokage-win, 15h2x: …" (com a vírgula, só com a hora LOGO antes do separador) e o
 // "Hokage do notebook: …" com um recado de 20 letras ou mais depois («Hokage do notebook: voltou?» é do Arthur); o
 // «Hokage-win:» sem a hora é do Arthur
-const HOKAGE_ANTIGO = rx(`${K_INI()}(?:(?<nome>Hokage do notebook|Hokage-win)\\s*,${AT("\\s*")}[^:.\\n]{0,30}?${K_HORA_LIVRE}`
-  + `\\s*[.:]|(?<nb>Hokage do notebook)\\s*:(?=${AT("\\s*")}\\S[\\s\\S]{19}))\\s*`);
+// (23/12) e o «Hokage do Suna, 12h5x: …» (o Kazekage se citou assim), só com a hora, como o «Hokage do notebook, …hora:»;
+// (o cético 7: o achado 4) com os minutos ou o «~» («12h5x», «~16h»): «Hokage do Suna, 10h: voltou?» é do Arthur
+const HOKAGE_ANTIGO = rxR(`${K_INI()}(?:(?<nome>Hokage do notebook|Hokage-win)\\s*,${AT("\\s*")}[^:.\\n]{0,30}?${K_HORA_LIVRE}`
+  + `\\s*[.:]|(?<suna>Hokage do Suna)\\s*,${AT("\\s*")}[^:.\\n]{0,30}?(?:${K_HORA}|~\\p{Nd}{1,2}h)\\s*[.:]`
+  + `|(?<nb>Hokage do notebook)\\s*:(?=${AT("\\s*")}\\S[\\s\\S]{19}))\\s*`);
 // "🎼 Orquestra: do Kazekage (central do Suna), 21/12 08h2x. …" e "🎼 Orquestra: do Hokage-win (deadbeef). …"
-const ORQ_DO_KAGE = rx(`${K_INI()}Orquestra\\s*:\\s*do\\s+(?<nome>${K_NOME})${FIM_PALAVRA}(?:\\s*\\([^()\\n]{0,40}\\))?`
+const ORQ_DO_KAGE = rxR(`${K_INI()}Orquestra\\s*:\\s*do\\s+(?<nome>${K_NOME})${FIM_PALAVRA}(?:\\s*\\([^()\\n]{0,40}\\))?`
   + `(?:\\s*,\\s*${K_DATA}${K_HORA})?\\s*[.:,]\\s*`);
 // "🎼 Orquestra (Hokage-win): …" e "🎼 Orquestra (Hokage-win, pela coordenação da Task Force), 08/12: …"
-const ORQ_PAREN = rx(`${K_INI()}Orquestra\\s*\\(\\s*(?<nome>${K_NOME})${FIM_PALAVRA}[^()\\n]{0,60}\\)(?:\\s*,[^:\\n]{0,20})?\\s*:\\s*`);
+const ORQ_PAREN = rxR(`${K_INI()}Orquestra\\s*\\(\\s*(?<nome>${K_NOME})${FIM_PALAVRA}[^()\\n]{0,60}\\)(?:\\s*,[^:\\n]{0,20})?\\s*:\\s*`);
 // (21/12, o cético) "Orquestra: Kazekage para a ninja viagem-2212 do Konoha, 20/12 17h15. …" (sem o «do»): depois do
 // «Orquestra:», o cabeçalho do Kage vale (o recadoKage tenta de novo no resto)
-const ORQ_PREFIXO = rx(`${K_INI()}Orquestra${AT("\\s*")}:${AT("\\s*")}`);
+const ORQ_PREFIXO = rxR(`${K_INI()}Orquestra${AT("\\s*")}:${AT("\\s*")}`);
 // (21/12, o cético) a ninja de outra vila que a orquestra digitou: "Orquestra (tailscale-sem-login, Konoha, …): …" e
 // "Orquestra (Konoha, ninja whatsapp-hokage, 10:2x, …): …" -> a ninja (não o Kage), com o PC da vila
-const ORQ_NINJA = rx(`${K_INI()}Orquestra${AT("\\s*")}\\(${AT("\\s*")}(?:(?<vila>${K_VILA})\\s*,\\s*ninja${AT("\\s+")}`
+const ORQ_NINJA = rxR(`${K_INI()}Orquestra${AT("\\s*")}\\(${AT("\\s*")}(?:(?<vila>${K_VILA})\\s*,\\s*ninja${AT("\\s+")}`
   + `(?<nome>[\\p{L}\\p{N}_.\\-]{2,40})|(?!${K_VILA}${FIM_PALAVRA})(?<nome2>[\\p{L}\\p{N}_.\\-]{2,40})\\s*,\\s*(?<vila2>${K_VILA})`
   + `${FIM_PALAVRA})[^()\\n]{0,100}\\)\\s*:\\s*`);
 // "Hokage do notebook → Hokage-win, 08h0x." e "Hokage-win → …" (o _HOKAGE_PC; o Hokage do notebook é o Kazekage)
 // (21/12, o cético 5: a paridade) os nomes com o re.I do Python letra a letra (o ciPy: o «i» casa o «İ» e o «ı», como lá); o
 // «Hokage-wın» (o i sem ponto) casa nos dois lados e o kageDeNome não o conhece: o kageRes dá null (lá, o _kage dá None)
-const HOKAGE_PC = rx(`^${AT("\\s*")}(?<nome>${ciPy("Hokage do notebook")}|${ciPy("Hokage-win")})\\s*(?:→|->)\\s*${DEST}${HORA()}\\s*[:.]\\s*`, "iu");
+const HOKAGE_PC = rxR(`^${AT("\\s*")}(?<nome>${ciPy("Hokage do notebook")}|${ciPy("Hokage-win")})\\s*(?:→|->)\\s*${DEST}${HORA()}\\s*[:.]\\s*`, "iu");
 // ---- 1c. A ninja (ou o Kage) com a vila no cabeçalho (21/12 16h) ------------------------------------------------------
 // Pedido do Arthur às 15h0x («mensagens chegandop sem imagem e nome do ninja»): os recados que ninjas e Kages digitam na
 // central saíam como «Você». Port fiel das regras do origem.py de 21/12 16h (_V_NINJA, _N_NINJA, _SETA_VILA_HORA, _KAGE_A,
@@ -273,31 +324,34 @@ const N_NINJA = () => `[A-Za-z]${AT("[\\p{L}\\p{N}_.\\-]{1,40}")}`;
 // o [^\W\d_] do Python (letra, sem o dígito decimal nem o «_»): \p{L}, \p{Nl} e \p{No}
 const LETRA_PY = "[\\p{L}\\p{Nl}\\p{No}]";
 // "orq-slack (Suna, 14:57) → central do Konoha: …", "orq-slack (Suna, 21/12 12:22) → central do Konoha. …" e "(Suna, 14:4x)"
-const SETA_VILA_HORA = rx(`^(?<nome>${N_NINJA()})${AT("\\s*")}\\(${AT("\\s*")}(?<vila>${V_NINJA})${AT("\\s*")},${AT("\\s*")}`
+const SETA_VILA_HORA = rxR(`^(?<nome>${N_NINJA()})${AT("\\s*")}\\(${AT("\\s*")}(?<vila>${V_NINJA})${AT("\\s*")},${AT("\\s*")}`
   + `${K_DATA}${K_HORA}${AT("\\s*")}\\)${AT("\\s*")}(?:→|->)${AT("\\s*")}${K_DEST2()}${K_HORA_OPC()}${K_COMPL()}${AT("\\s*")}[:.]\\s*`);
 // "Kazekage (Suna) à central do Konoha (central-nova-1245), 21/12 14h2x. Recebido. …", "Kazekage (Suna) à central-nova-1245,
 // 14h4x: …" e "orq-slack (Suna) para a central-nova-1245, 21/12 14h1x: …": sempre com a hora
-const KAGE_A = rx(`^(?<nome>${N_NINJA()})${AT("\\s*")}\\(${AT("\\s*")}(?<vila>${V_NINJA})${AT("\\s*")}\\)${AT("\\s*")}`
+const KAGE_A = rxR(`^(?<nome>${N_NINJA()})${AT("\\s*")}\\(${AT("\\s*")}(?<vila>${V_NINJA})${AT("\\s*")}\\)${AT("\\s*")}`
   + `(?:à|ao?|para${AT("\\s+")}(?:a|o))${AT("\\s+")}${K_DESTINO},${AT("\\s*")}${K_COPIA}${K_DATA}${K_HORA}${K_COMPL()}${AT("\\s*")}[.:]\\s*`);
 // "orq-slack-1712 (Suna) → central do Konoha, 21/12 15:41. …" (com a hora) e "orq-slack (Suna) → central do Konoha: …" (sem
-// ela, só o nome de ninja, com hífen ou número: o ninjaComVila confere)
-const SETA_VILA = rx(`^(?<nome>${N_NINJA()})${AT("\\s*")}\\(${AT("\\s*")}(?<vila>${V_NINJA})${AT("\\s*")}\\)${AT("\\s*")}(?:→|->)`
+// ela, só o nome de ninja, com hífen ou número: o ninjaComVila confere). (23/12, o cético da v68, achado 2) um complemento
+// curto no parêntese: «orq-konoha-suna-fala-2312 (Suna, para o Kazekage) → central do Konoha, 23/12 11h2x: …» (real); com
+// ele, só o nome técnico ou a hora
+const SETA_VILA = rxR(`^(?<nome>${N_NINJA()})${AT("\\s*")}\\(${AT("\\s*")}(?<vila>${V_NINJA})(?<paren>${AT("\\s*")},${AT("[^()\\n]{0,60}")})?`
+  + `${AT("\\s*")}\\)${AT("\\s*")}(?:→|->)`
   + `${AT("\\s*")}${K_DEST2()}${K_HORA_OPC()}${K_COMPL()}${AT("\\s*")}[:.]\\s*`);
 // "Slack→Kumo (orq-slack-kumo-2112, Suna, 21/12 11h1x): …" e "Slack→Kumo (orq-slack-kumo-2112, Suna, 11h3x) para a
 // whatsapp-hokage: …": o assunto com a seta, a ninja, a vila e a hora no parêntese (o assunto vai em negrito no balão)
 const PAL_PY = "[\\p{L}\\p{N}_\\-]";
-const ASSUNTO_NINJA = rx(`^(?<assunto>${LETRA_PY}${AT(`${PAL_PY}{0,30}`)}${AT("\\s*")}(?:→|->)${AT("\\s*")}${LETRA_PY}`
+const ASSUNTO_NINJA = rxR(`^(?<assunto>${LETRA_PY}${AT(`${PAL_PY}{0,30}`)}${AT("\\s*")}(?:→|->)${AT("\\s*")}${LETRA_PY}`
   + `${AT(`${PAL_PY}{0,30}`)})${AT("\\s*")}\\(${AT("\\s*")}(?<nome>${N_NINJA()})${AT("\\s*")},${AT("\\s*")}(?<vila>${V_NINJA})`
   + `${AT("\\s*")},${AT("\\s*")}${K_DATA}${K_HORA}${AT("\\s*")}\\)(?:${AT("\\s+")}(?<para>para${AT("\\s+")}(?:a|o)${AT("\\s+")}`
   + `${AT(`(?:${K_HORA_MEIO}|[^:.\\n]){1,60}`)})|${AT("\\s*")})[:.]\\s*`);   // (a v59) o para atômico, com a hora no meio
-const CENTRAL_KONOHA = rx(`^Central do Konoha${AT("\\s*")}(?:→|->)${AT("\\s*")}${AT(`(?:${K_HORA_MEIO}|[^:\\n]){1,60}`)}:\\s*`, "iu");
+const CENTRAL_KONOHA = rxR(`^Central do Konoha${AT("\\s*")}(?:→|->)${AT("\\s*")}${AT(`(?:${K_HORA_MEIO}|[^:\\n]){1,60}`)}:\\s*`, "iu");
 // "… — Kazekage, 21/12 10h30" no FIM (o código do WhatsApp do Hokage que o Kazekage digitou às 10h20 e às 10h30): o
 // travessão, o nome do Kage com maiúscula e SEMPRE a hora; procurado só nas últimas 80 letras
-const ASSINATURA_KAGE = rx(`\\s—${AT("\\s*")}(?<nome>${K_KAGE})${AT("\\s*")},${AT("\\s*")}${K_DATA}${K_HORA}${AT("\\s*")}\\.?`
+const ASSINATURA_KAGE = rxR(`\\s—${AT("\\s*")}(?<nome>${K_KAGE})${AT("\\s*")},${AT("\\s*")}${K_DATA}${K_HORA}${AT("\\s*")}\\.?`
   + `${AT("\\s*")}$`);
 // o que o origem.py para antes da assinatura e o celular não portou (o «[Suna · informação]» e o Retomador): a assinatura
 // não vale ali (o Kage errado é pior; fica como antes)
-const ANTES_DA_ASSINATURA = rx(`^\\s*(?:\\[(?:Suna|Konoha|Kumo)\\s*·\\s*${I_PY}nforma[çc][ãa]o\\]|cont${I_PY}nuar \\(do maestro${FIM_PY})`, "iu");
+const ANTES_DA_ASSINATURA = rxR(`^\\s*(?:\\[(?:Suna|Konoha|Kumo)\\s*·\\s*${I_PY}nforma[çc][ãa]o\\]|cont${I_PY}nuar \\(do maestro${FIM_PY})`, "iu");
 const NOME_DE_NINJA = /[-\p{Nd}]/u;   // «orq-slack», «slack2»: o nome técnico de uma ninja (o «Zeca» não é)
 // (21/12, o cético 5: recados reais de 21/12 que saíam «Você» ou «Orquestra», de antes da v59; o _URGENTE, o _DO_VILA_NINJA
 // e o _KAGE_NINJA do origem.py)
@@ -306,12 +360,110 @@ const NOME_DE_NINJA = /[-\p{Nd}]/u;   // «orq-slack», «slack2»: o nome técn
 //   «Do Suna (ninja orq-chave-pro-suna, pedido do Kazekage de 15h4x, preparo da viagem de 22/12): a key …»: a ninja da vila;
 //   «Orquestra: Kazekage (ninja regra-andressa-2112, Suna) para a central do Konoha: pacote…»: a ninja que trabalha para o
 //   Kage, com o PC da vila (não o Kage). O nome sempre técnico (hífen ou número). O espaço do URGENTE é o do Python (S_PY)
-const URGENTE = rx(`^URGENTE${AT(`${S_PY}*`)}·${AT(`${S_PY}*`)}`);
-const DO_VILA_NINJA = rx(`^D[oa]${AT("\\s+")}(?<vila>${K_VILA})${AT("\\s*")}\\(${AT("\\s*")}ninja${AT("\\s+")}(?<nome>${N_NINJA()})`
-  + `${AT("\\s*")}(?:,${AT("[^()\\n]{0,160}")})?\\)${AT("\\s*")}:\\s*`);
-const KAGE_NINJA = rx(`${K_INI()}(?:Orquestra${AT("\\s*")}:${AT("\\s*")})?${K_KAGE}${AT("\\s*")}\\(${AT("\\s*")}ninja${AT("\\s+")}`
+const URGENTE = rxR(`^URGENTE${AT(`${S_PY}*`)}·${AT(`${S_PY}*`)}`);
+// (23/12, o cético da v68, achado 2) e com a seta e o destino depois do «)»: «Do Suna (ninja orq-konoha-suna-fala-2312, para o
+// Kazekage) → central do Konoha, 23/12: aviso de TESTE» (real)
+const DO_VILA_NINJA = rxR(`^D[oa]${AT("\\s+")}(?<vila>${K_VILA})${AT("\\s*")}\\(${AT("\\s*")}ninja${AT("\\s+")}(?<nome>${N_NINJA()})`
+  + `${AT("\\s*")}(?:,${AT("[^()\\n]{0,160}")})?\\)(?:${AT("\\s*")}(?:→|->)${AT("\\s*")}${K_DEST2()}${K_HORA_OPC()}${K_COMPL()}`
+  + `${AT("\\s*")}[:.]|${AT("\\s*")}:)\\s*`);
+const KAGE_NINJA = rxR(`${K_INI()}(?:Orquestra${AT("\\s*")}:${AT("\\s*")})?${K_KAGE}${AT("\\s*")}\\(${AT("\\s*")}ninja${AT("\\s+")}`
   + `(?<nome>${N_NINJA()})${AT("\\s*")},${AT("\\s*")}(?<vila>${K_VILA})${FIM_PALAVRA}${AT("[^()\\n]{0,100}")}\\)${AT("\\s*")}`
   + `(?:(?:à|ao?|para${AT("\\s+")}(?:a|o))${AT("\\s+")}|(?:→|->)${AT("\\s*")})${K_DEST2()}${K_HORA_OPC()}${K_COMPL()}${AT("\\s*")}[:.]\\s*`);
+// ---- 1d. A central pela vila e a ninja com a vila (23/12, a frente recados-formatos) ------------------------------------
+// O cético da 2ª rodada da v59 (cortado no desligamento de 21/12): 34 dos 76 recados da central do Konoha ao Suna de 4 dias
+// saíam «Você». Port fiel do origem.py da aaca0de (_K_CENTRAL, _K_ASSUNTO_HORA, _CENTRAL_HORA, _CENTRAL_SETA, _CENTRAL_A,
+// _K_HORA_SOLTA, _ORQ_PONTO_VILA, _VILA_ASSUNTO, _NINJA_DO_VILA, _NINJA_VILA_HORA e _ASSUNTO_TRAVESSAO, com o _central_da_vila,
+// o _ninja_da_vila e o _com_titulo). A vila sempre com maiúscula e SEMPRE com a hora ou o nome técnico: «Da central do Konoha
+// não chegou nada», «Central do Konoha caiu?», «Konoha, me manda o print», «viagem do Konoha amanhã», «o supabase-celular
+// (Konoha) terminou?» e «rodou — beleza» continuam do Arthur. O espaço é o do Python (o S_PY), também no fim; os possessivos
+// de lá, o AT de sempre (50 mil espaços não travam: o teste mede)
+const SP0 = () => AT(`${S_PY}*`), SP1 = () => AT(`${S_PY}+`);
+// «Da central do Konoha (central-nova-0812)» e «Central do Suna»: o «Da» e o «Central» como estão escritos, a vila com
+// maiúscula e o parêntese com o nome técnico da central (o _K_PAREN, aqui com o espaço do Python)
+const K_CENTRAL_NOME = () => `${K_INI()}(?:Da${SP1()}central|Central)${SP1()}d[oa]${SP1()}(?<vila>${K_VILA})${FIM_PALAVRA}`;
+const K_CENTRAL = () => `${K_CENTRAL_NOME()}(?:${SP0()}\\([^()\\n]{0,40}\\))?`;
+// o assunto depois da hora: o K_COMPL com 200 pedaços (o real de 23/12, 09h1x, tem 107 letras), atômico
+const K_ASSUNTO_HORA = () => `(?:${SP0()},${AT(`(?:\\([^()\\n]{0,160}\\)|${K_HORA_MEIO}|${K_PALAVRA_MEIO}|[^:.\\n]){0,200}`)})?`;
+// (23/12, o caso real da conversa da central do Konoha, 09:28; o _KAGE_HORA_TITULO e o _kage_hora_titulo do origem.py)
+// «Kazekage, 09h3x, URGENTE (o Arthur está esperando): leia agora …» saía «Você»: o KAGE_HORA quer o separador logo depois da
+// hora. Agora UM complemento curto entre a hora e o separador vira o título em negrito, nos três Kages (só o título com
+// maiúscula, como o KAGE_HORA). Até 60 letras (por letra, como o len do Python, depois de juntar os espaços), o parêntese
+// inteiro (sem outro dentro), nenhum «:» nem «.» solto (o K_HORA_MEIO e o K_PALAVRA_MEIO passam); a hora mascarada ou com a
+// data («Kazekage, 14h30, reunião: lembra» é do Arthur; o kageHoraTitulo confere). Atômico e limitado (80 pedaços)
+const K_TITULO_CURTO = () => AT(`(?:\\([^()\\n]{0,60}\\)|${K_HORA_MEIO}|${K_PALAVRA_MEIO}|[^:.()\\n]){1,80}`);
+const K_TITULO_MAX = 60;
+const KAGE_HORA_TITULO = rxR(`${K_INI()}(?<nome>${K_KAGE})(?:${SP0()}\\(${SP0()}${K_VILA}${SP0()}\\))?${SP0()},${SP0()}`
+  + `(?<data>${K_DATA})(?<hm>${K_HORA})${SP0()},(?<compl>${K_TITULO_CURTO()})[:.]${S_PY}*`);
+// "Da central do Konoha (central-nova-0812), 08h2x, para DEPOIS do painel: …", "Da central do Konoha, 08h5x, troca no item 4b
+// da sua lista: …" e "Central do Konoha (central-nova-1245), 21/12 13:0x. Pedido: …" (a hora logo depois da vírgula; o assunto
+// vira o título). (23/12, o cético 7: o achado 4) a hora MASCARADA (a central sempre escreve assim) ou o nome técnico da central
+// no parêntese («(central-nova-1245), 21/12 13:00.»): «Central do Konoha, 14h30: caiu?» é do Arthur (o centralDaVila confere)
+const K_HORA_MASC = "~?\\p{Nd}{1,2}[h:]\\p{Nd}x";
+const CENTRAL_HORA = rxR(`${K_CENTRAL_NOME()}(?:${SP0()}\\((?<paren>${AT("[^()\\n]{0,40}")})\\))?${SP0()},${SP0()}${K_DATA}`
+  + `(?<hm>${K_HORA})(?<compl>${K_ASSUNTO_HORA()})${SP0()}[:.]${S_PY}*`);
+// (23/12, o cético 7: a família 1, 13 recados reais de 21/12 na conversa do Suna) a hora MASCARADA no parêntese logo depois da
+// vila, o destino opcional («ao Kazekage», «→ orq-slack») e o assunto depois da vírgula (vira o título): «Central do Konoha
+// (18h1x), para a orq-slack: …», «Central do Konoha (20h2x) ao Kazekage, KPI: …». «Central do Konoha (18h30): caiu?» é do Arthur
+const CENTRAL_PAREN_HORA = rxR(`${K_CENTRAL_NOME()}${SP0()}\\(${SP0()}${K_DATA}${K_HORA_MASC}${SP0()}\\)(?:(?:${SP1()}(?:à|ao?|para`
+  + `${SP1()}(?:a|o))${SP1()}|${SP0()}(?:→|->)${SP0()})${K_DEST2()})?(?<compl>${K_ASSUNTO_HORA()})${SP0()}[:.]${S_PY}*`);
+const NINJA_TEC_RX = rxR("^[A-Za-z][\\p{L}\\p{N}_.\\-]{0,40}-[\\p{L}\\p{N}_.\\-]{0,40}$");   // o fullmatch do _NINJA_TEC_RX
+// "Central do Konoha (central-nova-1245) → orq-slack, 21/12 14:0x. …" (a trava da seta da vila) e "Central do Konoha →
+// orq-slack, menções do Slack desde 13:53 lidas às 14:29 (o 429 do Suna)⏎⏎…" (a linha do cabeçalho fecha com a linha em
+// branco: só com o destino de recado e uma hora; o complemento vira o título)
+const CENTRAL_SETA = rxR(`${K_CENTRAL()}${SP0()}(?:→|->)${SP0()}(?<dest>${K_DEST2()})${K_HORA_OPC()}(?<compl>${K_COMPL()})`
+  + `(?:${SP0()}(?<sep>[:.])|${AT("[ \\t\\r]*")}\\n${AT("[ \\t\\r]*")}\\n)${S_PY}*`);
+// "Central do Konoha (central-nova-1245) ao Kazekage, 21/12 14:1x. …" (o «à/ao/para a», como o KAGE_A)
+const CENTRAL_A = rxR(`${K_CENTRAL()}${SP1()}(?:à|ao?|para${SP1()}(?:a|o))${SP1()}${K_DESTINO},${SP0()}${K_COPIA}${K_DATA}${K_HORA}`
+  + `${K_COMPL()}${SP0()}[.:]${S_PY}*`);
+// uma hora solta no complemento (o «lidas às 14:29»): nunca no meio de um número ou de uma versão (o \w do Python)
+const K_HORA_SOLTA = rxR(`(?<![\\p{L}\\p{N}_:/.~])${K_HORA}(?![\\p{L}\\p{N}_:])`);
+// "🎼 Orquestra · Konoha (WIN-EAD6OD66GE7), 20/12 21h08: …" e "🎼 Orquestra · Konoha (WIN), 20/12 21h08: …"
+const ORQ_PONTO_VILA = rxR(`${K_INI()}Orquestra${SP0()}·${SP0()}(?<vila>${K_VILA})${FIM_PALAVRA}(?:${SP0()}\\([^()\\n]{0,40}\\))?`
+  + `${SP0()},${SP0()}${K_DATA}${K_HORA}${SP0()}[:.]${S_PY}*`);
+// "Konoha, consertos conferidos (18h5x): relatório em …": a vila, o assunto (vira o título) e SÓ a hora entre parênteses,
+// com os dois-pontos logo depois («Konoha, me manda o print» e «Konoha, o render (de ontem): x» são do Arthur). (23/12, o
+// cético da v68, achado 1) a hora mascarada («…x») ou com a data, a trava do kageHoraTitulo: com a hora exata sem a data é o
+// lembrete do Arthur («Suna, reunião com o Roberto (10h30): me lembra 5 min antes»; o centralDaVila confere). Limite
+// conhecido: o real «Konoha, consertos conferidos (18h52): …» (20/12) passa a «Você»
+const VILA_ASSUNTO = rxR(`${K_INI()}(?<vila>${K_VILA})${SP0()},${SP0()}(?<assunto>[^${SP_CLASSE}():]${AT("[^():\\n]{0,59}")})`
+  + `\\(${SP0()}(?<data>${K_DATA})(?<hm>${K_HORA})${SP0()}\\)${SP0()}:${S_PY}*`);
+// (23/12, o cético 7: o achado 2) a orquestra com o Kage (ou a central da vila) e a hora no parêntese ou no assunto, quando o
+// ORQ_PAREN não lê (o assunto passa de 20 letras, ou vem a seta, ou o «para»): «🎼 Orquestra (Kazekage, 14h3x), para o papel
+// do Raikage: …» (real, 21/12), «Orquestra (central de Konoha, maquina-79, 05h5x): …» e «Orquestra (central do Konoha,
+// maquina-f2 · 15/12 09h5x) → Kazekage: …» (reais de 11/12 e 15/12). O destino da seta sai; o assunto vira o título
+const ORQ_KAGE_HORA = rxR(`${K_INI()}Orquestra${SP0()}\\(${SP0()}(?:(?<nome>${K_NOME})|central${SP1()}d[eoa]${SP1()}(?<cvila>Konoha`
+  + `|Suna|Kumo|WIN|notebook))${FIM_PALAVRA}(?<paren>${AT("[^()\\n]{0,60}")})\\)(?:${SP0()}(?:→|->)${SP0()}${K_DEST2()})?`
+  + `(?<compl>(?:${SP0()},|${SP1()}(?=para\\s))${AT(`(?:\\([^()\\n]{0,160}\\)|${K_HORA_MEIO}|${K_PALAVRA_MEIO}|[^:.\\n]){0,200}`)})?`
+  + `${SP0()}:${S_PY}*`);
+const VILA_DA_CENTRAL = {konoha: "konoha", win: "konoha", suna: "suna", notebook: "suna", kumo: "kumo"};
+// a ninja de outra vila pelo nome técnico (hífen ou número; nunca um nome de Kage) e a vila, sempre com a hora ou com o
+// assunto e o «—»: "viagem-2212 do Konoha, 07h37: …", "supabase-celular (Konoha), 09:25: …" e "achado depois do parear —
+// supabase-celular (Konoha), leitura no -3 às 08:55: …" (o assunto antes do «—» vira o título; o complemento só com uma
+// hora, e vai ao título depois de um « · »). «gera — a supabase-celular (Konoha) está com …» é do Arthur (depois do «—», o
+// nome, nunca um artigo)
+const NINJA_DO_VILA = rxR(`^(?<nome>${N_NINJA()})${SP1()}d[oa]${SP1()}(?<vila>${K_VILA})${SP0()},${SP0()}${K_DATA}${K_HORA}${SP0()}`
+  + `[:.]${S_PY}*`);
+const NINJA_VILA_HORA = rxR(`^(?<nome>${N_NINJA()})${SP0()}\\(${SP0()}(?<vila>${V_NINJA})${SP0()}\\)${SP0()},${SP0()}${K_DATA}`
+  + `${K_HORA}${SP0()}[:.]${S_PY}*`);
+const ASSUNTO_TRAVESSAO = rxR(`^(?<assunto>${LETRA_PY}${AT("[^—:\\n()]{0,39}")})—${SP0()}(?<nome>${N_NINJA()})${SP0()}\\(${SP0()}`
+  + `(?<vila>${V_NINJA})${SP0()}\\)(?<compl>${SP0()},${AT(`(?:${K_HORA_MEIO}|${K_PALAVRA_MEIO}|[^:.\\n]){1,60}`)})?${SP0()}:${S_PY}*`);
+// (23/12, o cético 7: as famílias 2 a 5, reais de 18/12 a 21/12 na conversa do Suna) a ninja de outra vila que escreve pela
+// central, sempre com a hora e o nome técnico (hífen ou número; nunca um nome de Kage): «Konoha (recado-cara-kage), 21/12
+// 19h4x: …», «Konoha (ninja instalar-0943-kpi, a pedido da central-nova-1627), 20/12 16h5x: …» (com o Kage no lugar da ninja,
+// «Konoha (Hokage do WIN, maquina-79), 13h5x: …», o Kage, só quando ele é o da vila); «Da suna-viagem (Konoha), 18/12 07h13, a
+// mando da central do Konoha. …» e «Da ninja whatsapp-hokage (Konoha, 12:4x): …» (o assunto depois da hora vira o título);
+// «Orquestra (da central-nova-1155, pela ninja usoia-medidor do Konoha, 18/12 21h1x): …» e «Pedido da central da Konoha (…),
+// pela ninja release-celular, 18/12 18h12: …» (o ninjaPelaCentral confere)
+const VILA_NINJA_HORA = rxR(`${K_INI()}(?<vila>${K_VILA})${SP0()}\\(${SP0()}(?:(?<kage>Hokage|Kazekage|Raikage)(?:${SP1()}d[oa]${SP1()}`
+  + `${AT("[\\p{L}\\p{N}_\\-]{1,30}")})?|(?:ninja${SP1()})?(?<nome>${N_NINJA()}))${SP0()}(?:,${AT("[^()\\n]{0,100}")})?\\)${SP0()},`
+  + `${SP0()}${K_DATA}${K_HORA}(?<compl>${K_ASSUNTO_HORA()})${SP0()}[:.]${S_PY}*`);
+const DA_NINJA_VILA = rxR(`^D[oa]${SP1()}(?:ninja${SP1()})?(?<nome>${N_NINJA()})${SP0()}\\(${SP0()}(?<vila>${V_NINJA})${SP0()}(?:,${SP0()}`
+  + `${K_DATA}${K_HORA}${SP0()}\\)|\\)${SP0()},${SP0()}${K_DATA}${K_HORA})(?<compl>${K_ASSUNTO_HORA()})${SP0()}[:.]${S_PY}*`);
+const PELA_NINJA = () => `pela${SP1()}ninja${SP1()}(?<nome>${N_NINJA()})`;
+const ORQ_PELA_NINJA = rxR(`${K_INI()}Orquestra${SP0()}\\(${SP0()}da${SP1()}central${AT("[^,()\\n]{0,40}")},${SP0()}${PELA_NINJA()}`
+  + `${SP1()}d[oa]${SP1()}(?<vila>${K_VILA})${SP0()},${SP0()}${K_DATA}${K_HORA}${SP0()}\\)${SP0()}:${S_PY}*`);
+const PEDIDO_PELA_NINJA = rxR(`^Pedido${SP1()}da${SP1()}central${SP1()}d[oa]${SP1()}(?<vila>${K_VILA})${FIM_PALAVRA}(?:${SP0()}\\(`
+  + `${AT("[^()\\n]{0,40}")}\\))?${SP0()},${SP0()}${PELA_NINJA()}${SP0()},${SP0()}${K_DATA}${K_HORA}${SP0()}[:.]${S_PY}*`);
 // o espaço do Python (o str.isspace: com o \x1c-\x1f e o \x85, sem o BOM), para o lstrip e o strip de lá. O strip é à mão,
 // letra a letra: o «\s+$» de uma regex volta atrás em cada espaço (50 mil espaços antes de uma letra = quadrático)
 const ESPACO_PY = new Set([..."\t\n\v\f\r \x1c\x1d\x1e\x1f\x85\xa0\u{1680}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}"].map(c => c.charCodeAt(0)));
@@ -336,8 +488,8 @@ function regrasNomeVila() {
     for (const k of ["nome", "slug", "titulo"]) if (objeto(c) && c[k]) nomes.add(txt(c[k]));
   // (o cético 5: a paridade) o re.I do Python letra a letra (o ciPy): «ıtachi (Suna): oi» é o mesmo nos dois lados
   const alt = [...nomes].sort((a, b) => b.length - a.length).map(n => ciPy(escRx(n))).join("|");
-  const r = {seta: rx(`^${AT("\\s*")}(?<nome>${alt})\\s*\\((?<vila>${VILA_PAREN})\\)\\s*(?:→|->)\\s*${DEST}${HORA()}\\s*[:.]\\s*`, "iu"),
-             so: rx(`^${AT("\\s*")}(?<nome>${alt})\\s*\\((?<vila>${VILA_PAREN})\\)\\s*:\\s*`, "iu")};
+  const r = {seta: rxR(`^${AT("\\s*")}(?<nome>${alt})\\s*\\((?<vila>${VILA_PAREN})\\)\\s*(?:→|->)\\s*${DEST}${HORA()}\\s*[:.]\\s*`, "iu"),
+             so: rxR(`^${AT("\\s*")}(?<nome>${alt})\\s*\\((?<vila>${VILA_PAREN})\\)\\s*:\\s*`, "iu")};
   if (P) nomesVila = r;   // sem o personagens.js (ainda), só os Kages; a próxima vez tenta de novo
   return r;
 }
@@ -352,10 +504,24 @@ function recadoKage(texto, naOrquestra = false) {
   for (const r of [KAGE_PARA, KAGE_HORA, KAGE_SETA, HOKAGE_ANTIGO, ORQ_DO_KAGE, ORQ_PAREN]) {
     const m = r.exec(texto);
     // (a v59) a vila de quem manda pelo vilaDaSeta: na KAGE_SETA, também a própria vila («Konoha → …» é o Hokage)
-    if (m && (r !== KAGE_SETA || setaDeKage(m.groups))) return kageRes(vilaDaSeta(m.groups.nome || m.groups.nb), texto.slice(m[0].length));
+    if (m && (r !== KAGE_SETA || setaDeKage(m.groups))) {
+      return kageRes(vilaDaSeta(m.groups.nome || m.groups.nb || m.groups.suna), texto.slice(m[0].length));
+    }
   }
-  let m = VILA_CENTRAL.exec(texto) || VILA_SETA.exec(texto);
+  // (23/12, o caso real das 09:28) «Kazekage, 09h3x, URGENTE (o Arthur está esperando): …»: o complemento no título
+  const kh = kageHoraTitulo(texto);
+  if (kh) return kh;
+  let m = VILA_CENTRAL.exec(texto) || VILA_SETA.exec(texto) || ORQ_PONTO_VILA.exec(texto);
   if (m) return kageRes(vilaDe(m.groups.vila), texto.slice(m[0].length));
+  // (23/12, o cético 7) a orquestra com o Kage e a hora no parêntese ou no assunto («🎼 Orquestra (Kazekage, 14h3x), para …:»)
+  m = ORQ_KAGE_HORA.exec(texto);
+  if (m && (K_HORA_SOLTA.test(m.groups.paren) || K_HORA_SOLTA.test(m.groups.compl || ""))) {
+    const vila = m.groups.nome ? kageDeNome(m.groups.nome) : VILA_DA_CENTRAL[m.groups.cvila.toLowerCase()] || "";
+    return kageRes(vila, comTitulo(m.groups.compl || "", texto.slice(m[0].length)));
+  }
+  // (23/12) a central pela vila antes do «Orquestra:» (assim também vale depois dele)
+  const kv = centralDaVila(texto);
+  if (kv) return kv;
   if (naOrquestra) {
     const nv = regrasNomeVila();
     m = nv.seta.exec(texto) || nv.so.exec(texto);
@@ -385,7 +551,7 @@ function ninjaComVila(texto) {
     const m = r.exec(texto);
     if (!m) continue;
     const g = m.groups, resto = texto.slice(m[0].length);
-    if (r === SETA_VILA && !(g.hora || kageDeNome(g.nome) || NOME_DE_NINJA.test(g.nome))) return null;
+    if (r === SETA_VILA && !(g.hora || NOME_DE_NINJA.test(g.nome) || (kageDeNome(g.nome) && !g.paren))) return null;
     if (kageDeNome(g.nome)) return kageRes(vilaDe(g.vila), resto);
     return res("sessao", g.nome, vilaPc(g.vila), resto);
   }
@@ -395,6 +561,86 @@ function ninjaComVila(texto) {
   // (a v59, o fuzz) o re.sub(r"\s+", " ") do Python: o espaço de lá (o \x1c-\x1f e o \x85 entram; o BOM não)
   const titulo = juntaPy(g.assunto) + (g.para ? " · " + stripPy(juntaPy(g.para)) : "");
   return res("sessao", g.nome, vilaPc(g.vila), `**${titulo}**\n${lstripPy(texto.slice(m[0].length))}`);
+}
+// (23/12) o _com_titulo do origem.py: o assunto do cabeçalho em negrito na 1ª linha (os espaços do Python juntos, sem as
+// vírgulas do começo); sem assunto, o resto como veio
+const semVirgulas = t => t.replace(/^,+/, "");
+const limpaTitulo = t => stripPy(semVirgulas(stripPy(juntaPy(t))));
+function comTitulo(titulo, resto) {
+  const t = limpaTitulo(titulo);
+  return t ? `**${t}**\n${lstripPy(resto)}` : resto;
+}
+// (23/12; o _kage_hora_titulo do origem.py) «Kazekage, 09h3x, URGENTE (o Arthur está esperando): …»: o Kage, com o complemento
+// no título; ou null (a hora exata sem a data, o complemento vazio ou com mais de 60 letras: a fala segue para as outras regras)
+function kageHoraTitulo(texto) {
+  const m = KAGE_HORA_TITULO.exec(texto);
+  if (!m || !(m.groups.hm.endsWith("x") || m.groups.data)) return null;
+  const titulo = stripPy(juntaPy(m.groups.compl));
+  if (!titulo || Array.from(titulo).length > K_TITULO_MAX) return null;
+  return kageRes(kageDeNome(m.groups.nome), comTitulo(titulo, texto.slice(m[0].length)));
+}
+// (23/12) a central pela vila (o _central_da_vila do origem.py): o Kage da vila, com o assunto (quando há) no título; ou null.
+// Na seta com o separador, a trava da seta da vila (a hora, ou os dois-pontos com o destino de recado); fechada pela linha em
+// branco, só com o destino de recado e uma hora (no grupo da hora ou solta no complemento)
+// (23/12, o cético 7) primeiro a hora mascarada no parêntese («Central do Konoha (18h1x), para a orq-slack: …»); na hora logo
+// depois da vírgula, a mascarada ou o nome técnico da central no parêntese
+function centralDaVila(texto) {
+  let m = CENTRAL_PAREN_HORA.exec(texto);
+  if (m) return kageRes(vilaDe(m.groups.vila), comTitulo(m.groups.compl || "", texto.slice(m[0].length)));
+  m = CENTRAL_HORA.exec(texto);
+  if (m && (m.groups.hm.endsWith("x") || (m.groups.paren && NINJA_TEC_RX.test(stripPy(m.groups.paren))))) {
+    return kageRes(vilaDe(m.groups.vila), comTitulo(m.groups.compl, texto.slice(m[0].length)));
+  }
+  m = CENTRAL_SETA.exec(texto);
+  if (m) {
+    const g = m.groups;
+    if (g.sep) {
+      if (setaDeKage(g, true)) return kageRes(vilaDe(g.vila), texto.slice(m[0].length));
+    } else if (destinoDeRecado(g.dest, true) && (g.hora || K_HORA_SOLTA.test(g.compl))) {
+      return kageRes(vilaDe(g.vila), comTitulo(g.compl, texto.slice(m[0].length)));
+    }
+  }
+  m = CENTRAL_A.exec(texto);
+  if (m) return kageRes(vilaDe(m.groups.vila), texto.slice(m[0].length));
+  m = VILA_ASSUNTO.exec(texto);   // (23/12, o cético da v68) a hora exata sem a data é do Arthur
+  return m && (m.groups.hm.endsWith("x") || m.groups.data)
+    ? kageRes(vilaDe(m.groups.vila), comTitulo(m.groups.assunto, texto.slice(m[0].length))) : null;
+}
+// (23/12) a ninja com a vila (o _ninja_da_vila do origem.py): o nome dela e o PC da vila (o assunto do «—» no título), ou
+// null. Só o nome técnico (hífen ou número) e nunca um nome de Kage («Hokage-win (Konoha), 08h4x:» segue as regras do Kage)
+function ninjaDaVila(texto) {
+  let m = NINJA_DO_VILA.exec(texto) || NINJA_VILA_HORA.exec(texto), titulo = "";
+  if (!m) {
+    m = ASSUNTO_TRAVESSAO.exec(texto);
+    if (!m) return ninjaPelaCentral(texto);
+    if (m.groups.compl && !K_HORA_SOLTA.test(m.groups.compl)) return null;
+    titulo = [stripPy(juntaPy(m.groups.assunto)), limpaTitulo(m.groups.compl || "")].filter(Boolean).join(" · ");
+  }
+  const nome = m.groups.nome;
+  if (!NOME_DE_NINJA.test(nome) || kageDeNome(nome)) return null;
+  return res("sessao", nome, vilaPc(m.groups.vila), comTitulo(titulo, texto.slice(m[0].length)));
+}
+// (23/12, o cético 7; o _ninja_pela_central do origem.py) «Konoha (recado-cara-kage), 21/12 19h4x: …», «Da suna-viagem
+// (Konoha), 18/12 07h13, a mando da central do Konoha. …», «Orquestra (da central-nova-1155, pela ninja usoia-medidor do Konoha,
+// 18/12 21h1x): …» e «Pedido da central da Konoha (…), pela ninja release-celular, 18/12 18h12: …»: a ninja com o nome dela e o
+// PC da vila (o assunto depois da hora no título); «Konoha (Hokage do WIN), 13h5x: …», o Kage da vila. Ou null
+function ninjaPelaCentral(texto) {
+  let m = VILA_NINJA_HORA.exec(texto), nome, vila, resto;
+  if (m) {
+    const g = m.groups, kage = g.kage || (kageDeNome(g.nome) ? g.nome : "");
+    vila = vilaDe(g.vila);
+    resto = comTitulo(g.compl || "", texto.slice(m[0].length));
+    if (kage) return kageDeNome(kage) === vila ? kageRes(vila, resto) : null;   // «Konoha (Kazekage), 10h: x» é do Arthur
+    nome = g.nome;
+  } else {
+    m = DA_NINJA_VILA.exec(texto) || ORQ_PELA_NINJA.exec(texto) || PEDIDO_PELA_NINJA.exec(texto);
+    if (!m) return null;
+    nome = m.groups.nome;
+    vila = m.groups.vila;
+    resto = comTitulo(m.groups.compl || "", texto.slice(m[0].length));
+  }
+  if (!NOME_DE_NINJA.test(nome) || kageDeNome(nome)) return null;
+  return res("sessao", nome, vilaPc(vila), resto);
 }
 // (21/12 16h) «… — Kazekage, 21/12 10h30» no fim (o _assinatura_kage do origem.py): o recado do Kage sem a assinatura, ou
 // null. Só nas últimas 80 letras (como o texto[-80:] do Python, por letra e não por metade de emoji); sem a hora, ou só a
@@ -486,20 +732,23 @@ function suna(texto) {
 // o contrário. Os dois lados tiram do começo a união antes de classificar
 const INICIO = /^[\s\x1c-\x1f\x85]+/u;
 
-const DA_SESSAO = rx("^\\s*Da sess[ãa]o\\s+[`\"“]?([^:\\n`\"”·]{1,60}?)[`\"”]?\\s+d[oa]\\s+([" + AZ_PY + "0-9][" + AZ_PY
+// (23/12, o cético 7: a paridade dos invisíveis) estas também pelo rxR: o \s é o do Python, como no _DA_SESSAO, no _SETA, no
+// _ORQUESTRA, nas _ROTINAS e no _COLCHETE_DESCONHECIDO do origem.py («Orquestra\x85: x» era a Orquestra lá e «Você» aqui). Só
+// o «Ninja de Suna» (o sunaTitulo) segue com o espaço do JS das regex de antes, que ele reproduz
+const DA_SESSAO = rxR("^\\s*Da sess[ãa]o\\s+[`\"“]?([^:\\n`\"”·]{1,60}?)[`\"”]?\\s+d[oa]\\s+([" + AZ_PY + "0-9][" + AZ_PY
   + "0-9\\-]{2,24})(?:\\s*[·•]\\s*([^:\\n]{1,120}))?\\s*:\\s*", "iu");   // (o cético 5) o PC com o I_PY
-const DA_SESSAO_SEM_PC = /^\s*Da sess[ãa]o\s+[`"“]?([\p{L}\p{N}_.\-]{1,60})[`"”]?\s*:\s*/iu;
-const SETA = /^\s*([A-Za-z][\p{L}\p{N}_.\-]{1,40})\s*(?:→|->)\s*([A-Za-z][\p{L}\p{N}_.\-]{1,40})\s*:\s*/u;
-const ORQUESTRA = /^\s*(?:🎼\s*)?Orquestra\s*:\s*/iu;
+const DA_SESSAO_SEM_PC = rxR(/^\s*Da sess[ãa]o\s+[`"“]?([\p{L}\p{N}_.\-]{1,60})[`"”]?\s*:\s*/iu.source, "iu");
+const SETA = rxR(/^\s*([A-Za-z][\p{L}\p{N}_.\-]{1,40})\s*(?:→|->)\s*([A-Za-z][\p{L}\p{N}_.\-]{1,40})\s*:\s*/u.source);
+const ORQUESTRA = rxR(/^\s*(?:🎼\s*)?Orquestra\s*:\s*/iu.source, "iu");
 const ROTINAS = [
-  [/^\s*\[Recado retido(?![\p{L}\p{N}_])[^\]]*\]\s*/u, "Recados retidos"],
-  [/^\s*\[Recado(?: atualizado)?(?![\p{L}\p{N}_])[^\]]*\]\s*/u, "Recados ao maestro"],
-  [/^\s*\[Pedido parado(?![\p{L}\p{N}_])[^\]]*\]\s*/u, "Pedidos parados"],
-  [rx(`^\\s*V${I_PY}g${I_PY}a de pastas do Arthur\\s*:\\s*`, "iu"), "Vigia de pastas"],   // (o cético 5) o I_PY
-  [/^\s*\[Contador(?![\p{L}\p{N}_])[^\]]*\]\s*/u, "Contador de mensagens"],
-  [rx(`^\\s*\\[Saúde do pa${I_PY}nel${FIM_PY}[^\\]\\n]{0,40}\\]\\s*`, "iu"), "Saúde do painel"],   // 21/12: o _SAUDE_PAINEL do origem.py
+  [rxR(/^\s*\[Recado retido(?![\p{L}\p{N}_])[^\]]*\]\s*/u.source), "Recados retidos"],
+  [rxR(/^\s*\[Recado(?: atualizado)?(?![\p{L}\p{N}_])[^\]]*\]\s*/u.source), "Recados ao maestro"],
+  [rxR(/^\s*\[Pedido parado(?![\p{L}\p{N}_])[^\]]*\]\s*/u.source), "Pedidos parados"],
+  [rxR(`^\\s*V${I_PY}g${I_PY}a de pastas do Arthur\\s*:\\s*`, "iu"), "Vigia de pastas"],   // (o cético 5) o I_PY
+  [rxR(/^\s*\[Contador(?![\p{L}\p{N}_])[^\]]*\]\s*/u.source), "Contador de mensagens"],
+  [rxR(`^\\s*\\[Saúde do pa${I_PY}nel${FIM_PY}[^\\]\\n]{0,40}\\]\\s*`, "iu"), "Saúde do painel"],   // 21/12: o _SAUDE_PAINEL do origem.py
 ];
-const COLCHETE_DESCONHECIDO = /^\s*\[[^\]\n]{1,60}·[^\]\n]{0,120}\]\s*/u;   // de máquina, mas de qual? (nunca o Arthur)
+const COLCHETE_DESCONHECIDO = rxR(/^\s*\[[^\]\n]{1,60}·[^\]\n]{0,120}\]\s*/u.source);   // de máquina, mas de qual? (nunca o Arthur)
 
 function curto(nome) {
   const n = txt(nome).replace(/\s+/g, " ").trim(), cps = Array.from(n);
@@ -533,8 +782,10 @@ function classificarSemUrgente(texto, promptSource) {
     if (kageDeNome(m.groups.nome)) return kageRes(vilaDe(m.groups.vila), resto);   // «Gaara (Suna)»: o Kage da vila
     return res("sessao", m.groups.nome, vilaPc(m.groups.vila), resto);
   }
-  // 21/12 16h: a ninja (ou o Kage) com a vila no cabeçalho e a «Central do Konoha →», na ordem do origem.py
-  let k = ninjaComVila(texto);
+  // 21/12 16h: a ninja (ou o Kage) com a vila no cabeçalho e a «Central do Konoha →», na ordem do origem.py. (23/12) a ninja
+  // com a vila e a central pela vila antes da CENTRAL_KONOHA de antes: com a hora, o cabeçalho acaba no separador DEPOIS
+  // dela («Central do Konoha → Kazekage, 14h2x. y: z» é «y: z», antes «z»); sem a hora, como antes
+  let k = ninjaComVila(texto) || ninjaDaVila(texto) || centralDaVila(texto);
   if (k) return k;
   m = CENTRAL_KONOHA.exec(texto);
   if (m) return kageRes("konoha", texto.slice(m[0].length));
