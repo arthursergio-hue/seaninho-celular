@@ -10,8 +10,9 @@ const DESLIGADO_MS = 600000;     // e o desligadoHa
 // (ninguém usando o celular), a cada 10 s. O pedido de energia costuma chegar no ritmo devagar: até ~12 s para o
 // agente pegar, mais a volta da página que traz o "recebi" (4 s). Com 15 s, o cartão dizia "não pegou" de um PC ligado.
 // Agente 0.9.0.55 (23/12, a cota de log): sem pedido do celular há 10 min, a cada 15 s. O primeiro pedido espera até
-// 15 s mais a volta do laço (~3 s; ~7 s com o PC lento), mais os 4 s da página: 35 s de folga.
-const PEGAR_MS = 35000;
+// 15 s mais a volta do laço (~3 s; ~7 s com o PC lento), mais os 4 s da página: 35 s de folga. Agente 0.9.0.56: a
+// cada 30 s parado: até ~30 + 7 + 4 = 41 s, mais as chamadas; 55 s de folga (o cético: com 45, sobravam 2 a 4 s).
+const PEGAR_MS = 55000;
 const NAO_VOLTOU_MS = 6 * 60000; // reiniciou e não deu sinal nisso: "não voltou"
 const RECENTE_MS = 10 * 60000;   // o pedido que ainda muda o estado do cartão
 const AGENTE_ENERGIA = "0.9.0";

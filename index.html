@@ -6393,7 +6393,7 @@ async function transcrever1(blob, alvo, sessao) {
   if (!pc) return erroMic(alvo, "O PC desligou no meio.", denovo);
   try {
     const id = await rpc("cel_pedir", {pc: pc.pc, tipo: "transcrever", audio, mime: blob.type});
-    const fim = Date.now() + 60000;
+    const fim = Date.now() + 90000;   // agente 0.9.0.56: era 60 s; o PC parado pega o pedido em até ~37 s
     while (Date.now() < fim) {
       await new Promise(r => setTimeout(r, 1000));
       const p = await olharPedido(id);   // v24: a leve só com este pedido (antes, o cel_estado inteiro a cada 1 s)

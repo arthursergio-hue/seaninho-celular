@@ -10,7 +10,8 @@
 //     nos 3 MB; a «media» nunca passa de 1080);
 //   - chave: a chave da alta no IndexedDB (foto:<id>:alta2; a :alta de antes guardava a «media» que o banco devolvia no
 //     lugar da alta e ficaria para sempre);
-//   - os números da espera (pedir uma vez, olhar o pedido a cada 1,5 s, até 45 s) e as frases do visor;
+//   - os números da espera (pedir uma vez, olhar o pedido a cada 1,5 s, até 75 s desde o agente 0.9.0.56) e as frases
+//     do visor;
 //   - criar(d).alta(f, progresso): o caminho inteiro de uma foto do Claude no chat (a com id e a de trabalho, com
 //     sob_demanda), com um pedido «foto_alta» por id (mesmo com vários toques) e a promessa por id.
 // A foto com «ref» (a que mandei daqui) não passa por aqui: o aparelho tem a original.
@@ -44,7 +45,7 @@ const AGENTE = "0.9.0.49";            // o agente que sobe a alta sob demanda (a
 const LADO_ALTA = 2560;               // o FOTO_ALTA do agente
 const FOLGA_PX = 2;                   // o arredondamento do redimensionamento
 const SEM_ORIGINAL_PX = 1500;         // a partir daqui já é a alta (a «media» tem 1080): sem a original, e a alta reduzida
-const ESPERA_MS = 1500, PRAZO_MS = 45000;
+const ESPERA_MS = 1500, PRAZO_MS = 75000;   // agente 0.9.0.56: era 45 s; o PC parado pega o pedido em até ~37 s
 // 21/12 (o cético): o pedido que o PC ainda não pegou (na fila) segura o id por 10 min, para não encher a fila dele;
 // o que o PC já respondeu solta o id no fim do prazo (o agente não sobe em dobro: a fila e as feitas dele)
 const REPEDIR_MS = 10 * 60 * 1000;

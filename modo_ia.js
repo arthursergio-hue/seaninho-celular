@@ -54,7 +54,7 @@ const TX = {
   desfazer: "Desfazer",
 };
 const AGENTE = "0.9.0.22";        // o agente que publica o bloco e faz o pedido modo_ia
-const PEGAR_MS = 35000;           // o agente parado olha os pedidos a cada 15 s (0.9.0.55; o mesmo PEGAR_MS do pcs.js)
+const PEGAR_MS = 55000;           // o agente parado olha os pedidos a cada 30 s (0.9.0.56; o mesmo PEGAR_MS do pcs.js)
 const PRAZO_MS = 8 * 60000;       // a troca leva até os 5 min do trocador, mais a fila da tela do PC
 const FICA_MS = 10 * 60000;       // a linha do resultado fica até o × ou isso
 const MAX_NOMES = 6;              // as sessões citadas na folha e no que falta ("e mais K")
