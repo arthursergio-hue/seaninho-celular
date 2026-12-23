@@ -263,6 +263,7 @@ const Grandes = {
 const V = {e: {s: 1, x: 0, y: 0}, dedos: new Map(), w: 0, h: 0, W: 0, H: 0, opts: null, toque: null, unico: 0};
 
 // opts: {lista: [{src, nome, sub, subLinhas?, chave?, carregarAlta?, recorte?}], indice, aoMarcar(foto)?, faixa?, extra?}
+// carregarAlta(progresso?): a promessa da alta; progresso(url), quando vem, põe na tela a «media» que chegou antes (21/12)
 // (ou uma foto só: {src, nome, ...}). faixa: as miniaturas embaixo (PDF, galeria); extra: [{rotulo, acao(foto)}] em cima;
 // recorte(r, px): o pedaço r ({x0, y0, x1, y1}, de 0 a 1) nítido, com px de largura (PDF no zoom).
 // subLinhas (11/12, o andamento do Foco): a legenda em até 6 linhas, cada uma com «…» própria, no lugar do sub de uma
@@ -379,16 +380,25 @@ function baixarAlta(f) {
   aviso.innerHTML = `<i class="spin"></i>${f.rotuloAlta || "Baixando em alta…"}`;
   aviso.classList.remove("hidden");
   aviso.onclick = null;
-  f.carregarAlta().then(url => {
+  // 21/12 (CONTRATO-foto-alta.md): a «media» que chega antes da alta (a imagem de trabalho, a do chat esperando o PC
+  // subir a alta) já entra na tela no lugar da prévia; e, se a alta não vier, ela fica (o erro traz a «media» no src)
+  const mostrar = url => {
+    if (!url || f.alta) return;
+    f.src = url;
+    if (fotoAtual() === f) $("vImg").src = url;
+  };
+  f.carregarAlta(mostrar).then(url => {
     Object.assign(f, {src: url, alta: true});
     desenharFaixa();
     if (fotoAtual() !== f) return;
     $("vImg").src = url;
     aviso.classList.add("hidden");
     if (V.e.s > 1.02) pedirRecorte();
-  }).catch(() => {
+  }).catch(e => {
+    if (e && e.src) mostrar(e.src);
     if (fotoAtual() !== f) return;
-    aviso.textContent = f.erroAlta || "Não veio em alta · tocar para tentar de novo";
+    // 21/12: a frase do próprio erro (o agente antigo, o PC que recusou), quando ele traz uma; senão a de sempre
+    aviso.textContent = (e && typeof e.aviso === "string" && e.aviso) || f.erroAlta || "Não veio em alta · tocar para tentar de novo";
     aviso.onclick = () => baixarAlta(f);
   });
 }

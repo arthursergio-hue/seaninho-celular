@@ -106,6 +106,10 @@ function falhasRecentes(pedidos, agoraMs, horas) {
     if (p.estado !== "erro" || !["claude", "acao"].includes(p.tipo || "claude")) continue;
     // pro-102: a recusa do Modo da IA (a régua de estável, sem a chave, o ensaio) não é falha de entrega
     if (p.tipo === "acao" && /"acao"\s*:\s*"modo_ia"/.test(String(p.texto || ""))) continue;
+    // 22/12 (agente 0.9.0.49, CONTRATO-foto-alta.md): nem o erro do foto_alta, a alta da foto aberta no visor. Ele vem
+    // em casos normais (deslizar: só as 3 mais novas sobem; o pedido que chegou tarde; o teto da hora; as fotos
+    // desligadas; a imagem de trabalho regravada), o visor já mostra a frase, e o cartão do PC ficava 24 h em vermelho
+    if (p.tipo === "acao" && /"acao"\s*:\s*"foto_alta"/.test(String(p.texto || ""))) continue;
     if (new Date(p.atualizado_em || p.criado_em).getTime() < limite) continue;
     out[p.pc] = (out[p.pc] || 0) + 1;
   }

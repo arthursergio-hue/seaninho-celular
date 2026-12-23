@@ -177,6 +177,11 @@ function imagemDe(s, sinal) {
     const t = seg(m.t);
     for (const f of arr(m.fotos)) {
       if (!obj(f)) continue;
+      // 21/12 (o cético da página, CONTRATO-foto-alta.md): a imagem de trabalho de uma ninja (a folha do cético, o
+      // recorte, a máscara: o agente 0.9.0.49 a manda com trabalho, só a prévia de 120 px e sem id) não é o «print» da
+      // sessão: sem id, a nítida nunca viria, e o cartão ficaria com a prévia esticada. Vale a imagem anterior, a da
+      // frente ou a tinta.
+      if (f.trabalho === true) continue;
       const id = hex(f.id), src = typeof f.src === "string" && RX_SRC.test(f.src) ? f.src : "";
       if (!id && !src) continue;
       if (!melhor || t >= melhor.t) melhor = {id, src, w: num(f.w), h: num(f.h), t, de: "conversa"};

@@ -490,6 +490,14 @@ body.md-ver-cartoes .md-tab .md-seg [data-tab-modo="tabela"],body.md-ver-tabela 
 .mais-fotos{position:absolute;inset:0;display:grid;place-items:center;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;
   font-size:26px;font-weight:600;pointer-events:none}
 .bolha.so-foto{width:74%}
+/* 21/12 (CONTRATO-foto-alta.md): a imagem de trabalho de uma ninja numa linha compacta (a miniatura de 36 px e o nome em
+   até 2 linhas), fora do álbum; o toque abre o visor nela, nítida pela alta sob demanda */
+.foto-trab{display:flex;align-items:center;gap:8px;width:100%;max-width:100%;box-sizing:border-box;margin:0 0 4px;
+  padding:5px 9px 5px 5px;border:0;border-radius:10px;background:rgba(0,0,0,.22);color:var(--ink);font:inherit;
+  font-size:13px;line-height:1.3;text-align:left;cursor:zoom-in}
+.foto-trab img{flex:none;width:36px;height:36px;object-fit:cover;border-radius:6px;background:rgba(0,0,0,.3)}
+.foto-trab .ft-t{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.foto-trab .ft-n{color:var(--muted)}
 .chip-foto{display:inline-block;font-size:13px;color:var(--muted);background:rgba(0,0,0,.22);padding:2px 9px;border-radius:999px;margin:1px 0 4px}
 /* 07/12 (a conferência dos prints, telas 08, 09 e 32): o ↓ não cobre bolha, hora nem o "Copiar" do código. Enquanto ele
    aparece, as falas param 56 px acima do fim da caixa e o ↓ fica sozinho nessa faixa (a faixa some com ele, no fim da conversa) */
@@ -741,9 +749,17 @@ html[data-fundo="dia"],html[data-fundo="pergaminho"]{--av-tinta:rgba(240,246,255
 .v-alta{position:absolute;left:50%;bottom:calc(var(--bottom) + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;
   padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;white-space:nowrap}
 .v-alta .spin{width:15px;height:15px;margin:0}
+/* 21/12 (CONTRATO-foto-alta.md): com a faixa das miniaturas à mostra (o chat com várias fotos, o PDF), a pílula da alta
+   sobe acima dela (antes, o «tocar para tentar de novo» ficava atrás das miniaturas); a frase longa («Esta imagem fica
+   nítida com o agente…») quebra dentro da tela em vez de sair pelos lados */
+.v-alta{width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;white-space:normal;text-align:center}
+.v-faixa:not(.hidden) ~ .v-alta{bottom:calc(var(--bottom) + 84px)}
 /* 08/12 (o cético da pro-131): o aviso do visor no mesmo cartão de vidro, embaixo, acima da faixa das páginas e da pílula
    da imagem em alta (o topo tem o ✕ e o ⤴ do visor) */
 #vAviso{position:absolute;left:16px;right:16px;bottom:calc(var(--bottom) + 88px);z-index:4;margin:0 auto;max-width:440px}
+/* 21/12 (o cético da página): com a faixa à mostra, a pílula da alta sobe para os 84 px e quebra em até 2 linhas (até
+   ~136 px): o aviso, quando os dois aparecem juntos (o ✏ Marcar com a alta ainda chegando), sobe acima dela */
+.v-faixa:not(.hidden) ~ .v-alta:not(.hidden) ~ #vAviso{bottom:calc(var(--bottom) + 146px)}
 #editor{position:fixed;left:0;right:0;top:0;z-index:8;height:var(--altura,100dvh);display:flex;flex-direction:column;background:#000;
   overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 .e-topo{flex:none;display:flex;align-items:center;gap:6px;padding:calc(var(--top) + 6px) 6px 4px}
@@ -1918,6 +1934,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="mosaico.js"></script>
 <script src="rodar.js"></script>
 <script src="revisoes.js"></script>
+<script src="foto_alta.js"></script><!-- 21/12: a imagem do chat nítida no visor (a alta sob demanda, com o agente 0.9.0.49; CONTRATO-foto-alta.md) -->
 <script src="marcar.js"></script>
 <script>
 "use strict";
@@ -1953,7 +1970,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.48";   // esta página (v63, a casca seaninho-v63, 22/12, celular-vivo-enviar-2112: no bloco vivo do chat, a caixa de comentário à vista vem sempre com o botão Enviar, também quando o bloco manda o rótulo do botão vazio, como o vivo.js do Konoha, e o «ok» escrito sozinho já sai; o texto que o bloco não leva segura o Enviar com o aviso ao lado; só o vivo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.48, por cima da v62 da main do PR #98). Antes: (v62, a casca seaninho-v62, 22/12, recado-cara-kage-2112-celular: o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou, não como «Você», no grupo.js e no chat.js, e o Raikage ganha rosto, o orq/raikage-96.png no seletor dos Kages e no cartão do recado, com o ⚡ desenhado de reserva; 1 arquivo novo na casca; o agente dos PCs segue o 0.9.0.48; a v59 que a central tinha guardado para esta frente não saiu em nenhuma página, porque a v60 e a v61 entraram antes). Antes: (v61, a casca seaninho-v61, 21/12, celular-popup-ok-2112: o popup do que vence na frente de qualquer aba, com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto, para o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo e a reunião; o arquivo novo popup_prazo.js na casca; pede o agente 0.9.0.48 nos PCs, o que avisa o OK de novo, manda o vence no push, publica o OK do Desktop e o prazo; a v60 é da celular-sem-telhado). Antes: (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.49";   // esta página (v64, a casca seaninho-v64, 22/12, celular-imagens-2212: a imagem que o Claude mostra no chat abre nítida no visor, com o zoom, como as do Foco, pela alta que a página pede ao PC quando ela abre, e a imagem de trabalho de uma ninja vira a linha 🔧 no balão e abre nítida sob pedido; o ✏ Marcar abre na hora; o foto_alta.js novo na casca; pede o agente 0.9.0.49 nos PCs, e a página nova funciona com o de antes). Antes: (v63, a casca seaninho-v63, 22/12, celular-vivo-enviar-2112: no bloco vivo do chat, a caixa de comentário à vista vem sempre com o botão Enviar, também quando o bloco manda o rótulo do botão vazio, como o vivo.js do Konoha, e o «ok» escrito sozinho já sai; o texto que o bloco não leva segura o Enviar com o aviso ao lado; só o vivo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.48, por cima da v62 da main do PR #98). Antes: (v62, a casca seaninho-v62, 22/12, recado-cara-kage-2112-celular: o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou, não como «Você», no grupo.js e no chat.js, e o Raikage ganha rosto, o orq/raikage-96.png no seletor dos Kages e no cartão do recado, com o ⚡ desenhado de reserva; 1 arquivo novo na casca; o agente dos PCs segue o 0.9.0.48; a v59 que a central tinha guardado para esta frente não saiu em nenhuma página, porque a v60 e a v61 entraram antes). Antes: (v61, a casca seaninho-v61, 21/12, celular-popup-ok-2112: o popup do que vence na frente de qualquer aba, com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto, para o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo e a reunião; o arquivo novo popup_prazo.js na casca; pede o agente 0.9.0.48 nos PCs, o que avisa o OK de novo, manda o vence no push, publica o OK do Desktop e o prazo; a v60 é da celular-sem-telhado). Antes: (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -2019,10 +2036,11 @@ const VERSAO_APP = "0.9.0.48";   // esta página (v63, a casca seaninho-v63, 22/
 // (s.direcionadas na central) e responde à "preferencia" e ao "vivo_responder". A página liga cada recurso pela presença
 // do campo: com o 0.9.0.32 ou de antes, o resumo e a nota "precisa do Seaninho do PC atualizado", sem estrago. O 0.9.0.33
 // é o da pro-108 e da pro-125 (sem junção): quem juntar por último acerta o número.
-const AGENTE_ATUAL = "0.9.0.48";   // 21/12 (v61, celular-popup-ok-2112): o popup do que vence pede o agente que avisa o OK do Chrome de novo (o «só os Kages» do 0.9.0.44 o calava), manda o "vence" e o ttl no push, publica o OK do Seaninho no Desktop (hoje.ok_desktop, ok_desktop_responder) e o "prazo" da decisão e da Ação sua; a página nova ainda funciona com o agente de antes (o OK do Chrome que chegar entra no popup; o Desktop, o prazo e o vence só aparecem quando o PC manda). Antes: 21/12 (v60, celular-sem-telhado-2112): o Foco sem o «telhado» pede o agente que manda o nome da base («V3», não «V3 · telhado»), até 60 quadros e a arquivada que volta sozinha (o 0.9.0.42 a 0.9.0.46 subiram sem mexer no AGENTE_ATUAL; a página nova ainda lê o agente de antes, pelo semRotuloVelho do foco.js). Antes: 18/12 (v54, celular-ninjas-nome-1712): o nome e a foto das ninjas pedem o agente que repassa o "nomes" do Konoha e o assunto de cada sessão (o 0.9.0.40, de 14/12, subiu sem novidade na página). Antes: caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
+const AGENTE_ATUAL = "0.9.0.49";   // 22/12 (v64, celular-imagens-2212): a imagem do chat nítida no visor pede o agente com a ação foto_alta e a imagem de trabalho com o sob_demanda (o AGENTE_FOTO_ALTA); com o agente de antes, a página nova mostra a «media» como hoje. Antes: 21/12 (v61, celular-popup-ok-2112): o popup do que vence pede o agente que avisa o OK do Chrome de novo (o «só os Kages» do 0.9.0.44 o calava), manda o "vence" e o ttl no push, publica o OK do Seaninho no Desktop (hoje.ok_desktop, ok_desktop_responder) e o "prazo" da decisão e da Ação sua; a página nova ainda funciona com o agente de antes (o OK do Chrome que chegar entra no popup; o Desktop, o prazo e o vence só aparecem quando o PC manda). Antes: 21/12 (v60, celular-sem-telhado-2112): o Foco sem o «telhado» pede o agente que manda o nome da base («V3», não «V3 · telhado»), até 60 quadros e a arquivada que volta sozinha (o 0.9.0.42 a 0.9.0.46 subiram sem mexer no AGENTE_ATUAL; a página nova ainda lê o agente de antes, pelo semRotuloVelho do foco.js). Antes: 18/12 (v54, celular-ninjas-nome-1712): o nome e a foto das ninjas pedem o agente que repassa o "nomes" do Konoha e o assunto de cada sessão (o 0.9.0.40, de 14/12, subiu sem novidade na página). Antes: caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
 // 0.9.0.15 (12/11): o agente que entrega no terminal, no app do Claude e no segundo plano (o mesmo do Chat.AGENTE_QUALQUER)
 const AGENTE_QUALQUER = "0.9.0.15";
 const NOVIDADES_APP = [
+  ["0.9.0.49", "As imagens do chat abrem nítidas no visor, com o zoom, como as do Foco: antes, algumas ficavam borradas, em blocos. A imagem que o Claude mostrou chega em alta quando você abre, e a imagem de trabalho de uma ninja (a folha de conferência) vira uma linha 🔧 no balão, que abre nítida ao tocar. O ✏ Marcar abre na hora, com a imagem da tela, e troca pela nítida quando ela chega. Precisa do agente 0.9.0.49 nos PCs."],
   ["0.9.0.48", "O que vence aparece num popup na frente de qualquer aba: o OK do Seaninho no Chrome e no Desktop, a decisão e a Ação sua com prazo e a reunião que vai começar, com a contagem e um bipe. Permitir e Negar vão direto ao PC; na decisão de uma pergunta só, o toque marca a opção e o Enviar manda. Ver depois encolhe o popup numa pílula no alto («⏱ 2 esperando você»), que reabre com um toque. O aviso do OK volta a chegar no celular e fica na tela até você tocar. No bloco vivo, a caixa de comentário vem sempre com o botão Enviar: dá para responder só «ok». Precisa do agente 0.9.0.48 nos PCs."],
   ["0.9.0.41", "Toda ninja aparece com a foto e o nome do personagem, o mesmo que o Konoha deu a ela no PC: no chat do Hokage, o recado de cada ninja vem com o rosto, o nome grande (Kankuro) e, menor ao lado, o assunto (360 altos); e também na lista de ninjas, nas Tarefas, no @ e no painel Memória. A lista agora tem 64 personagens, 32 por vila, com os rostos novos. Precisa do agente 0.9.0.41 nos PCs."],
   ["0.9.0.39", "A caixa do chat ficou com um «+» só: nele estão a Prévia, o Lote, o @ Mencionar, o anexo (Foto ou print, Colar imagem, PDF) e as Ações do texto. Toque e segure na caixa, sem mexer o dedo, e solte: vêm as ações do texto, as mesmas do botão direito do Konoha no PC: Corrigir texto, Deixar mais curto, Deixar mais claro, Virar lista e Traduzir PT ↔ EN, com o antes e o depois para você aceitar ou descartar (e o Desfazer); e mais Responder citando, Inserir data e hora, Limpar, Recortar, Copiar, Colar e Selecionar tudo. Com um trecho selecionado, a ação vale só para ele. Texto ditado sem revisão ganha o ✓ Corrigir acima da caixa: um toque mostra o antes e o depois, e a caixa só muda se você aceitar (o × esconde). Texto longo ganha o ⤢ no canto da caixa: ela abre quase na tela inteira, com o teclado aberto, e o ⤡ volta. Nada é mandado sozinho. Precisa do agente 0.9.0.39 nos PCs."],
@@ -6419,6 +6437,7 @@ let nAnexo = 0, arrastou = 0;
 const AGENTE_IMAGENS = "0.8.2";     // o que recebe várias imagens numa mensagem (uma por pedido "anexo")
 const AGENTE_PDF = "0.8.5";
 const AGENTE_RECUSA = "0.8.7";      // o X da enquete (recusar, como o Esc no PC)         // o PDF no chat (páginas, recorte, mandar PDF)
+const AGENTE_FOTO_ALTA = "0.9.0.49";   // 22/12 (o número do agente sobre a main 352da7d): o que sobe a alta da foto do chat sob demanda (o cel_pedir "foto_alta"; CONTRATO-foto-alta.md)
 let assinaturaChat = "", ultimaMsg = "", novas = 0;
 const fotosNaTela = new Map();      // a foto tocada no chat -> o que o visor mostra (a grande, se tiver)
 const linhasNaTela = new Map();     // id da mensagem -> a linha desenhada (para responder a ela e achar a citada)
@@ -6788,20 +6807,83 @@ async function baixarNitida(f) {
 }
 // A de tela cheia e do editor (até 2560 px).
 const altasPedidas = new Map();   // id -> a promessa (um pedido por foto, mesmo com vários toques)
-function fotoAlta(f) {
+// 21/12 (CONTRATO-foto-alta.md, agente 0.9.0.49): a foto do Claude no chat (a com id e a de trabalho, com sob_demanda; a
+// com "ref" fica como antes) vai pelo FotoAlta (foto_alta.js): a alta guardada aqui (foto:<id>:alta2), a do banco quando
+// já é a inteira e, com o agente novo no PC da conversa, um pedido «foto_alta» por id e a leitura a cada 1,5 s até a
+// inteira chegar (até 45 s). Antes, o visor ficava na «media» (o banco devolve a media a quem pede a alta que não
+// existe) ou, na imagem de trabalho (sem id), na prévia de 120 px esticada. Sem o foto_alta.js (a casca velha), como antes.
+// Depois do cético (21/12): o PC desligado não recebe o pedido, o cel_foto espera o PC responder (até lá, só o pedido, na
+// leitura leve) e o «tocar para tentar de novo» pede de novo quando o PC já respondeu e a alta não veio.
+function medirImagem(url) {
+  return new Promise((ok, falha) => {
+    const im = new Image();
+    im.onload = () => ok({w: im.naturalWidth, h: im.naturalHeight});
+    im.onerror = () => falha(new Error("a imagem não abriu"));
+    im.src = url;
+  });
+}
+const altaDoChat = window.FotoAlta ? FotoAlta.criar({
+  lerGuardada: k => Marcar.Grandes.ler(k),
+  guardar: (k, url) => Marcar.Grandes.guardar(k, url),
+  celFoto: async id => { const r = await rpc("cel_foto", {id, tamanho: "alta"}); return r && r.dados ? `data:${r.mime || "image/jpeg"};base64,${r.dados}` : ""; },
+  medir: medirImagem,
+  podePedir: pc => !!(pc && pcs[pc] && Lista.compararVersao(pcs[pc].versao, AGENTE_FOTO_ALTA) >= 0),
+  // 21/12 (o cético da página): o PC desligado não recebe o pedido (a «media» fica, com a frase do PC desligado); e o
+  // cel_foto, que devolve a «media» inteira enquanto a alta não existe, só depois de o PC responder o pedido
+  ligado: pc => !!(pc && pcs[pc] && online(pcs[pc])),
+  pedir: (pc, id) => rpc("cel_pedir", {pc, tipo: "acao", texto: JSON.stringify({acao: "foto_alta", id})}),
+  erroDoPedido: pid => { const p = pedidos.find(x => x.id === pid); return p && p.estado === "erro" ? (p.erro || "O PC não preparou a imagem.") : ""; },
+  fimDoPedido: pid => { const p = pedidos.find(x => x.id === pid); return !!p && p.estado === "entregue"; },
+  olharPedido: pid => olharPedido(pid),
+  // 22/12 (o 2º cético da página): a busca para quando ninguém mais olha a foto (sem baixar a alta da que saiu da tela),
+  // e a «media» que o balão já baixou não desce de novo
+  querendo: id => querAlta(id),
+  mediaConhecida: id => nitidasDados.get(id) || "",
+  nomePc: pc => nomeCurtoPc(pc),
+  esperaMs: window.__fotoAltaEsperaMs, prazoMs: window.__fotoAltaPrazoMs, esperaAntigoMs: window.__fotoAltaAntigoMs,
+  assentarMs: window.__fotoAltaAssentarMs,
+}) : null;
+// 22/12 (o 2º cético da página): quem ainda quer a alta de uma foto do chat: o visor nela (a do fotosNaTela leva o
+// idAlta), ou o ✏ Marcar que a espera (o altasNoMarcar: até o editor abrir e, aberto na «media», enquanto ele pode
+// trocar para a alta). Fechou o visor, deslizou para outra, marcou: a busca da foto para.
+const altasNoMarcar = new Map();   // id da alta -> () => bool
+function querAlta(id) {
+  const f = Marcar.aberturaVisor() ? Marcar.atualFoto() : null;
+  if (f && f.idAlta === id) return true;
+  const q = altasNoMarcar.get(id);
+  return !!(q && q());
+}
+function fotoAlta(f, progresso) {
+  if (altaDoChat && f.pc && !f.ref && FotoAlta.idDe(f)) return altaDoChat.alta(f, progresso);   // 21/12: a do chat
   if (!altasPedidas.has(f.id)) altasPedidas.set(f.id, buscarAlta(f).finally(() => altasPedidas.delete(f.id)));
   return altasPedidas.get(f.id);
+}
+// 21/12: a imagem de trabalho de uma ninja (a folha do cético, o recorte, a máscara: o agente 0.9.0.49 manda trabalho +
+// sob_demanda, sem id) não entra no álbum: uma linha compacta com a miniatura pequena e o nome. O toque abre o visor
+// nela (está no fotosNaTela), nítida pela alta sob demanda; ela não passa pelo carregarNitidas (não tem id).
+const linhaDeTrabalho = (f, ver) => `<button type="button" class="foto-trab" data-ver="${esc(ver)}" aria-label="Abrir a imagem de trabalho ${esc(f.nome)}">`
+  + `<img src="${esc(f.src)}" alt="" draggable="false"><span class="ft-t">${esc(FotoAlta.ROTULO_LINHA)} · <span class="ft-n">${esc(f.nome)}</span></span></button>`;
+// 22/12 (o 2º cético da página): o caminho de antes (as imagens das frentes, a minha foto com ref, a casca sem o
+// foto_alta.js) também usa a chave nova (FotoAlta.chave) e só guarda como alta o que é a alta (FotoAlta.ehAlta: a
+// partir de 1500 px, ou a inteira pelo tamanho da original): quando o rodízio tirou a alta do banco, o cel_foto devolve
+// a «media», que ia para a chave da alta e abria borrada para sempre naquele aparelho. Ela continua indo à tela, só não
+// fica guardada. A chave velha (:alta) não é mais lida; as entradas dela saem pelo teto do Grandes.
+const chaveAlta = id => (window.FotoAlta ? FotoAlta.chave(id) : `foto:${id}:alta`);
+async function guardarSeAlta(f, url) {
+  if (!window.FotoAlta) return Marcar.Grandes.guardar(chaveAlta(f.id), url);
+  try { const t = await medirImagem(url); if (FotoAlta.ehAlta(t.w, t.h, f.w, f.h)) Marcar.Grandes.guardar(chaveAlta(f.id), url); }
+  catch (e) { /* a imagem não abriu: não guarda */ }
 }
 async function buscarAlta(f) {
   const minha = f.ref && refs[f.ref] ? await Marcar.Grandes.ler(refs[f.ref]) : "";
   if (minha) return minha;
-  const guardada = await Marcar.Grandes.ler(`foto:${f.id}:alta`);
+  const guardada = await Marcar.Grandes.ler(chaveAlta(f.id));
   if (guardada) return guardada;
   for (let i = 0, n = f.ref ? TENTATIVAS_REF : 8; i < n; i++) {   // 0.8.9: antes, uma vez só (e o editor caía na prévia de 120 px, borrada)
     const r = await rpc("cel_foto", {id: f.id, tamanho: "alta"});
     if (r && r.dados) {
       const url = `data:${r.mime || "image/jpeg"};base64,${r.dados}`;
-      Marcar.Grandes.guardar(`foto:${f.id}:alta`, url);
+      guardarSeAlta(f, url);
       return url;
     }
     await new Promise(ok => setTimeout(ok, ESPERA_FOTO_MS * 2 / 3));
@@ -6860,14 +6942,32 @@ function desenharLinha(l, ant, s) {
     }
   } else if (fotos.length) {
     const com = fotos.filter(f => f.src);
-    if (com.length) corpo += album(com.map((f, i) => {
+    // 21/12 (CONTRATO-foto-alta.md): o PC da conversa vai com a foto (o pedido da alta sob demanda é para ele); a de
+    // trabalho vira a linha 🔧 (linhaDeTrabalho), fora do álbum, na mesma ordem do visor
+    // 22/12 (o 2º cético): as linhas 🔧 entram no fotosNaTela depois das fotos do álbum, na ordem da tela (antes, o
+    // deslize a partir da 🔧 ia à primeira do álbum, e o «1 de 3» era a 🔧, desenhada embaixo); e cada foto leva o
+    // idAlta (o id da alta: o querAlta sabe se o visor ainda está nela)
+    const pc = (s && s.pc) || (aberta && aberta.pc) || "", noAlbum = [], deTrabalho = [], trabNaTela = [];
+    com.forEach((f, i) => {
+      const ver = `${l.id}#${i}`, sub = "Claude · " + horaDe(l.t);
+      if (window.FotoAlta && FotoAlta.ehTrabalho(f)) {
+        const fa = {...f, pc};
+        trabNaTela.push([ver, {src: f.src, nome: f.nome, caminho: f.caminho, sub, rotuloAlta: FotoAlta.ROTULO_TRABALHO,
+                               idAlta: FotoAlta.idDe(f), carregarAlta: progresso => fotoAlta(fa, progresso)}]);
+        deTrabalho.push(linhaDeTrabalho(f, ver));
+        return;
+      }
       const nitida = f.id ? nitidas.get(f.id) : "";
       if (f.id && !nitida && !nitidasErro.has(f.id) && !nitidasPedidas.has(f.id)) nitidasFaltam.set(f.id, f);
       const estado = !f.id || nitida ? "" : nitidasErro.has(f.id) ? "erro" : "carregando";
-      fotosNaTela.set(`${l.id}#${i}`, {src: (f.id && nitidasDados.get(f.id)) || f.src, nome: f.nome, caminho: f.caminho,
-                                       sub: "Claude · " + horaDe(l.t), carregarAlta: f.id ? () => fotoAlta(f) : null});
-      return {src: nitida || f.src, ver: `${l.id}#${i}`, alt: f.nome, estado, id: f.id || "", aspecto: f.w && f.h ? f.w / f.h : 0};
-    }));
+      const fa = {...f, pc};
+      fotosNaTela.set(ver, {src: (f.id && nitidasDados.get(f.id)) || f.src, nome: f.nome, caminho: f.caminho,
+                            sub, idAlta: f.id || "", carregarAlta: f.id ? progresso => fotoAlta(fa, progresso) : null});
+      noAlbum.push({src: nitida || f.src, ver, alt: f.nome, estado, id: f.id || "", aspecto: f.w && f.h ? f.w / f.h : 0});
+    });
+    for (const [ver, x] of trabNaTela) fotosNaTela.set(ver, x);
+    if (noAlbum.length) corpo += album(noAlbum);
+    corpo += deTrabalho.join("");
     corpo += fotos.filter(f => !f.src).map(f =>
       `<span class="chip-foto" title="Está no PC; só as mais novas vêm em foto">📷 ${esc(f.nome)}</span> `).join("");
   }
@@ -7754,14 +7854,72 @@ function abrirGaleria() {
   Marcar.ver({lista: fotos.map(f => ({...f})), indice: fotos.length - 1, faixa: true, aoMarcar: podeMandar() ? marcar : null});
 }
 
+// 22/12 (o 2º cético da página): o ✏ Marcar (o do visor e o lápis do balão) não espera mais a alta inteira. Desde o
+// agente 0.9.0.49 ela depende da ida e volta ao PC (o pedido foto_alta: uns 5 a 15 s; com o PC ocupado, os 45 s do
+// prazo), e o toque ficava mudo esse tempo todo (no balão, sem nem a rodinha), e cada toque a mais abria outro editor
+// depois. Agora: a rodinha na hora; a alta que chega em até 1,5 s já vai ao editor; passado isso, o editor abre na
+// imagem da tela (a «media», como antes da 0.9.0.49) e troca para a alta quando ela chegar, se ainda não houver marca
+// nem gesto; só a prévia de 120 px (a de trabalho, sem «media») espera a alta com a rodinha. O toque repetido na mesma
+// foto, com o editor a caminho, não abre outro; o toque em outra foto passa na frente; e o editor não abre sozinho
+// depois se a conversa mudou ou o visor fechou ou passou para outra foto.
+const MARCAR_ESPERA_MS = 1500, MARCAR_LADO_MIN = 400;   // a prévia do chat tem 120 px; a «media», 1080
+const marcandoFotos = new Set();
+let marcarVez = 0, marcarRodinha = null;   // a rodinha do ✏ que está esperando ({vez, lugar}): só a dona a apaga
+function rodinhaDoMarcar(vez, lugar, texto) {
+  if (texto) {
+    if (marcarRodinha && marcarRodinha.lugar !== lugar) andamento(marcarRodinha.lugar, "");   // a do ✏ que perdeu a vez
+    marcarRodinha = {vez, lugar};
+    andamento(lugar, texto, true);
+  } else if (marcarRodinha && marcarRodinha.vez === vez) { marcarRodinha = null; andamento(lugar, ""); }
+}
+async function serveParaMarcar(url) {
+  try { const t = await medirImagem(url); return Math.max(t.w, t.h) >= MARCAR_LADO_MIN; } catch (e) { return false; }
+}
+// O editor ainda nesta foto e sem nada feito (marca, desfazer, texto, gesto, zoom, legenda com o teclado): dá para trocar
+// a imagem de baixo pela alta sem perder nada
+function editorLivre(opts) {
+  const E = Marcar.estado ? Marcar.estado() : null;
+  if (!E || E.opts !== opts || !Marcar.aberto()) return false;
+  const h = E.hist || {};
+  return !(E.objs || []).length && !(h.antes || []).length && !(h.depois || []).length && !E.escrevendo && !E.gesto
+    && !(E.dedos && E.dedos.size) && !E.enviando && !(E.vista && E.vista.s > 1.02)
+    && ![$("eLegenda"), $("eTexto")].includes(document.activeElement);
+}
 // O editor manda para a sessão aberta, pelo mesmo caminho do 📎; a legenda é a caixa do chat (vai e volta com ela).
 async function marcar(f) {
   const sessao = aberta && aberta.id;
-  if (f.carregarAlta && !f.alta) f.src = await f.carregarAlta().catch(() => {   // as marcas em cima da alta
-    Marcar.avisoVisor("A imagem em alta ainda não chegou: a marcação vai na que está na tela.", 4000);
-    return f.src;
-  });
-  Marcar.editar({src: f.src, nome: f.arquivo || f.nome, legenda: $("texto").value,
+  let trocar = null;   // 22/12: a busca da alta que segue com o editor aberto na «media»
+  if (f.carregarAlta && !f.alta) {   // as marcas em cima da alta
+    const k = f.idAlta || f.src;
+    if (marcandoFotos.has(k)) return;   // o mesmo ✏ de novo: o editor já está a caminho
+    marcandoFotos.add(k);
+    const vez = ++marcarVez, noVisor = Marcar.aberturaVisor(), lugar = noVisor ? "vAviso" : "dAviso";
+    // o toque já foi para outra coisa (outro ✏, outra conversa, o visor fechado ou em outra foto): o editor não abre
+    // sozinho depois, e a busca da alta para (o querAlta)
+    const largou = () => vez !== marcarVez || !aberta || aberta.id !== sessao
+      || (noVisor && (!Marcar.aberturaVisor() || Marcar.atualFoto() !== f));
+    let naTela = f.src, esperando = true;
+    const quer = () => esperando && !largou(), soltar = q => { if (f.idAlta && altasNoMarcar.get(f.idAlta) === q) altasNoMarcar.delete(f.idAlta); };
+    if (f.idAlta) altasNoMarcar.set(f.idAlta, quer);
+    rodinhaDoMarcar(vez, lugar, window.FotoAlta && f.rotuloAlta === FotoAlta.ROTULO_TRABALHO
+      ? "Preparando a imagem nítida no PC para marcar…" : "Abrindo a imagem para marcar…");
+    const busca = Promise.resolve().then(() => f.carregarAlta(url => { if (url) naTela = url; }))
+      .then(url => ({url}), e => ({e: e || new Error("sem a alta")}));
+    let r = await Promise.race([busca, new Promise(ok => setTimeout(() => ok(null), MARCAR_ESPERA_MS))]);
+    if (!r && !largou() && !(await serveParaMarcar(naTela))) r = await busca;   // só a prévia de 120 px: espera a alta (a rodinha fica)
+    rodinhaDoMarcar(vez, lugar, "");
+    marcandoFotos.delete(k);
+    esperando = false;
+    soltar(quer);
+    if (largou()) return;
+    if (r && r.url) Object.assign(f, {src: r.url, alta: true});
+    else if (r) {
+      const msg = "A imagem em alta ainda não chegou: a marcação vai na que está na tela.";
+      if (noVisor) Marcar.avisoVisor(msg, 4000); else avisoChat(msg, {erro: true});
+      f.src = (r.e && r.e.src) || naTela || f.src;   // 21/12: a «media» que chegou, no lugar da prévia (CONTRATO-foto-alta.md)
+    } else { f.src = naTela; trocar = busca; }
+  }
+  const opts = {src: f.src, nome: f.arquivo || f.nome, legenda: $("texto").value,
     aoSair: legenda => {
       if (!aberta || aberta.id !== sessao) return;
       $("texto").value = legenda; store.set("seaninho.rascunho." + sessao, legenda); ajustarCaixa();
@@ -7776,7 +7934,19 @@ async function marcar(f) {
       ajustarCaixa();
       enviarMensagem(corpo, im);   // o balão aparece já com 🕓; erro de rede vira ⚠ com "tentar de novo"
     },
-    aoEnviado: () => Marcar.fecharVisor()});
+    aoEnviado: () => Marcar.fecharVisor()};
+  Marcar.editar(opts);
+  if (!trocar) return;
+  // 22/12: o editor abriu na «media»; a alta troca a imagem de baixo quando chegar, se ainda não houver marca nem gesto
+  // (a busca segue enquanto o editor está livre; marcou ou saiu, ela para e a marcação fica na «media»)
+  const livre = () => editorLivre(opts);
+  if (f.idAlta) altasNoMarcar.set(f.idAlta, livre);
+  trocar.then(r => {
+    if (f.idAlta && altasNoMarcar.get(f.idAlta) === livre) altasNoMarcar.delete(f.idAlta);
+    if (!r.url || !editorLivre(opts)) return;
+    Object.assign(f, {src: r.url, alta: true});
+    Marcar.editar({...opts, src: r.url, legenda: $("eLegenda").value});
+  });
 }
 
 // O balão aparece na hora com 🕓; quando o banco aceita, vira o pedido (✓); se não aceitar, ⚠ e tocar tenta de novo.
@@ -10814,7 +10984,7 @@ $("dMsgs").addEventListener("click", e => {
   if (rec) { nitidasErro.delete(rec.dataset.recarregar); return desenharDetalhe(); }   // de novo: entra na fila
   const doc = e.target.closest("[data-doc]");
   if (doc) return abrirPdf(doc.dataset.doc);
-  const foto = e.target.closest("img[data-ver]");
+  const foto = e.target.closest("img[data-ver], .foto-trab[data-ver]");   // 21/12: e a linha 🔧 da imagem de trabalho
   if (foto) return abrirFoto(foto);
   const am = e.target.closest("[data-acao-msg]");
   if (am) return acaoMsg(am.dataset.acaoMsg, locais.find(x => x.id === am.dataset.msg) || linhasNaTela.get(am.dataset.msg));
