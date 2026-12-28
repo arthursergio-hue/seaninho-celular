@@ -243,7 +243,15 @@
 // «Central do Konoha (…) → …», «Orquestra · Konoha (PC)…»), o da ninja com a vila («ninja do Konoha, hora:»), os que o
 // cético achou na conversa do Suna e o do Kage com um complemento curto depois da hora («Kazekage, 09h3x, URGENTE»). Só o
 // grupo.js muda, com os casos comuns do recado-kage-casos.json (os mesmos do origem.py do Konoha). A CASCA é a da v67.
-const CACHE = "seaninho-v68";
+// v69 (28/12, pro-119-celular-contraste; sem arquivo novo na casca e sem agente novo na página: segue o 0.9.0.50; o PR #73
+// refeito por merge sobre a v68 da main 971e5d3): um tempo só do proxy no cartão de vidro. O conta_glass.js e a cabeça do
+// conta_glass.css recopiados do Pro 1.6.52 (a pro-119, seaninho-pro #168; o mesmo arquivo por byte): o Proxy lento diz o
+// tempo da frase da medida («Proxy lento · 4,1 s. Voltar ao Pool?», a mediana, o mesmo da linha do Modo da IA) e o lento
+// pelas falhas fica sem tempo («Proxy lento. Voltar ao Pool?», nunca «lento · 0,9 s»). No Computadores, com o vidro, a
+// pergunta do Pool sai da seção do modo (o miaSecao do index.html) e vem uma vez só, no vidro. O contraste do celular é o
+// da v68 (o estiloVidroOrq e o azul-marinho da vila, b337004), que vence o conta_glass.css. A v46 que o PR pedia saiu com
+// outra frente; a v69 estava livre em todas as branches remotas e na pasta do PC (28/12, 09h4x). A CASCA é a da v68.
+const CACHE = "seaninho-v69";
 const CASCA = ["./", "./index.html", "./vilas.js", "./config.js", "./markdown.js", "./chat.js", "./bastidores.js", "./reacoes.js", "./fixadas_msg.js", "./emdia.js", "./fixar.css", "./lista.js", "./prioridades.js", "./workflows.js", "./estoque.js", "./pcs.js", "./maquinas.js", "./modo_ia.js", "./conta_glass.js", "./conta_glass.css", "./vpsatividade.js", "./vpsatividade.css", "./chrome.js", "./ok_chrome.js", "./cartoes-dia.js", "./volta.js", "./espaco.js", "./sobras.js", "./marcar.js", "./foto_alta.js", "./decisoes.js", "./aldeia.js", "./fundo.js", "./batelada.js", "./vivo.js", "./vivo_mais.js", "./vivo_chat.js", "./personagens.js", "./grupo.js", "./arroba.js", "./links.js", "./lapis.js", "./historico.js", "./orq.js", "./contas_ia.js", "./preferencias.js", "./nav_orq.js", "./galeria_sessoes.js", "./andamento.js", "./contas_pc.js", "./limite.js", "./inicio_orq.js", "./orq/hokage-rosto-96.png", "./orq/hokage-rosto-192.png", "./orq/kazekage-96.png", "./orq/kazekage-192.png", "./pvlista.js", "./cards.js", "./paravoce.js", "./entregas.js", "./pedidos.js", "./mosaico.js", "./rodar.js", "./revisoes.js", "./manifest.webmanifest", "./icone-180.png", "./icone-192.png", "./copiloto_agenda.js", "./copiloto_agenda.css", "./tarefas.js", "./tarefas.css", "./foco.js", "./foco.css", "./foco_atualizar.js", "./foco_atualizar.css", "./chat_reserva.js", "./chat_reserva.css", "./caixa_texto.js", "./caixa_texto.css", "./lib/pannellum-2.5.6/pannellum.js", "./lib/pannellum-2.5.6/pannellum.css", "./foco_360.js", "./foco_360.css", "./manda.js", "./manda.css", "./modelo_central.js", "./memoria.js", "./memoria.css", "./kages.js", "./orq/kazekage-rosto-96.png", "./kages_chat.js", "./popup_prazo.js", "./orq/raikage-96.png"];
 
 self.addEventListener("install", e => {

@@ -10,14 +10,17 @@
   --vidro-a:rgba(255,255,255,.17); --vidro-b:rgba(255,255,255,.05); --borda:rgba(255,255,255,.30); --borda-2:rgba(255,255,255,.10);
   --sombra:0 18px 40px rgba(3,10,30,.5), 0 2px 6px rgba(3,10,30,.3); --trilho:rgba(255,255,255,.14);
   --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --display:"Segoe UI Variable Display","Segoe UI",sans-serif;
+  /* pro-119: o texto sobre a cor de marca (o selo e o botão de modo) é o "on container" do Material 3: o mesmo matiz, bem
+     escuro. O véu branco por cima do degradê: na noite, só a metade de cima (o cel shading); no dia, o botão todo (ver .btn-modo) */
+  --on-acc:#0A2352; --veu-a:.36; --veu-b:0;
 }
 .cg{height:100%}
-.cg[data-modo="proxy"]{--acc:#B58BFF; --acc-2:#FF9AD8; --acc-rgb:181,139,255}                     /* o Proxy */
+.cg[data-modo="proxy"]{--acc:#B58BFF; --acc-2:#FF9AD8; --acc-rgb:181,139,255; --on-acc:#2A0B52}   /* o Proxy */
 .cg[data-tema="dia"]{
   --ink:#10244A; --muted:rgba(16,36,74,.72); --faint:rgba(16,36,74,.52);
   --vidro-a:rgba(255,255,255,.62); --vidro-b:rgba(255,255,255,.28); --borda:rgba(255,255,255,.9); --borda-2:rgba(16,36,74,.10);
   --sombra:0 18px 38px rgba(40,70,130,.25), 0 2px 6px rgba(40,70,130,.14); --trilho:rgba(16,36,74,.10);
-  --acc:#2F73E8; --acc-2:#32B6E6; --acc-rgb:47,115,232;
+  --acc:#2F73E8; --acc-2:#32B6E6; --acc-rgb:47,115,232; --veu-a:.5; --veu-b:.3;
 }
 .cg[data-tema="dia"][data-modo="proxy"]{--acc:#8A4DE0; --acc-2:#E04FA8; --acc-rgb:138,77,224}
 
@@ -70,9 +73,10 @@
   background:linear-gradient(180deg,#E9FAFF,#8FD8FF);clip-path:path("M7.5 0C7.5 0 0 9 0 13.2a7.5 7.5 0 0 0 15 0C15 9 7.5 0 7.5 0Z");filter:drop-shadow(0 1px 0 #2B7FB5)}
 .cg .id{min-width:0;display:flex;flex-direction:column;gap:2px}
 .cg .selo{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 8px;border-radius:999px;font:800 11px var(--display);letter-spacing:1.2px;text-transform:uppercase;
-  color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc-2));box-shadow:0 2px 10px rgba(var(--acc-rgb),.55),inset 0 1px 0 rgba(255,255,255,.55);
+  color:var(--on-acc);text-shadow:none;background:linear-gradient(rgba(255,255,255,var(--veu-b)),rgba(255,255,255,var(--veu-b))),linear-gradient(135deg,var(--acc),var(--acc-2));
+  box-shadow:0 2px 10px rgba(var(--acc-rgb),.55),inset 0 1px 0 rgba(255,255,255,.55);
   transition:background .5s,box-shadow .5s}
-.cg .selo i{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:cg-respira 2.6s ease-in-out infinite}
+.cg .selo i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:cg-respira 2.6s ease-in-out infinite}
 @keyframes cg-respira{50%{opacity:.45;transform:scale(.8)}}
 .cg .nome{font:700 19px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.1px}
 .cg .sub{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -117,13 +121,21 @@
 .cg .btn:focus-visible{outline:2px solid rgba(255,255,255,.9);outline-offset:2px}
 .cg .btn:active{transform:scale(.97)}
 .cg .btn:disabled{cursor:wait;filter:saturate(.45) brightness(.9)}
-.cg .btn-modo{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.36) 0 50%,transparent 50%),linear-gradient(135deg,var(--acc),var(--acc-2));
+/* pro-119, o botão de modo com 4,5:1 na mesma cor de marca. A referência é o botão tonal do Material 3: o container na cor
+   de marca e o texto escuro "on container", do mesmo matiz (o branco dava 1,4 a 2,4:1 sobre o pastel). Os stops do degradê
+   ficam (o azul→ciano do Pool, o lilás→rosa do Proxy, o ouro do aviso). No dia, o degradê é firme demais para o texto escuro
+   e claro demais para o branco (nenhum dos dois chega a 4,5:1 nas duas pontas): o container do dia é o mesmo matiz mais
+   claro, com o véu branco no botão todo (.5 em cima, .3 embaixo; a divisa dura do cel shading continua). O
+   tests/conta_glass.test.cjs refaz a conta: as duas pontas, com e sem o véu, 2 temas × 2 modos, o ouro e o hover. */
+.cg .btn-modo{color:var(--on-acc);text-shadow:none;background:linear-gradient(180deg,rgba(255,255,255,var(--veu-a)) 0 50%,rgba(255,255,255,var(--veu-b)) 50%),linear-gradient(135deg,var(--acc),var(--acc-2));
   box-shadow:0 6px 16px rgba(var(--acc-rgb),.45),inset 0 0 0 1px rgba(255,255,255,.45)}
-.cg .btn-modo.para-pool{--acc:#6FA8FF;--acc-2:#8FE3FF;--acc-rgb:111,168,255}
-.cg .btn-modo.para-proxy{--acc:#B58BFF;--acc-2:#FF9AD8;--acc-rgb:181,139,255}
+.cg .btn-modo.para-pool{--acc:#6FA8FF;--acc-2:#8FE3FF;--acc-rgb:111,168,255;--on-acc:#0A2352}
+.cg .btn-modo.para-proxy{--acc:#B58BFF;--acc-2:#FF9AD8;--acc-rgb:181,139,255;--on-acc:#2A0B52}
 .cg[data-tema="dia"] .btn-modo.para-pool{--acc:#2F73E8;--acc-2:#32B6E6;--acc-rgb:47,115,232}
 .cg[data-tema="dia"] .btn-modo.para-proxy{--acc:#8A4DE0;--acc-2:#E04FA8;--acc-rgb:138,77,224}
-.cg .btn-modo.ouro{--acc:#E2B84A;--acc-2:#F6D77E;--acc-rgb:226,184,74;color:#3A2A00;animation:cg-ouro 2.2s ease-in-out infinite}
+/* o ouro (o Proxy lento ou fora: a volta ao Pool sugerida) vale no dia também: antes, lá, a regra do dia vencia a do ouro pela
+   especificidade, e o botão ficava azul com o texto marrom (3,8:1) */
+.cg .btn-modo.ouro,.cg[data-tema="dia"] .btn-modo.ouro{--acc:#E2B84A;--acc-2:#F6D77E;--acc-rgb:226,184,74;--on-acc:#3A2A00;animation:cg-ouro 2.2s ease-in-out infinite}
 @keyframes cg-ouro{50%{box-shadow:0 6px 22px rgba(226,184,74,.8),inset 0 0 0 1px rgba(255,255,255,.6)}}
 .cg .btn-modo:hover{filter:brightness(1.07);box-shadow:0 8px 20px rgba(var(--acc-rgb),.6),inset 0 0 0 1px rgba(255,255,255,.6)}
 .cg .btn-modo .bv{font-size:15px;transition:transform .4s cubic-bezier(.2,.8,.2,1)}

@@ -83,6 +83,17 @@ const curto = f => String(f || "").replace(/^em /, "").replace(/ h (\d+) min$/, 
 // "tecnologia.claude359@seazone.com.br" -> "claude359"
 const contaCurta = e => String(e || "").split("@")[0].replace(/^tecnologia\./, "");
 const segundos = v => typeof v === "number" && isFinite(v) ? v.toFixed(1).replace(".", ",") + " s" : "";
+// O tempo do proxy: o da medida que decidiu o estado, o número da frase ("lento · 4,1 s (mediana das últimas medidas)"),
+// o mesmo que a linha do Modo da IA mostra no Monitor geral e no celular (eles leem a frase). Sem número na frase, o
+// tempo_s (a última medida), menos no lento com frase sem número (o "instável · 2 de 4 medidas falharam"): aí o lento veio
+// das falhas, e o tempo_s da última medida (que pode ter sido rápida) daria "lento · 0,9 s"; fica sem tempo. pro-119: o
+// aviso usava sempre o tempo_s, e o Computadores do celular mostrava o mesmo proxy com dois tempos, 4,1 s na linha do modo
+// (a mediana) e 4,5 s no aviso (a última); e, com a última rápida, "lento · 0,9 s".
+const tempoProxy = s => {
+  const f = String(s.frase || ""), m = /(\d+(?:[.,]\d+)?) s\b/.exec(f);
+  if (m) return m[1].replace(".", ",") + " s";
+  return f && s.estado === "lento" ? "" : segundos(s.tempo_s);
+};
 
 // O alvo do botão de modo: no Proxy, o Pool; no Pool, o Proxy.
 const alvo = modo => modo === "proxy" ? "pool" : "proxy";
@@ -123,7 +134,7 @@ function modelo(s) {
   // no Proxy, no lugar das barras do pool, a saúde do proxy numa linha (a medida de lá, quando há). Lento ou fora, quem fala é
   // o aviso ("Proxy lento · 4,1 s. Voltar ao Pool?"): a mesma frase não vem duas vezes
   if (modo === "proxy" && !lentoOuFora) {
-    const e = TXC.saude[saude.estado] ? saude.estado : "sem_medida", t = segundos(saude.tempo_s);
+    const e = TXC.saude[saude.estado] ? saude.estado : "sem_medida", t = tempoProxy(saude);
     out.saude = {estado: e, texto: TXC.saude[e] + (t && e !== "fora" ? " · " + t : "")};
   }
 
@@ -150,7 +161,7 @@ function modelo(s) {
   let fase = "ok";
   if (lentoOuFora) {
     fase = "lento";
-    out.aviso = {tipo: "atencao", texto: saude.estado === "fora" ? TXC.fora : TXC.lento(segundos(saude.tempo_s))};
+    out.aviso = {tipo: "atencao", texto: saude.estado === "fora" ? TXC.fora : TXC.lento(tempoProxy(saude))};
   } else if (s.erro && !s.limitado && !s.email) {
     fase = "erro"; out.aviso = {tipo: "erro", texto: s.erro};
   } else if (s.limitado) {
