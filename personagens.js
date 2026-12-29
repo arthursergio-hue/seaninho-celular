@@ -273,6 +273,30 @@ function daNome(nomes, nome, pc) {
   const rot = central ? rotulo(nm, ASSUNTO_CENTRAL[e.p], e.p === CENTRAL_SUNA.slug ? "Suna" : "") : a ? `${nm} - ${a}` : nm;
   return {slug: e.p, nome: nm, rotulo: rot, assunto: a, avatar: avatar(e.p), central, doPc: true, reserva: false, porNome: true};
 }
+// 29/12 (pedido do Arthur às 13h36, pelo Konoha: «aqui é a Karin, use a imagem da ninja karin»; a conversa do Claude Desktop
+// «AGENTE DE VENDAS (KARIN)» saía com o ninja de antes, a senhora de cabelo cinza do hash do nome): o nome com um personagem
+// da lista entre parênteses NO FIM vale como o rosto e o nome dele. A mesma regra do entreParenteses do web/naruto.js do PC,
+// conferida pelos casos comuns (o «entre_parenteses» do personagens-casos.json): o nome (uma linha) termina em «(X)», sem
+// outro parêntese dentro; X, sem acento e sem diferença de maiúscula, é o nome («Rock Lee») ou o slug («rock-lee») de uma das
+// sorteáveis (a central e o Gaara do Kazekage não entram); o assunto é o que vem antes («AGENTE DE VENDAS»). Sem regex que
+// volte atrás (o lastIndexOf). null sem achar (o de antes).
+const PAREN_MAX = 40;
+const chaveParen = t => umaLinha(txt(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "")).toLowerCase();
+function entreParenteses(nome) {
+  const t = umaLinha(nome);
+  if (!t.endsWith(")")) return null;
+  const a = t.lastIndexOf("(");
+  if (a < 0) return null;
+  const dentro = t.slice(a + 1, -1);
+  if (dentro.includes(")")) return null;
+  const k = chaveParen(dentro);
+  if (!k || Array.from(k).length > PAREN_MAX) return null;
+  const e = SORTEAVEIS.find(x => chaveParen(x.nome) === k || x.slug === k.replace(/ /g, "-"));
+  if (!e) return null;
+  const ass = umaLinha(t.slice(0, a));
+  return {slug: e.slug, nome: e.nome, rotulo: ass ? `${e.nome} - ${ass}` : e.nome, assunto: ass, avatar: avatar(e.slug),
+    central: false, doPc: false, reserva: false, porNome: true, porParentese: true};
+}
 // A sessão do Hokage pelo nome (o konoha tira do mapa e dá o Naruto: personagens.e_maestro)
 const ehMaestro = s => obj(s) && RX_MAESTRO.test(umaLinha(s.nome || s.titulo));
 // O PC da central: o notebook (a regra do galeria.py:408: "notebook" no nome ou no PC, ou "192" no PC; e o SEAZONE…)
@@ -435,7 +459,7 @@ function ligar(d) {
 const Personagens = {CENTRAL, CENTRAL_SUNA, CENTRAL_KUMO, RESERVADOS, LISTA, SORTEAVEIS, N, NOMES, HOKAGE, HOKAGE_ANTES, KAZEKAGE, TAREFA_MAX, ROTULO_MAX, NINJAS,
   MAPA_MAX, ASSUNTO_MAX, NOMES_MAX, NOMES_TOTAL, CENTRAIS, ASSUNTO_CENTRAL, CSS, fnv, valido, nomeDe, reserva, indiceDe, semProjetoNoComeco, curta,
   rotulo, humanizar, cortarNoEspaco, assunto, avatar, fotoCentral, ehHokage, ehKazekage, ehRaikage, mapaDosPcs, nomesDosPcs, daNome,
-  ehMaestro, doNotebook, daSessao, semRepetir, ninjaDe, imgHtml, retratoHtml, instalarCss,
+  entreParenteses, ehMaestro, doNotebook, daSessao, semRepetir, ninjaDe, imgHtml, retratoHtml, instalarCss,
   trocarPelaReserva, ligar, esc, umaLinha, cortar, _esquecerFalhas() { falhou.clear(); }};
 if (typeof module !== "undefined" && module.exports) module.exports = Personagens;
 else raiz.Personagens = Personagens;

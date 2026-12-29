@@ -945,6 +945,7 @@ function vista(l, o = {}) {
 // ctx.quem(o, l) (os testes e a página, se quiser) manda; senão, na ordem (18/12, o contrato dos nomes, §8; pedido do
 // Arthur pelo celular às 06h46: «Ajusta para aqui aparecer os ninjas certinho (Kankuro)», e «Não só esse mas todos! Foto
 // e nome certinho»):
+//   0. (29/12) o personagem da lista entre parênteses no fim do nome («AGENTE DE VENDAS (KARIN)»: Personagens.entreParenteses);
 //   1. a sessão aberta pelo achar (o sid da linha do @, ou o nome e o PC), com o personagem que o PC deu a ela (o
 //      personagemDe(s) da página, ctx ou ligar; sem ele, o Personagens.daSessao puro);
 //   2. o "nomes" do konoha (ctx.porNome(nome, pc), a página com o Personagens.daNome): o recado na central traz só o
@@ -978,6 +979,11 @@ function quemFala(o, l, ctx) {
     if (typeof ctx.quem === "function") return ctx.quem(o, l) || null;
     const P = personagens();
     if (!P) return null;
+    // 0. (29/12, «aqui é a Karin, use a imagem da ninja karin») o personagem da lista entre parênteses no fim do nome
+    //    («AGENTE DE VENDAS (KARIN)»): o nome que a própria conversa se deu vale sobre o resto (a conversa do Claude Desktop
+    //    não está aberta em PC nenhum nem no "nomes"); a mesma ordem do naruto.js do PC (depois da central e dos Kages)
+    const ep = typeof P.entreParenteses === "function" ? P.entreParenteses(o.nome) : null;
+    if (objeto(ep) && ep.avatar && ep.nome) return ep;
     const c = ctxTela || {};
     const fonte = ctx.sessoes !== undefined ? ctx.sessoes : c.sessoes;
     const lista = typeof fonte === "function" ? fonte() : fonte;
