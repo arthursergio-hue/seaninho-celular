@@ -1,0 +1,47 @@
+/* O cartão «💰 Custos» do Início do celular (custos.js; 29/12/2026): a Chave do IA Hub, o Escrivão (Gemini), a central na
+   reserva e a VPS (Kumo), uma linha por custo, como o cartão Custos da lateral do PC (C:\dev\konoha-local, web/custos.css;
+   docs/CUSTOS.md de lá). «Não crie, copie»: as linhas das Contas em resumo daqui (o .cp-lin do contas_pc.js: 48 px de
+   altura, o nome em 15 px e 650, o detalhe em 12,5 px na cor apagada, o fio de 1 px entre as linhas e a 1ª sem ele) e o
+   medidor que já existe (o trilho claro e as cores do .cp-barra: verde, ouro e coral) num fio fino de 4 px no pé, como o
+   fio da linha recolhida da Chave do IA Hub do PC. O número com algarismos de mesma largura; a hora da leitura à direita,
+   pequena; o retrato velho diz «desde» nas horas. Alguma linha no vermelho: a barra de 3 px à esquerda do cartão (a do PC). Só os
+   tokens do app (o céu escuro em todos os fundos). Nada se toca: o cartão só mostra. */
+
+#p-custos .cu{padding-bottom:10px}
+#p-custos .cu[data-vermelho="1"]{box-shadow:inset 3px 0 0 var(--coral)}
+#p-custos .cu-linhas{display:flex;flex-direction:column}
+
+/* uma linha (29/12, o cético do pedido: uma forma só em toda largura, a das Contas em resumo): o nome com a hora à direita,
+   o número embaixo à esquerda («US$ … de … · N%»: o «US$ … de …» encolhe com reticências e o «· N%» nunca), o detalhe miúdo,
+   o aviso em vermelho e o fio fino no pé (só com teto) */
+#p-custos .cu-l{--cu-c:var(--green);position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;
+  min-height:48px;padding:7px 2px 12px;border-top:1px solid var(--stroke)}
+#p-custos .cu-l:first-child{border-top:0;padding-top:0}
+#p-custos .cu-l[data-estado="amarelo"]{--cu-c:var(--gold)}
+#p-custos .cu-l[data-estado="vermelho"]{--cu-c:var(--coral)}
+#p-custos .cu-l[data-estado="neutro"]{--cu-c:var(--faint)}
+#p-custos .cu-l1{display:flex;align-items:baseline;gap:10px;min-width:0}
+#p-custos .cu-nome{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:650;
+  line-height:1.3;color:var(--ink)}
+#p-custos .cu-num{display:flex;align-items:baseline;min-width:0;margin-top:1px;font-size:14px;font-weight:650;line-height:1.3;color:var(--ink);
+  font-variant-numeric:tabular-nums lining-nums}
+#p-custos .cu-valor{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-custos .cu-pct{flex:none;white-space:pre}
+#p-custos .cu-l[data-estado="amarelo"] .cu-num{color:var(--gold-2)}
+#p-custos .cu-l[data-estado="vermelho"] .cu-num{color:#FFB1AA}
+/* a hora da leitura, pequena, em --muted (o --faint dava 4,1:1 sobre o cartão); a velha diz «desde HH:MM», em itálico, e não
+   apaga (antes, a opacidade de 0,5 a deixava em 2:1, quase invisível justo quando ela importa) */
+#p-custos .cu-hora{flex:none;font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums lining-nums}
+#p-custos .cu-l[data-velho="1"] .cu-hora{font-style:italic}
+/* o PC das linhas no título, com os dois PCs publicando («· Konoha»), em letra normal */
+#p-custos .cu-pc{font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted)}
+#p-custos .cu-sub{margin:2px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums lining-nums}
+#p-custos .cu-aviso{margin:2px 0 0;font-size:12.5px;font-weight:650;line-height:1.35;color:#FFB1AA;overflow-wrap:anywhere}
+/* o fio no pé, na cor do estado, sobre o trilho claro do .cp-barra */
+#p-custos .cu-fio{position:absolute;left:2px;right:2px;bottom:4px;height:4px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.1)}
+#p-custos .cu-fio-cheio{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:var(--cu-c);transition:width .6s ease}
+/* a nota: o retrato parado, o PC fora do ar (em --muted, como a hora: é ela que diz que o número é velho) */
+#p-custos .cu-nota{margin:8px 0 0;font-size:12px;line-height:1.35;color:var(--muted)}
+#p-custos .cu-pc[hidden],#p-custos .cu-hora[hidden],#p-custos .cu-sub[hidden],#p-custos .cu-aviso[hidden],#p-custos .cu-fio[hidden],#p-custos .cu-nota[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){#p-custos .cu-fio-cheio{transition:none}}

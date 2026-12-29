@@ -39,7 +39,7 @@ const VEU_COR = {dia: [5, 12, 36], noite: [5, 12, 36], pergaminho: [40, 27, 16]}
 // altos (o cena.js l.1458: 0,22 da altura), bem atrás das chips dos PCs no canto de cima; com o véu de Konoha, o «Pool» da
 // chip caía a 4,3:1 de dia e 3,7:1 de noite contra o --ink (medido no test_web_fundo, VilasDoChatTest.test_3)
 const VEU_VILA = {suna: {dia: [0.78, 0.64], noite: [0.74, 0.6]}, kumo: {dia: [0.84, 0.7], noite: [0.74, 0.6]}};
-const NOTA = "Atrás do topo das telas, no chat dos Kages (cada um na sua vila) e na Batelada. Fica só neste aparelho.";
+const NOTA = "Atrás do topo das telas, no chat dos Kages (cada um na sua vila) e nas Decisões. Fica só neste aparelho.";   // 29/12: a tela dos lotes (era «Batelada»)
 const DIA_DE = 6, NOITE_DE = 18;   // konoha-local web/tema.js l.7
 // 20/12 (o pedido do Arthur às 12h50, com o print do chat do Kazekage: «o fundo aqui do Chat não muda de acordo com a
 // Vila»): as três vilas dos Kages, os nomes do vilas.js da página. O fundo do chat de um Kage (e o topo da aba Chat) é a

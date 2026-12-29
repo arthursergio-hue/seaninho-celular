@@ -8,7 +8,7 @@
 #p-copiloto .cpa{--cpa-azul:#8FB2FF;--cpa-verde:var(--green);padding-bottom:12px}
 
 /* o título (o h3 dos blocos, com o ▾ e o ✕ do Início organizável em volta) e o selo do estado */
-#p-copiloto .cpa-h{flex-wrap:nowrap;min-width:0}
+#p-copiloto .cpa-h{flex-wrap:nowrap;min-width:0;container-type:inline-size}
 #p-copiloto .cpa-ic{flex:none;width:16px;height:16px;fill:none;stroke:var(--cpa-azul);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #p-copiloto .cpa-h-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #p-copiloto .cpa-selo{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;
@@ -16,6 +16,11 @@
 #p-copiloto .cpa-selo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint)}
 #p-copiloto .cpa-selo[data-e=agora]{color:#BFF2D3}
 #p-copiloto .cpa-selo[data-e=agora]::before{background:var(--cpa-verde);box-shadow:0 0 0 3px rgba(72,214,128,.22)}
+/* 29/12 (o cético do pedido: a 320 px o título virava «C…»): sem lugar para o título inteiro e o selo, o selo fica só com o
+   ponto (a cor diz o estado; o texto continua para o leitor de tela), e o «Copiloto» nunca se corta. Sem container query (o
+   navegador de antes), como era. Depois das regras do selo: a ordem conta (a mesma especificidade). A 360 px o título
+   tem 228 px (só o ponto); a 375, 243 (o selo inteiro) */
+@container (max-width: 232px){#p-copiloto .cpa-selo{font-size:0;gap:0}}
 
 /* as duas linhas do card do PC: a próxima (grande) e o «em 42 min · acorda às 09:20» */
 #p-copiloto .cpa-corpo{display:flex;flex-direction:column;gap:2px;min-width:0}

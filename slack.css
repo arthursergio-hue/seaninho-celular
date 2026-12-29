@@ -1,0 +1,110 @@
+/* O Slack no chat da central, no celular (slack.js; 28/12, a frente «Slack no chat», P3; contrato docs/SLACK-NO-CHAT.md do
+   konoha-local §7). «Não crie, copie»: o balão de ninja do grupo.js (o rosto fora do balão, o nome em cima, o .junto sem
+   rosto) com a linha de mensagem do Slack (o rosto redondo, o nome em negrito, o selo «APP», a hora miúda, os anexos em
+   chip) e a faixa e o selo na berinjela do Slack, nas cores do tema noite do slack_chat.css do Konoha (o chat do celular é
+   escuro nos três fundos: a berinjela #4A154B do Slack dá o tom do balão, e a clara #C99BCB a faixa e o selo). Os toques
+   têm 44 px. Sem animação própria. */
+#detalhe .linha-msg.gr-slack .bolha{--slk:#C99BCB;--slk-sobre:#2A0E2B;--slk-forte:#E4C6E5;--slk-berinjela:#4A154B;
+  background:color-mix(in srgb, #4A154B 46%, #141B33);border:1px solid rgba(201,155,203,.30);
+  box-shadow:inset 3px 0 0 var(--slk);padding-left:12px;margin-left:46px;max-width:calc(100% - 56px);border-top-left-radius:4px}
+#detalhe.aldeia .linha-msg.gr-slack .bolha{background:color-mix(in srgb, #4A154B 52%, #101830);box-shadow:inset 3px 0 0 var(--slk),0 2px 10px rgba(0,0,0,.35)}
+#detalhe .linha-msg.gr-slack.junto .bolha{border-top-left-radius:12px}
+#detalhe .linha-msg.gr-slack.junto .slk-rosto,#detalhe .linha-msg.gr-slack.junto .slk-selo,#detalhe .linha-msg.gr-slack.junto .slk-quem,
+#detalhe .linha-msg.gr-slack.junto .slk-chegou{display:none}
+
+/* o rosto: as iniciais no círculo (o matiz estável de cada pessoa) e a foto do Slack por cima (some no erro) */
+.slk-rosto{position:absolute;left:-46px;top:-4px;width:44px;height:44px;display:grid;place-items:center;pointer-events:none}
+.slk-circ{position:relative;width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:hsl(var(--slk-h,300) 30% 30%);box-shadow:0 0 0 2px #C99BCB}
+.slk-circ img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.slk-ini{font-style:normal;font-weight:700;font-size:13px;letter-spacing:.02em;color:#FFFFFF;user-select:none}
+
+/* o cabeçalho: o selo e a hora (com o «chegou» e o «pergunta») numa linha; o nome (e «app») embaixo */
+.slk-cab{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;margin-bottom:1px}
+.slk-selo{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;line-height:1.7;color:var(--slk-sobre);background:var(--slk);border-radius:999px;padding:0 8px}
+.slk-quando{flex:none;display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
+.slk-hora,.slk-chegou{font-size:12px;color:#C9B8CC;font-variant-numeric:tabular-nums}
+.slk-chegou{color:var(--gold-2)}
+.slk-perg{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.6;padding:0 6px;border-radius:999px;
+  color:var(--slk-forte);box-shadow:inset 0 0 0 1px rgba(201,155,203,.55)}
+.slk-quem{align-items:center}
+#detalhe .linha-msg.gr-slack .slk-nome{color:#F3E8F4;font-size:14px}
+.slk-app{flex:none;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.5;color:#E4D3E5;
+  background:rgba(255,255,255,.12);border-radius:3px;padding:0 5px}
+#detalhe .linha-msg.gr-slack .bolha code{background:rgba(255,255,255,.08)}
+
+/* os arquivos (só o nome: abrir é no Slack), o texto cortado e a mensagem sem texto */
+.slk-arqs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;min-width:0}
+.slk-arq{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:1.7;padding:0 9px;
+  border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(201,155,203,.30);color:#E9DDEA}
+.slk-arq-mais{color:#C9B8CC}
+.slk-vazio,.slk-cortado{font-size:13.5px;color:#C9B8CC;font-style:italic}
+.slk-cortado{font-size:12px;margin-top:2px}
+
+/* (29/12, P2b) o tamanho no chip: o nome se corta, o « · 2,1 MB» fica (o «📄 nome · 2,1 MB» do PC) */
+.slk-arq.slk-arq-tam{display:inline-flex;align-items:baseline;min-width:0;text-overflow:clip}
+.slk-arq-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slk-arq-t{flex:none;white-space:pre;color:#C9B8CC;font-variant-numeric:tabular-nums}
+
+/* (29/12, P2b) a editada e a apagada (a reconferência do PC): o selo miúdo logo depois da hora, como o «Editada» do WhatsApp
+   e o «edited» do Telegram; a apagada com o texto em cinza (o «Esta mensagem foi apagada» do WhatsApp é cinza), sem as ações */
+.slk-ed,.slk-ap{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;line-height:1.6}
+.slk-ed{color:#D9C7DB;font-style:italic}
+.slk-ap{font-weight:700;letter-spacing:.02em;padding:0 7px;border-radius:999px;color:#D9D0DB;background:rgba(255,255,255,.06);
+  box-shadow:inset 0 0 0 1px rgba(217,208,219,.42)}
+#detalhe .linha-msg.gr-slack.slk-apagada .bolha{background:color-mix(in srgb, #4A154B 24%, #161B2C);border-color:rgba(201,155,203,.18);
+  box-shadow:inset 3px 0 0 rgba(201,155,203,.45)}
+#detalhe.aldeia .linha-msg.gr-slack.slk-apagada .bolha{background:color-mix(in srgb, #4A154B 28%, #121828);box-shadow:inset 3px 0 0 rgba(201,155,203,.45),0 2px 10px rgba(0,0,0,.35)}
+#detalhe .linha-msg.gr-slack.slk-apagada .bolha .slk-txt,#detalhe .linha-msg.gr-slack.slk-apagada .bolha .slk-txt *{color:#ABA0AE}
+#detalhe .linha-msg.gr-slack.slk-apagada .bolha .slk-arq{color:#B9AFBB;border-color:rgba(201,155,203,.18)}
+
+/* «Abrir no Slack» (cheio, na berinjela clara) e «Copiar link» (contorno, só o ícone); os dois com 44 px de toque */
+.slk-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px}
+.slk-bt{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;padding:0 16px;border-radius:999px;
+  font:inherit;font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;text-decoration:none;cursor:pointer;border:1px solid transparent;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.slk-abrir{background:var(--slk);color:var(--slk-sobre);border-color:var(--slk)}
+/* o .bolha a{color:#7FD3FF} da página pintava o rótulo de azul claro sobre a berinjela clara */
+#detalhe .linha-msg.gr-slack .bolha a.slk-abrir,#detalhe .linha-msg.gr-slack .bolha a.slk-abrir:visited{color:var(--slk-sobre)}
+.slk-abrir:active{background:#B482B6}
+.slk-copiar{min-width:44px;padding:0;background:transparent;color:var(--slk-forte);border-color:rgba(201,155,203,.50);font-size:17px}
+.slk-copiar:active{background:rgba(201,155,203,.14)}
+.slk-bt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.slk-sem-link{font-size:12px;color:#C9B8CC}
+
+/* o «+N mensagens do Slack que chegaram antes · Helena e mais 2 ▾»: a linha fina que abre os balões inteiros embaixo */
+.slk-mais{display:flex;flex-direction:column;align-items:stretch;margin:10px 0 6px}
+.slk-mais-bt{align-self:center;display:flex;align-items:center;justify-content:center;gap:6px;max-width:94%;min-height:44px;padding:6px 14px;
+  border:1px solid rgba(201,155,203,.35);border-radius:999px;background:color-mix(in srgb, #4A154B 40%, rgba(11,30,63,.92));
+  color:#EADCEB;font:inherit;font-size:13px;font-weight:600;line-height:1.35;text-align:center;cursor:pointer}
+.slk-mais.aberto .slk-mais-bt{color:#FFFFFF;border-color:rgba(201,155,203,.6)}
+.slk-mais-t{min-width:0}
+.slk-mais-seta{flex:none;font-size:13px;color:#C99BCB}
+.slk-mais-bt:focus-visible,.slk-recolher:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.slk-dentro{display:flex;flex-direction:column;margin-top:4px;padding:2px 0 0;border-left:2px solid rgba(201,155,203,.22);border-radius:2px}
+/* as que ficaram só no Slack (o «fora» do bloco; o .slk-dentro-resto do slack_chat.css do Konoha) */
+.slk-dentro-resto{align-self:center;margin:4px 12px 2px;font-size:12px;color:#C9B8CC;font-style:italic;text-align:center}
+.slk-recolher{align-self:center;min-height:44px;margin-top:6px;padding:0 16px;border:0;border-radius:999px;background:transparent;
+  color:#D8C3DA;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+
+/* a linha fina da leitura parada («⚠ Slack · Leitura do Slack parada desde 12:02 …»): a parada em ouro, a pausa e o «sem
+   notícia» em cinza; a frase inteira (a página corta o .aviso em 2 linhas: aqui não) */
+.msgs .aviso.slk-tira span{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 6px;-webkit-line-clamp:unset;
+  overflow:visible;border-radius:12px;max-width:94%;color:#F3E2B0;background:rgba(226,184,74,.12);border:1px solid rgba(226,184,74,.30)}
+.msgs .aviso.slk-tira[data-estado="pausa"] span,.msgs .aviso.slk-tira[data-estado="sem_noticia"] span{color:var(--muted);
+  background:rgba(255,255,255,.055);border-color:var(--stroke)}
+.slk-tira-ico{font-style:normal}
+.msgs .aviso .slk-tira-selo{flex:none;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.7;
+  color:#2A0E2B;background:#C99BCB;border-radius:999px;padding:0 7px}
+
+/* (28/12, o cético do P3) o texto em nós DOM (sem o .md do formatador): as quebras ficam (o .bolha .txt da página é
+   pre-wrap), a palavra comprida quebra (a 320 px, sem rolagem de lado); o bloco de código e o código no tom do balão */
+#detalhe .linha-msg.gr-slack .bolha .slk-txt{overflow-wrap:anywhere}
+#detalhe .linha-msg.gr-slack .bolha .slk-pre{overflow-wrap:anywhere;margin:4px 0;background:rgba(0,0,0,.28)}
+#detalhe .linha-msg.gr-slack .bolha .slk-pre code{background:none;padding:0;font-size:inherit}
+
+@media (max-width:340px){
+  .slk-bt{padding:0 13px;font-size:13.5px}
+  .slk-mais-bt{font-size:12.5px;padding:6px 10px}
+}

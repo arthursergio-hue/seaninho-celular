@@ -488,7 +488,8 @@ function estilo(d) {
 // op: {doc, store ({get, set}), dados() -> d (o de urgentes), nomePc(pc), responder(item, "permitir"|"negar") (o
 // acaoOkChrome/acaoOkDesktop da página), conferir(item, opcao) -> {ok, linhas, texto, abriu} (21/12: a linha da
 // conferência das Decisões, com o rascunho), decidir(item, opcao, {ver, marca}) -> Promise<{ok, texto}>, abrir(item),
-// rodar(item), entrar(item), topoPilula() -> px (21/12: o pé do cabeçalho do chat aberto, ou null)}. Devolve
+// rodar(item), entrar(item), topoPilula() -> px (21/12: o pé do cabeçalho do chat aberto, ou null), aoAbrir(item) (29/12:
+// chamado uma vez quando o popup vai aparecer; a página tira a vista do Pessoal)}. Devolve
 // {sincronizar, tic, focar, querFocar, esperar, aberto, ocupado, pedeInteiro, estado} ou null (sem documento, ou com
 // window.__semPopup).
 function ligar(op) {
@@ -747,6 +748,8 @@ function ligar(op) {
       if (!abriu && tinhaFoco) focarCartao();
     }
     if (abriu) {
+      // 29/12 (o lado Pessoal do celular): a página fica sabendo que o popup vai aparecer (a vista do Pessoal sai)
+      if (fn(op.aoAbrir)) { try { op.aoAbrir(it); } catch (e) { st.erros++; } }
       st.focoAntes = doc.activeElement;
       st.visivel = true;
       caixa.classList.remove("hidden");

@@ -629,9 +629,17 @@ function citacao(m) {   // m: {nome, hora, texto, foto?}
   return `↩ Respondendo a (${String(m.nome).replace(/[,()]/g, " ").trim()}, ${m.hora}): "${trecho}"`;
 }
 const comCitacao = (cita, texto) => cita ? `${cita} — ${texto}` : texto;
+// slack_chat 28/12 (Slack no chat, P3; a seção «resposta» do slack-chat-casos.json): a resposta a um balão do Slack leva,
+// logo depois do «—», a marca da mensagem antes do texto dele. A marca é da citação: o balão dele mostra o texto sem ela, e
+// a citação ganha o `slack` (o id do balão do Slack: «slack:<canal>:<ts>»)
+const MARCA_SLACK = /^\[slack · canal ([CDG][A-Z0-9]{6,15}) · ts (\d{10}\.\d{6}) · thread (\d{10}\.\d{6}|-) · de ([UBW][A-Z0-9]{6,15}|-)\][ \t]*/;
 function separarCitacao(texto) {
   const t = String(texto || ""), m = CITA.exec(t);
-  return m ? {cita: {nome: m[1], hora: m[2], trecho: m[3]}, texto: t.slice(m[0].length)} : {cita: null, texto: t};
+  if (!m) return {cita: null, texto: t};
+  const cita = {nome: m[1], hora: m[2], trecho: m[3]}, resto = t.slice(m[0].length), mk = MARCA_SLACK.exec(resto);
+  if (!mk) return {cita, texto: resto};
+  cita.slack = {canal: mk[1], ts: mk[2], thread: mk[3] === "-" ? "" : mk[3], de: mk[4] === "-" ? "" : mk[4], id: `slack:${mk[1]}:${mk[2]}`};
+  return {cita, texto: resto.slice(mk[0].length)};
 }
 // A mensagem original de uma citação, entre as linhas do chat: a mesma hora e o mesmo começo (ou a mesma foto).
 function acharCitada(linhas, cita, horaDe) {
@@ -666,7 +674,7 @@ function mover(lista, i, j) {
 const Chat = {SINAL, normalizar, versaoMin, montar, estadoDoPedido, pelaCaixa, pedidosDaSessao, respostaDeEnquete, textoResposta,
   AGENTE_QUALQUER, SELO, viaDaResposta, viaDoErro, motivoSemEntrega,
   ESPERANDO, respostaDePermissao, traduzirBotao, tituloDaTela, botoesPermissao, textoPermissao, reenviavel, MAX_IMAGENS, imagensDaColagem, imagensDosItens,
-  nImagens, mover, marcaTela, citacao, comCitacao, separarCitacao, acharCitada,
+  nImagens, mover, marcaTela, citacao, comCitacao, separarCitacao, acharCitada, MARCA_SLACK,
   daOrquestra, temAnexo, corpoDaOrquestra, NOME_ORQ, FOTO_LADO, FOTO_QUALIDADE, FOTO_PEQUENA, FOTO_MAX, PC_GUARDA, tipoDosBytes, orientacaoExif,
   ladoReduzido, bytesDoBase64, comoVaiAFoto,
   rotuloDia, marcacao, escolhidas, completas, acaoResponder, conversaDe, imagemDaColagem, imagemDosItens, esc,

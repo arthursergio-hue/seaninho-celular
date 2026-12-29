@@ -31,6 +31,12 @@ const FEITO_MS = 3 * 60 * 1000;     // o PC disse "entregue" e a lista ainda nã
 const RECENTES = "seaninho.reacoes.recentes", FILA = "seaninho.reacoes.fila";
 const ID_FORA = /^(p:|local|perm:|dia:)/;   // os balões que ainda não estão na conversa do PC (o meu pedido andando)
 const CITACAO = /^\s*↩ Respondendo a \([^)]*\): ".*?" — /s;
+// slack_chat 29/12 (a junção; o cético do PR #114): a resposta a um balão do Slack leva, logo depois do «— » da citação, a
+// marca da mensagem («[slack · canal … · de …] », a seção «resposta» do slack-chat-casos.json). Ela é da citação, como no
+// chat.js (o MARCA_SLACK do separarCitacao): sai do normalizar (a assinatura) e do trecho que a reação cita. Também no começo
+// do trecho que outro lado mandou com a marca (o PC tira só a citação)
+const MARCA_SLACK = /^\s*\[slack · canal [CDG][A-Z0-9]{6,15} · ts \d{10}\.\d{6} · thread (?:\d{10}\.\d{6}|-) · de (?:[UBW][A-Z0-9]{6,15}|-)\][ \t]*/;
+const semCitacao = t => String(t ?? "").replace(CITACAO, "").replace(MARCA_SLACK, "");
 const ANEXO = /^\s*\[(imagem|pdf): [^\]]*\]\s*$/gm;
 
 // A grade do "+" (as categorias do WhatsApp, enxutas). "Recentes" é a do aparelho.
@@ -89,12 +95,13 @@ function umSo(e) {
   try { return [...new Intl.Segmenter("pt-BR", {granularity: "grapheme"}).segment(e)].length === 1; } catch { return true; }
 }
 
-// NFC; sem a linha de citação do começo e sem as linhas [imagem: …] e [pdf: …]; os espaços juntos; minúsculas.
+// NFC; sem a linha de citação do começo (e a marca do Slack logo depois dela) e sem as linhas [imagem: …] e [pdf: …]; os
+// espaços juntos; minúsculas.
 function normalizar(t) {
-  return String(t ?? "").normalize("NFC").replace(CITACAO, "").replace(ANEXO, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  return semCitacao(String(t ?? "").normalize("NFC")).replace(ANEXO, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
-// O texto do balão como a pessoa vê (sem a citação e sem as linhas de anexo), para o trecho do registro.
-const visivel = t => umaLinha(String(t ?? "").replace(CITACAO, "").replace(ANEXO, " "));
+// O texto do balão como a pessoa vê (sem a citação, sem a marca do Slack e sem as linhas de anexo), para o trecho do registro.
+const visivel = t => umaLinha(semCitacao(t).replace(ANEXO, " "));
 
 // Os registros por balão e por pessoa, pela hora (empate: a ordem de chegada): {quem: o registro do "por" que vale}.
 function dobrar(lista) {
@@ -690,7 +697,7 @@ const CSS = `
 .rx-dica{margin-top:4px;text-align:center;font-size:12px;color:#9AA8C4}
 `;
 
-const Reacoes = {FILEIRA, ALERTA, CATEGORIAS, JANELA_S, emojiValido, umSo, normalizar, semM, canonico, ehAlerta, mesmoEmoji,
+const Reacoes = {FILEIRA, ALERTA, CATEGORIAS, JANELA_S, emojiValido, umSo, normalizar, visivel, MARCA_SLACK, semM, canonico, ehAlerta, mesmoEmoji,
   casar, dobrar, centralDe, horaDe, quando, novoId, registroDe, acaoDe, reagivel, lugar, fileiraHtml, gradeHtml, chipsHtml, infoHtml,
   ligar, preparar, chipsDe, botao, enfeitar, noMenu, abrirSolta, abrirGrade, fechar, aberto, reagir, volta, tocarChip, usarCampo,
   pendentes, caixas, esc, CSS, get alvo() { return alvo; }, get preparado() { return preparado; },

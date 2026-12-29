@@ -61,6 +61,8 @@ const NAO_DIGITADA = /^\s*(?:\[Decisão \d{1,2}:\d{2} · id(?![\p{L}\p{N}_])|\[l
 // a citação: a do Konoha (reagir.linha_citacao: "(nome, HH:MM)" ou só "(nome)") e a do celular (Chat.citacao)
 const CITA = /^↩️?\s*Respondendo a \([^()\n]*\):\s*"[^"\n]*"\s*(?:—\s*)?/u;
 const CITA_MD = /^>\s*↩[^\n]*\n(?:>[^\n]*\n)*\s*/u;
+// slack_chat 28/12: a marca do Slack logo depois da citação (a resposta a um balão do Slack, o slack-chat-casos.json)
+const MARCA_SLACK = /^\[slack · canal [CDG][A-Z0-9]{6,15} · ts \d{10}\.\d{6} · thread (?:\d{10}\.\d{6}|-) · de (?:[UBW][A-Z0-9]{6,15}|-)\][ \t]*/u;
 // a tarefa citada que a Orquestradora do PC põe NA FRENTE do que ele digitou (tarefas.js blocoDe: "> **título** · PC",
 // as linhas "> …" e uma linha em branco antes do texto)
 const TAREFA_MD = /^>\s*\*\*[^\n]*\n(?:>[^\n]*\n)*\s*\n/u;
@@ -77,7 +79,7 @@ function limpar(texto) {
   if (NAO_DIGITADA.test(t)) return "";
   t = t.replace(MONITOR, "");
   if (NAO_DIGITADA.test(t)) return "";
-  t = t.replace(VOZ, "").replace(DO_CELULAR, "").replace(CITA, "").replace(CITA_MD, "").replace(TAREFA_MD, "").replace(MARCA, "").replace(ANEXO, "");
+  t = t.replace(VOZ, "").replace(DO_CELULAR, "").replace(CITA, "").replace(MARCA_SLACK, "").replace(CITA_MD, "").replace(TAREFA_MD, "").replace(MARCA, "").replace(ANEXO, "");
   t = t.replace(/\n{3,}/g, "\n\n").trim();
   return !t || SO_ANEXO.test(t) ? "" : t;
 }

@@ -136,6 +136,7 @@ header h1,header .pcs,.painel-topo{text-shadow:0 1px 6px rgba(3,8,24,.9)}
 #detalhe.aldeia .dia span{background:rgba(11,30,63,.9)}
 #detalhe.aldeia .chat-baixo{background:rgba(8,20,46,.94)}
 .bt-topo{position:relative;font-size:20px}
+.chat-topo .mais.bt-topo{width:44px;height:44px}   /* 29/12 (o cético do pedido): a porta dos lotes no chat com 44 px de toque, como os outros alvos */
 .bt-topo b{position:absolute;top:-2px;right:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--gold);color:#241A02;font-size:11px;line-height:17px;text-align:center}
 @media (prefers-reduced-motion:reduce){.aldeia-fundo canvas{animation:none}}
 /* 04/12: o Hokage da Orquestradora em repouso (orq.js), no lugar do "◌ Parada": respira devagar e pisca.
@@ -970,6 +971,9 @@ button.bloco-cab{display:block;width:100%;text-align:left}
 .aviso-pilha>*{pointer-events:auto}
 .aviso-pilha>.status{margin:0}
 #appAviso{position:fixed;left:16px;right:16px;bottom:var(--av-pe,calc(var(--bottom) + 70px));z-index:5;margin:0 auto;max-width:440px}
+/* 29/12 (o Início arrastável): com a folha «Mostrar na tela» aberta, a pilha fica por cima dela (o «Desfazer» do «Voltar à
+   ordem padrão» à vista); o lugar dela foge dos botões da folha como na folha do Para você */
+body:has(#folhaFundo:not(.hidden) [data-esp-folha]) #appAviso{z-index:9}
 /* 09/12 (a 2ª leitura do cético: embaixo, a pilha cobria o Foco no Início sem rolar e os botões da folha do Para você).
    O lugar continua EMBAIXO, acima das abas (o do Pro). Quando ali ela cobriria o Foco à vista ou um botão da folha ou da
    tela aberta, ela fica logo acima do pé fixo da tela (--av-pe), sobe para o ALTO, abaixo da área segura (.no-alto), ou
@@ -1634,7 +1638,7 @@ body.tela24 #appAviso{z-index:8}
   <section id="tabAjustes" class="hidden">
     <h2 id="fundoTitulo">Aparência</h2>
     <div id="fundoAjustes" role="radiogroup" aria-labelledby="fundoTitulo"></div>
-    <p class="note" id="fundoNota">Atrás do topo das telas, no chat dos Kages (cada um na sua vila) e na Batelada. Fica só neste aparelho.</p>
+    <p class="note" id="fundoNota">Atrás do topo das telas, no chat dos Kages (cada um na sua vila) e nas Decisões. Fica só neste aparelho.</p>
     <h2>Hokage</h2>
     <div id="prefLinha"></div>
     <h2>Notificações</h2>
@@ -1660,7 +1664,7 @@ body.tela24 #appAviso{z-index:8}
 
 <nav id="nav" class="hidden">
   <button data-tab="Inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Início</span><span class="n hidden" id="nInicio"></span></button>
-  <button data-tab="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4V16h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 9h8M8 12h5" stroke-linecap="round"/></svg><span>Chat</span><span class="n hidden" id="nChat"></span></button>
+  <button data-tab="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4V16h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 9h8M8 12h5" stroke-linecap="round"/></svg><span>Chat</span><span class="n hidden" id="nChat"></span><span class="n lote hidden" id="nChatLote"></span></button>
   <button data-tab="Contas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14.5M15 4.5 18.5 8 15 11.5"/><path d="M20 16H5.5M9 12.5 5.5 16 9 19.5"/></svg><span>Contas</span><span class="n ponto hidden" id="nContas"></span></button>
   <button data-tab="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menuOrq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg><span>Menu</span><span class="n hidden" id="nWf"></span><span class="hidden" id="nAsk" style="display:none"></span></button>
 </nav>
@@ -1692,9 +1696,9 @@ body.tela24 #appAviso{z-index:8}
   <div class="ar-corpo" id="dcCorpo"></div>
   <div id="dcFolha" class="hidden"></div>
 </div>
-<div id="batelada" class="hidden" role="dialog" aria-modal="true" aria-label="Batelada">
+<div id="batelada" class="hidden" role="dialog" aria-modal="true" aria-label="Decisões"><!-- 29/12: a tela dos lotes de decisões (era «Batelada»; o nome saiu com o bloco do Início) -->
   <div class="bt-cena" id="btCena" aria-hidden="true"></div>
-  <div class="ar-topo"><button id="btVoltar" aria-label="Fechar a Batelada">‹</button><b>🍃 Batelada</b><button id="btAtualizar" aria-label="Atualizar agora">↻</button></div>
+  <div class="ar-topo"><button id="btVoltar" aria-label="Fechar as Decisões">‹</button><b>🗳 Decisões</b><button id="btAtualizar" aria-label="Atualizar agora">↻</button></div>
   <div class="ar-corpo" id="btCorpo"></div>
 </div>
 <div id="entregas" class="hidden" role="dialog" aria-modal="true" aria-labelledby="entTitulo">
@@ -1729,7 +1733,7 @@ body.tela24 #appAviso{z-index:8}
     <span class="pn-topo hidden" id="dAvatar" aria-hidden="true"></span><!-- personagens 08/12: o retrato do personagem; a central com a «skill de Hokage» -->
     <div class="chat-quem"><div class="title" id="dTitulo"></div><div class="sub" id="dSub"></div></div>
     <span class="chip" id="dChip"></span>
-    <button class="mais bt-topo hidden" id="dBatelada" aria-label="Abrir a Batelada">🍃<b class="hidden" id="dBateladaN"></b></button>
+    <button class="mais bt-topo hidden" id="dBatelada" aria-label="Abrir as Decisões">🍃<b class="hidden" id="dBateladaN"></b></button>
     <button class="mais" id="dMais" aria-label="Mais ações do ninja" aria-haspopup="menu">⋯</button>
   </div>
   <div id="dKages" class="hidden"></div><!-- kages_chat 18/12: o seletor Hokage · Kazekage · Raikage logo abaixo do cabeçalho, só na conversa de uma central -->
@@ -1923,6 +1927,7 @@ body.tela24 #appAviso{z-index:8}
 <script src="links.js"></script><!-- 04/12: os links como botão (Abrir no iPhone, Copiar), como o web/links.js do Konoha -->
 <script src="lapis.js"></script><!-- 04/12: o lápis nas fotos da conversa (abre o editor direto), como o lapis() do Konoha -->
 <!-- historico --><script src="historico.js"></script><!-- 08/12: o 🕓 das últimas mensagens no chat do Hokage (as do PC, as da conversa e as daqui), como o ↑ da Orquestradora do PC --><!-- /historico -->
+<!-- slack --><link rel="stylesheet" href="slack.css"><script src="slack.js"></script><!-- 28/12: as DMs do Slack no chat da central (foto, nome, «Slack · DM», hora, texto, arquivos, «Abrir no Slack»), o «+N» das que chegaram antes e a linha da leitura parada, pelo s.slack da sessão central (o retrato do Konoha); o ↩ manda a marca da mensagem, sempre direto (CONTRATO-slack-chat.md) --><!-- /slack -->
 <!-- manda --><link rel="stylesheet" href="manda.css"><script src="manda.js"></script><!-- 14/12: «Manda / Não manda» embaixo do balão do Hokage que pede o «Manda?» de um rascunho, como na Orquestradora do PC (konoha-local docs/MANDA.md) --><!-- /manda -->
 <script src="orq.js"></script><!-- 04/12: o nome e o personagem do repouso (o Hokage da Orquestradora) -->
 <script src="contas_ia.js"></script><!-- 04/12: o cartão Contas e IA, no lugar da faixa (o mesmo do Konoha) -->
@@ -1940,6 +1945,8 @@ body.tela24 #appAviso{z-index:8}
 <!-- agenda --><link rel="stylesheet" href="copiloto_agenda.css"><script src="copiloto_agenda.js"></script><!-- 08/12: o card "📅 Copiloto" do Início (as próximas reuniões, como o Copiloto da Orquestradora do PC), pelo hoje.painel.copiloto_agenda --><!-- /agenda -->
 <!-- caixa 12/12 --><link rel="stylesheet" href="caixa_texto.css"><script src="caixa_texto.js"></script><!-- o «+» único (Prévia, Lote, @ Mencionar, Anexar arquivo, Ações do texto) e as ações de texto no toque longo da caixa (Corrigir, Encurtar, Traduzir… pelo Konoha do PC: o cel_pedir "texto_acao"); contrato CONTRATO-caixa-texto.md --><!-- /caixa -->
 <!-- memoria --><link rel="stylesheet" href="memoria.css"><script src="memoria.js"></script><!-- 16/12: o painel «🧠 Memória» (a barra de uso, o «Pode fechar», a lista dos maiores e o ✕ com confirmação na linha), pelo hoje.painel.memoria e o cel_pedir "memoria_fechar" --><!-- /memoria -->
+<!-- custos --><link rel="stylesheet" href="custos.css"><script src="custos.js"></script><!-- 29/12: o cartão «💰 Custos» do Início (a Chave do IA Hub, o Escrivão, a central na reserva e a VPS, como o cartão Custos da lateral do PC), pelo hoje.painel.custos e pelo hoje.maquina da Kumo --><!-- /custos -->
+<!-- lado --><link rel="stylesheet" href="lado.css"><script src="lado.js"></script><!-- 29/12: a chave «Seazone | Pessoal» logo abaixo do cabeçalho (a fase 0 do lado Pessoal, como a pílula do Konoha do PC): o Pessoal só em número (o estado, as ninjas e as não lidas) com «Abra no PC», pelo hoje.painel.pessoal; sem nenhum PC com o bloco, a chave não aparece --><!-- /lado -->
 <!-- foco_atualizar --><link rel="stylesheet" href="foco_atualizar.css"><script src="foco_atualizar.js"></script><!-- 10/12: o «↻ Atualizar» do Foco (o vigia do PC relê as pastas na hora), pelo hoje.painel.foco_atualizar e o cel_pedir "foco_atualizar" --><!-- /foco_atualizar -->
 <!-- chat_reserva --><link rel="stylesheet" href="chat_reserva.css"><script src="chat_reserva.js"></script><!-- 11/12: o «🛟 Chat reserva» (a conversa do IA Hub e a do Nemotron quando a central está fora): a faixa com o modelo, o seletor, o número do Hub e a causa do erro do porteiro, pelo hoje.painel.chat_reserva e os cel_pedir "chat_reserva_modelo" e "chat_reserva_abrir" --><!-- /chat_reserva --><!-- modelo_central --><script src="modelo_central.js"></script><!-- 16/12: a linha «modelo: Opus 5.5» embaixo da caixa da central (hoje.painel.modelo_central, ou o modelo da última fala do Claude) --><!-- /modelo_central -->
 <script src="pvlista.js"></script><!-- pro-105: as contas da lista compacta do Para você (iguais às do Monitor geral) -->
@@ -1986,7 +1993,7 @@ let sugestoesAtuais = []; // as respostas prontas da sessão aberta (o PC pede �
 let ordemPedida = [], arrastoSecao = null, ordemEsperada = null;   // (e a ordem que a tela mostra com eles)
 let timer = null, timerSala = null;
 let aba = "Inicio";
-const VERSAO_APP = "0.9.0.50";   // esta página (v71, a casca seaninho-v71, 29/12, celular-cache-karin-2912: a Karin com o rosto dela, o nome que termina com um personagem entre parênteses ganha o rosto e o nome dele, e o aviso técnico do Claude Code fora do balão no recado de outra sessão, pelo bastidores.json versão 4, a mesma cópia do Konoha; o PR #115 juntou sem subir o CACHE, que sobe aqui; mudam o bastidores.js, o personagens.js e o grupo.js, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50; a v70 é da celular-slack-no-chat-2812). Antes: (v69, a casca seaninho-v69, 28/12, pro-119-celular-contraste: um tempo só do proxy no cartão de vidro, o da frase da medida, e o lento pelas falhas sem tempo, pelo conta_glass.js e a cabeça do conta_glass.css do Pro 1.6.52; no Computadores, a pergunta do Pool uma vez só, no vidro; o contraste segue o da v68; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v68, a casca seaninho-v68, 23/12, recados-formatos-2312: mais recados digitados na conversa de outro chegam com o rosto e o nome de quem mandou, não como «Você», o da central pela vila, o da ninja com a vila e o do Kage com um complemento curto depois da hora; só o grupo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v67, a casca seaninho-v67, 23/12, celular-chat-segue-central-2312: o chat do Hokage aberto segue a central quando ela troca de sessão, sem perder o que estava escrito, o texto, o cursor, os anexos e a citação, com a linha discreta «A conversa continua aqui» na conversa nova; e os bastidores saem do chat do Hokage, a passagem da central, o TESTE de ninja, o «/orquestra» do laço e os avisos de tarefa, com a fileira de ferramentas pequena e fechada, pela regra do bastidores.json, a mesma do Konoha; o bastidores.js novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v66, a casca seaninho-v66, 22/12, celular-lapis-nome-2212: o aviso do lápis do Foco diz a dona pelo personagem e o tema curto, como na galeria, no lugar do rótulo longo com a tarefa de agora e o projeto; só o index.html muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v65, a casca seaninho-v65, 22/12, celular-lapis-foco-2212: o lápis no visor de um quadro do Foco, só o ícone ao lado do copiar e do compartilhar, que abre o editor de marcas e manda a imagem marcada à ninja dona do quadro, ou à central quando ela não recebe; sem arquivo novo na casca; pede o agente 0.9.0.50 nos PCs, o que manda a dona de cada quadro, e a página nova funciona com o de antes). Antes: (v64, a casca seaninho-v64, 22/12, celular-imagens-2212: a imagem que o Claude mostra no chat abre nítida no visor, com o zoom, como as do Foco, pela alta que a página pede ao PC quando ela abre, e a imagem de trabalho de uma ninja vira a linha 🔧 no balão e abre nítida sob pedido; o ✏ Marcar abre na hora; o foto_alta.js novo na casca; pede o agente 0.9.0.49 nos PCs, e a página nova funciona com o de antes). Antes: (v63, a casca seaninho-v63, 22/12, celular-vivo-enviar-2112: no bloco vivo do chat, a caixa de comentário à vista vem sempre com o botão Enviar, também quando o bloco manda o rótulo do botão vazio, como o vivo.js do Konoha, e o «ok» escrito sozinho já sai; o texto que o bloco não leva segura o Enviar com o aviso ao lado; só o vivo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.48, por cima da v62 da main do PR #98). Antes: (v62, a casca seaninho-v62, 22/12, recado-cara-kage-2112-celular: o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou, não como «Você», no grupo.js e no chat.js, e o Raikage ganha rosto, o orq/raikage-96.png no seletor dos Kages e no cartão do recado, com o ⚡ desenhado de reserva; 1 arquivo novo na casca; o agente dos PCs segue o 0.9.0.48; a v59 que a central tinha guardado para esta frente não saiu em nenhuma página, porque a v60 e a v61 entraram antes). Antes: (v61, a casca seaninho-v61, 21/12, celular-popup-ok-2112: o popup do que vence na frente de qualquer aba, com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto, para o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo e a reunião; o arquivo novo popup_prazo.js na casca; pede o agente 0.9.0.48 nos PCs, o que avisa o OK de novo, manda o vence no push, publica o OK do Desktop e o prazo; a v60 é da celular-sem-telhado). Antes: (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
+const VERSAO_APP = "0.9.0.60";   // esta página (v73, a casca seaninho-v73, 29/12, celular-slack-no-chat-2812: as mensagens do Slack no chat da central, com o ↩: as DMs de 1 a 1 e, de canal, thread ou DM em grupo, as que citam o Arthur, como balão de quem mandou, com a foto, o nome, o selo «Slack · DM», a hora, os arquivos e o «Abrir no Slack», o «+N» das que chegaram antes e a linha da leitura parada; o ↩ manda à central a citação com a marca da mensagem, sempre direto; o slack.js e o slack.css novos no fim da casca; pede o agente 0.9.0.60 nos PCs, o que põe o s.slack na central e o hoje.painel.custos do cartão «💰 Custos», e a página nova funciona com o de antes, sem o Slack; por cima da v71 da main, a Karin, pela junção da main 2196adc sem rebase, e do painel de custos, o PR #117 com o custos.js e o custos.css no fim da casca, pela junção da main d549415 sem rebase; a v72 é a do painel de custos, o PR #117, que sobe na publicação dele; a v70 e a v72 que a frente tinha guardado não saíram em nenhuma página, porque a v71 publicou antes e a v72 ficou com o #117). Antes: (v71, a casca seaninho-v71, 29/12, celular-cache-karin-2912: a Karin com o rosto dela, o nome que termina com um personagem entre parênteses ganha o rosto e o nome dele, e o aviso técnico do Claude Code fora do balão no recado de outra sessão, pelo bastidores.json versão 4, a mesma cópia do Konoha; o PR #115 juntou sem subir o CACHE, que sobe aqui; mudam o bastidores.js, o personagens.js e o grupo.js, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50; a v70 é da celular-slack-no-chat-2812). Antes: (v69, a casca seaninho-v69, 28/12, pro-119-celular-contraste: um tempo só do proxy no cartão de vidro, o da frase da medida, e o lento pelas falhas sem tempo, pelo conta_glass.js e a cabeça do conta_glass.css do Pro 1.6.52; no Computadores, a pergunta do Pool uma vez só, no vidro; o contraste segue o da v68; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v68, a casca seaninho-v68, 23/12, recados-formatos-2312: mais recados digitados na conversa de outro chegam com o rosto e o nome de quem mandou, não como «Você», o da central pela vila, o da ninja com a vila e o do Kage com um complemento curto depois da hora; só o grupo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v67, a casca seaninho-v67, 23/12, celular-chat-segue-central-2312: o chat do Hokage aberto segue a central quando ela troca de sessão, sem perder o que estava escrito, o texto, o cursor, os anexos e a citação, com a linha discreta «A conversa continua aqui» na conversa nova; e os bastidores saem do chat do Hokage, a passagem da central, o TESTE de ninja, o «/orquestra» do laço e os avisos de tarefa, com a fileira de ferramentas pequena e fechada, pela regra do bastidores.json, a mesma do Konoha; o bastidores.js novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v66, a casca seaninho-v66, 22/12, celular-lapis-nome-2212: o aviso do lápis do Foco diz a dona pelo personagem e o tema curto, como na galeria, no lugar do rótulo longo com a tarefa de agora e o projeto; só o index.html muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.50). Antes: (v65, a casca seaninho-v65, 22/12, celular-lapis-foco-2212: o lápis no visor de um quadro do Foco, só o ícone ao lado do copiar e do compartilhar, que abre o editor de marcas e manda a imagem marcada à ninja dona do quadro, ou à central quando ela não recebe; sem arquivo novo na casca; pede o agente 0.9.0.50 nos PCs, o que manda a dona de cada quadro, e a página nova funciona com o de antes). Antes: (v64, a casca seaninho-v64, 22/12, celular-imagens-2212: a imagem que o Claude mostra no chat abre nítida no visor, com o zoom, como as do Foco, pela alta que a página pede ao PC quando ela abre, e a imagem de trabalho de uma ninja vira a linha 🔧 no balão e abre nítida sob pedido; o ✏ Marcar abre na hora; o foto_alta.js novo na casca; pede o agente 0.9.0.49 nos PCs, e a página nova funciona com o de antes). Antes: (v63, a casca seaninho-v63, 22/12, celular-vivo-enviar-2112: no bloco vivo do chat, a caixa de comentário à vista vem sempre com o botão Enviar, também quando o bloco manda o rótulo do botão vazio, como o vivo.js do Konoha, e o «ok» escrito sozinho já sai; o texto que o bloco não leva segura o Enviar com o aviso ao lado; só o vivo.js muda, sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.48, por cima da v62 da main do PR #98). Antes: (v62, a casca seaninho-v62, 22/12, recado-cara-kage-2112-celular: o recado de um Kage ou de uma ninja digitado na conversa de outro chega com o rosto e o nome de quem mandou, não como «Você», no grupo.js e no chat.js, e o Raikage ganha rosto, o orq/raikage-96.png no seletor dos Kages e no cartão do recado, com o ⚡ desenhado de reserva; 1 arquivo novo na casca; o agente dos PCs segue o 0.9.0.48; a v59 que a central tinha guardado para esta frente não saiu em nenhuma página, porque a v60 e a v61 entraram antes). Antes: (v61, a casca seaninho-v61, 21/12, celular-popup-ok-2112: o popup do que vence na frente de qualquer aba, com a contagem, o bipe e o «Ver depois» que vira a pílula «⏱ N esperando você» no alto, para o OK do Chrome e do Desktop, a decisão e a Ação sua com prazo e a reunião; o arquivo novo popup_prazo.js na casca; pede o agente 0.9.0.48 nos PCs, o que avisa o OK de novo, manda o vence no push, publica o OK do Desktop e o prazo; a v60 é da celular-sem-telhado). Antes: (v60, a casca seaninho-v60, 21/12, celular-sem-telhado-2112: o Foco com uma imagem por vista, como o do Konoha, com o nome da base no quadro e sem a etiqueta «telhado», até 60 quadros, eram 24, e a arquivada que volta sozinha com imagem nova; sem arquivo novo na casca; pede o agente 0.9.0.47 nos PCs, o que manda o nome da base; a v59 é da recado-cara-kage e a v61 da celular-popup-ok). Antes: (v58, a casca seaninho-v58, 21/12, celular-a-pagina-v58-com: o fundo do chat de cada Kage na vila dele, Konoha, Suna ou Kumo, de dia e de noite, que a main já tinha desde o PR #87 e a página publicada ainda não; sem arquivo novo na casca; o agente dos PCs segue o 0.9.0.41). Antes: (v57, a casca seaninho-v57, 19/12 de madrugada, kumo-conversa-1812: a Kumo como conversa, com o Raikage como a central da VPS e as ninjas da fila, nas mesmas telas de Konoha e Suna, sem o ✨ Melhorar e sem anexo na Kumo, e a principal nunca é a VPS; o agente dos PCs segue o 0.9.0.41). Antes: (v56, a casca seaninho-v56, 18/12 à noite, celular-sem-resposta-1812: o balão do Claude só com «No response requested.» sai do chat, no Chat.semResposta do conversaDe, sem arquivo novo e sem mudar o desenho; o agente segue o 0.9.0.41). Antes: (v55, a casca seaninho-v55, 18/12 à noite, celular-release-1812: a build abaixo com a rodada 3 do raio-no-chat, o 🔒 no balão, o grupo «parado desde…» e um Hokage só, e o seletor Hokage · Kazekage · Raikage no Chat, da celular-kages-chat-1812; o agente segue o 0.9.0.41). Antes: (v54, a casca seaninho-v54, 18/12, celular-ninjas-nome-1712: toda ninja com a foto e o nome do personagem, no chat do Hokage, na lista, nas Tarefas, no @ e no Memória, com os 64 personagens e o agente 0.9.0.41 que leva o "nomes" e o assunto; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v50, a casca seaninho-v50, 12/12: o «+» único na caixa do chat, com a Prévia, o Lote, o @ Mencionar, o anexo e as Ações do texto, e as ações de texto no toque longo da caixa, as de IA pelo Konoha do PC, com o agente 0.9.0.39; e, da passada de melhorias de 12/12, o chip ✓ Corrigir de 1 toque acima da caixa e a caixa cheia ⤢ para o ditado longo; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL). Antes: (v45, a casca seaninho-v45: a Orquestradora inteira, com o rodapé de 4, o chat do Hokage em grupo com o @, a galeria das sessões, o fundo trocável, as Preferências do Hokage e os blocos vivos, com o agente 0.9.0.34; o número é o do agente, que o test_workflows.cjs exige igual ao AGENTE_ATUAL)
 // (v44, a casca seaninho-v44: a página vira a Orquestradora, sem agente novo; o número ficou o do agente 0.9.0.32)
 // (v42, a casca seaninho-v42: o cartão do recado de outra sessão no Herdr — Entregar e Negar pelos botões, o destaque no Negar (a opção segura), o aviso do recado cortado e o recado sem texto na tela sem botões — e o pedido mais alto que a tela do Herdr, que agora mostra o que apareceu, diz quantas linhas ficaram acima e MANTÉM os botões (só a trava de segredos cortada fica no PC), com o diálogo de trocar de modelo entrando como pergunta comum, em português e com o destaque no “Não, voltar”; o pedido cortado mostra o começo quando dá para recuperá-lo (o histórico do painel ou a conversa), diz que o Permitir aprova o pedido inteiro e não oferece “Permitir sempre” — com o agente 0.9.0.31 (AGENTE_ATUAL), que também recusa no PC o Esc no quadro do recado (ele nega o recado de verdade) e aperta o quadro cortado no começo. A v41/0.9.0.30 é de 19/11 (celular-herdr-1911)
 // (v41, a casca seaninho-v41: o celular responde as sessões do Herdr: a pergunta, a permissão e o plano com o agente 0.9.0.30 (AGENTE_HERDR_QUADRO), a caixa de mensagem que não bloqueia na pergunta do Herdr (a mensagem vai na fila: s.na_fila) e o texto inteiro do pedido da trava de segredos; o 0.9.0.28/v39 é da pro-113 e o 0.9.0.29/v40 de quem juntar depois dela; sobre a v38 do TeamZone (pro-99) e do Modo da IA (pro-110))
@@ -2052,10 +2059,11 @@ const VERSAO_APP = "0.9.0.50";   // esta página (v71, a casca seaninho-v71, 29/
 // (s.direcionadas na central) e responde à "preferencia" e ao "vivo_responder". A página liga cada recurso pela presença
 // do campo: com o 0.9.0.32 ou de antes, o resumo e a nota "precisa do Seaninho do PC atualizado", sem estrago. O 0.9.0.33
 // é o da pro-108 e da pro-125 (sem junção): quem juntar por último acerta o número.
-const AGENTE_ATUAL = "0.9.0.50";   // 22/12 (v65, celular-lapis-foco-2212): o lápis do visor do Foco pede o agente que manda a dona de cada quadro; com o agente de antes, a página acha a dona pelo «quem» do andamento ou manda à central. Antes: 22/12 (v64, celular-imagens-2212): a imagem do chat nítida no visor pede o agente com a ação foto_alta e a imagem de trabalho com o sob_demanda (o AGENTE_FOTO_ALTA); com o agente de antes, a página nova mostra a «media» como hoje. Antes: 21/12 (v61, celular-popup-ok-2112): o popup do que vence pede o agente que avisa o OK do Chrome de novo (o «só os Kages» do 0.9.0.44 o calava), manda o "vence" e o ttl no push, publica o OK do Seaninho no Desktop (hoje.ok_desktop, ok_desktop_responder) e o "prazo" da decisão e da Ação sua; a página nova ainda funciona com o agente de antes (o OK do Chrome que chegar entra no popup; o Desktop, o prazo e o vence só aparecem quando o PC manda). Antes: 21/12 (v60, celular-sem-telhado-2112): o Foco sem o «telhado» pede o agente que manda o nome da base («V3», não «V3 · telhado»), até 60 quadros e a arquivada que volta sozinha (o 0.9.0.42 a 0.9.0.46 subiram sem mexer no AGENTE_ATUAL; a página nova ainda lê o agente de antes, pelo semRotuloVelho do foco.js). Antes: 18/12 (v54, celular-ninjas-nome-1712): o nome e a foto das ninjas pedem o agente que repassa o "nomes" do Konoha e o assunto de cada sessão (o 0.9.0.40, de 14/12, subiu sem novidade na página). Antes: caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
+const AGENTE_ATUAL = "0.9.0.60";   // 29/12 (v73, celular-slack-no-chat-2812, com a junção do painel de custos, o PR #117): as mensagens do Slack no chat da central pedem o agente que põe o s.slack na sessão da central (o slack_chat do retrato do Konoha, pelo slack_chat_celular.py), e o cartão «💰 Custos» o que põe o hoje.painel.custos (o 0.9.0.59 do #117, pelo custos_celular.py); com o agente de antes, o s.slack e as linhas do PC no Custos não vêm, sem estrago (o 0.9.0.51 a 0.9.0.57 subiram sem novidade na página; o 0.9.0.58 do Slack não saiu). Antes: 22/12 (v65, celular-lapis-foco-2212): o lápis do visor do Foco pede o agente que manda a dona de cada quadro; com o agente de antes, a página acha a dona pelo «quem» do andamento ou manda à central. Antes: 22/12 (v64, celular-imagens-2212): a imagem do chat nítida no visor pede o agente com a ação foto_alta e a imagem de trabalho com o sob_demanda (o AGENTE_FOTO_ALTA); com o agente de antes, a página nova mostra a «media» como hoje. Antes: 21/12 (v61, celular-popup-ok-2112): o popup do que vence pede o agente que avisa o OK do Chrome de novo (o «só os Kages» do 0.9.0.44 o calava), manda o "vence" e o ttl no push, publica o OK do Seaninho no Desktop (hoje.ok_desktop, ok_desktop_responder) e o "prazo" da decisão e da Ação sua; a página nova ainda funciona com o agente de antes (o OK do Chrome que chegar entra no popup; o Desktop, o prazo e o vence só aparecem quando o PC manda). Antes: 21/12 (v60, celular-sem-telhado-2112): o Foco sem o «telhado» pede o agente que manda o nome da base («V3», não «V3 · telhado»), até 60 quadros e a arquivada que volta sozinha (o 0.9.0.42 a 0.9.0.46 subiram sem mexer no AGENTE_ATUAL; a página nova ainda lê o agente de antes, pelo semRotuloVelho do foco.js). Antes: 18/12 (v54, celular-ninjas-nome-1712): o nome e a foto das ninjas pedem o agente que repassa o "nomes" do Konoha e o assunto de cada sessão (o 0.9.0.40, de 14/12, subiu sem novidade na página). Antes: caixa 12/12 (v50): as ações de texto pedem o agente com o texto_acao (o 0.9.0.35 a 0.9.0.38 ficaram sem novidade na página)
 // 0.9.0.15 (12/11): o agente que entrega no terminal, no app do Claude e no segundo plano (o mesmo do Chat.AGENTE_QUALQUER)
 const AGENTE_QUALQUER = "0.9.0.15";
 const NOVIDADES_APP = [
+  ["0.9.0.60", "As mensagens do Slack chegam no chat da central: todas as DMs e, de canal, thread ou grupo, as que citam você, com a foto e o nome de quem mandou e o botão Abrir no Slack. As que chegaram antes ficam no «+N mensagens do Slack», e uma linha avisa quando a leitura do Slack parou. Arraste a mensagem para o lado para responder: a central recebe a mensagem citada. A editada e a apagada no Slack aparecem sinalizadas. No Início, o cartão «💰 Custos» junta os gastos de IA num lugar só, e os blocos se arrastam na ordem que você quiser. Precisa do agente 0.9.0.60 nos PCs."],
   ["0.9.0.50", "Dá para marcar as imagens do Foco: no visor, o lápis ao lado do copiar e do compartilhar abre o editor de marcas sobre a imagem aberta, e a imagem marcada vai direto à ninja que faz aquele quadro. Quando ela não está recebendo, vai à central, que repassa. O aviso de envio diz a ninja pelo personagem e o tema, como na lista de ninjas. Quando a central troca de sessão, o chat do Hokage aberto vai sozinho para a nova, com o que você estava escrevendo. O chat mostra só o que é para você: os recados internos somem, e o que a central faz por trás fica na linha «bastidores», que abre com um toque. Precisa do agente 0.9.0.50 nos PCs."],
   ["0.9.0.49", "As imagens do chat abrem nítidas no visor, com o zoom, como as do Foco: antes, algumas ficavam borradas, em blocos. A imagem que o Claude mostrou chega em alta quando você abre, e a imagem de trabalho de uma ninja (a folha de conferência) vira uma linha 🔧 no balão, que abre nítida ao tocar. O ✏ Marcar abre na hora, com a imagem da tela, e troca pela nítida quando ela chega. Precisa do agente 0.9.0.49 nos PCs."],
   ["0.9.0.48", "O que vence aparece num popup na frente de qualquer aba: o OK do Seaninho no Chrome e no Desktop, a decisão e a Ação sua com prazo e a reunião que vai começar, com a contagem e um bipe. Permitir e Negar vão direto ao PC; na decisão de uma pergunta só, o toque marca a opção e o Enviar manda. Ver depois encolhe o popup numa pílula no alto («⏱ 2 esperando você»), que reabre com um toque. O aviso do OK volta a chegar no celular e fica na tela até você tocar. No bloco vivo, a caixa de comentário vem sempre com o botão Enviar: dá para responder só «ok». Precisa do agente 0.9.0.48 nos PCs."],
@@ -2282,8 +2290,10 @@ const iniciais = t => (String(t || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().
 function desenharSessoes() {
   const ss = todasSessoes(), agora = Date.now();
   const c = contarSessoes(ss, agora);
-  // v24: o Início também conta os lotes de decisões que esperam você (os já mandados daqui não contam)
-  for (const [id, n] of [["nAsk", c.esperando], ["nInicio", c.esperando + dcPendentes().length]]) { $(id).textContent = n; $(id).classList.toggle("hidden", !n); }
+  // 29/12: os lotes de decisões que esperam você saíram do selo do Início com o bloco da Batelada e foram ao do Chat (o 🍃
+  // no alto da conversa da central; NavOrq.pintarSelos, pelo lotes() do ctx), para o «espera você» não sumir
+  for (const [id, n] of [["nAsk", c.esperando], ["nInicio", c.esperando]]) { $(id).textContent = n; $(id).classList.toggle("hidden", !n); }
+  if (window.NavOrq) NavOrq.pintarSelos();   // o lote respondido sai do selo do Chat na hora, como saía do Início
   por($("contasLista"), linhaContas());
   por($("mzTopo"), window.Mosaico ? Mosaico.seletor() : "");   // entrega 3: [Mosaico | Lista]
   if (gestoSessao || arrastoFixada || arrastoSecao || (window.Mosaico && Mosaico.segurando())) return;   // não refaz o que está embaixo do dedo
@@ -2906,6 +2916,7 @@ let popupPrazo = window.PopupPrazo && !window.__semPopup ? PopupPrazo.ligar({doc
   responder: (it, resposta) => it.tipo === "ok_desktop" ? acaoOkDesktop({id: it.id, pc: it.pc, resposta}) : acaoOkChrome({id: it.id, pc: it.pc, resposta}),   // popup_prazo
   conferir: (it, opcao) => ppConferir(it, opcao), decidir: (it, opcao, quer) => ppDecidir(it, opcao, quer), rodar: it => ppRodar(it),   // popup_prazo
   topoPilula: () => { const d = $("detalhe"), c = d && !d.classList.contains("hidden") && d.querySelector(".chat-topo"); return c ? c.getBoundingClientRect().bottom : null; },   // popup_prazo 21/12 (o cético): a pílula abaixo do cabeçalho do chat
+  aoAbrir: () => { if (window.Lado && Lado.voltar) Lado.voltar(); },   // lado 29/12: o popup é da Seazone, a vista do Pessoal sai quando ele abre
   abrir: it => it.tipo === "decisao" ? abrirDecisoes(it.lote) : it.tipo === "para_voce" ? abrirPvFolha(it.pv) : null}) : null;   // popup_prazo
 function fecharAbaNoPc(pc, id, titulo) {
   if (!confirm(`Fechar a aba “${titulo || "sessão"}” no ${nomeCurtoPc(pc)}?\n\nLibera memória do PC. A conversa continua no histórico do Claude e pode ser reaberta.`)) return;
@@ -3258,7 +3269,7 @@ function previa(s) {
 // ---- Início: o painel do dia (blocos resumidos; cada um leva à aba ou à tela completa) -------------------
 // v24: as Decisões no alto quando há lote; as Entregas e os Meus pedidos depois do Para você; sem lote esperando, a
 // última respondida desce para perto deles (dcfim)
-const PAINEL_BLOCOS = window.InicioOrq ? InicioOrq.ORDEM.slice() : ["decisoes", "okchrome", "batelada", "airats", "esperando", "frentes", "cartoes", "sessoes", "paravoce", "revisoes", "entregas", "pedidos", "dcfim", "contasia", "computadores", "chrome", "metricas", "resumos"];   // "cartoes": os cartões do dia (cartoes-dia.js); "revisoes": entrega 2; "chrome": entrega 6 (Seaninho no Chrome); "okchrome": o OK do Chrome pelo celular (pro-106, no alto: é urgente e vence em 3 min; logo depois das Decisões, antes da "batelada", 07/12)
+const PAINEL_BLOCOS = window.InicioOrq ? InicioOrq.ORDEM.slice() : ["decisoes", "okchrome", "airats", "esperando", "frentes", "cartoes", "sessoes", "paravoce", "revisoes", "entregas", "pedidos", "dcfim", "contasia", "computadores", "chrome", "metricas", "resumos"];   // "cartoes": os cartões do dia (cartoes-dia.js); "revisoes": entrega 2; "chrome": entrega 6 (Seaninho no Chrome); "okchrome": o OK do Chrome pelo celular (pro-106, no alto: é urgente e vence em 3 min; logo depois das Decisões); 29/12: sem a "batelada" (o bloco saiu do Início; os lotes no 🍃 do chat da central e no Menu › Decisões)
 const painelDe = p => (p && p.hoje && p.hoje.painel) || null;
 function motivoRede(e) {
   const m = String((e && e.message) || e || "");
@@ -3320,6 +3331,7 @@ function trfCtx() {   // tarefas
 function desenharInicio() {
   const el = $("tabInicio");
   if (aba !== "Inicio" || !el) return;
+  if (window.Espaco && Espaco.arrastando && Espaco.arrastando()) return;   // 29/12: não refaz o Início com um bloco na mão (espaco.js); o próximo desenho vem na volta seguinte
   if (!el.querySelector(".painel-topo")) el.innerHTML = `<div class="painel-topo" id="pTopo"></div>`
     + PAINEL_BLOCOS.map(b => `<div id="p-${b}"></div>`).join("");
   const agora = Date.now(), ss = todasSessoes(), c = contarSessoes(ss, agora);
@@ -3338,10 +3350,10 @@ function desenharInicio() {
     return por($("p-sessoes"), rede.ok === null ? "" : rede.ok === false ? `<div class="empty">Sem internet: o painel aparece quando a rede voltar.</div>`
       : `<div class="empty">Nenhum PC publicou ainda. Ligue o Seaninho no celular num PC.</div>`);
   }
-  // 07/12: a Batelada como a do Konoha (inicio_orq.js): até 3 lotes (2 com a tela baixa), o 1º botão cheio, "mais N →" e a
-  // linha "Nada esperando você"; sem a v24, nada (nunca um "Nada esperando" falso). Sem o módulo, a linha de antes
-  por($("p-batelada"), window.InicioOrq ? (temV24() ? InicioOrq.batelada({lotes: btPendentes()}, {vistos: dcVistos, limite: innerHeight < 760 ? 2 : 3}) : "") : blocoBatelada());
-  por($("p-decisoes"), window.InicioOrq ? "" : blocoDecisoes());   // v24; 07/12: com o inicio_orq.js, a Batelada lista os mesmos lotes
+  // 29/12 (pedido do Arthur: «pode tirar essa parte de batelada, ja que trouxemos ela para o chat»): o bloco 🍃 Batelada saiu
+  // do Início, como o card da lateral do PC; os lotes ficam no 🍃 do chat da central, no Menu › Decisões e no aviso de
+  // decisão. Com o inicio_orq.js, o bloco Decisões continua vazio (a casca velha, sem o módulo, mostra o de antes)
+  por($("p-decisoes"), window.InicioOrq ? "" : blocoDecisoes());   // v24
   // pro-106: o OK do Seaninho no Chrome (ok_chrome.js): os cards de cada PC com Permitir e Negar; o estado depois do toque
   // fica em okcEstados até o agente publicar o dele (permitido, negado, já respondido)
   por($("p-okchrome"), window.OkChrome ? OkChrome.bloco(lista, {agora, online, estados: okcEstados, estadosDesktop: okdEstados}) : "");   // popup_prazo 21/12: e o OK do Desktop
@@ -3370,6 +3382,7 @@ function desenharInicio() {
   por($("p-dcfim"), blocoDecisoesFim());
   por($("p-contasia"), window.ContasPc ? ContasPc.resumo(lista, contasIaCtx(lista, agora)) : blocoContasIa(lista, agora));   // 07/12: as Contas em resumo (contas_pc.js); sem o módulo, o cartão de hoje
   ciFundos($("p-contasia"));   // 09/12: sem o contas_pc.js, o cartão de hoje (.ci) com a vila de cada PC ao fundo
+  if (window.Custos) Custos.pintar($("p-custos"), Custos.juntar(lista, {agora, online: pc => !!(pcs[pc] && online(pcs[pc])), nomePc: nomeCurtoPc, principal: (hokageDe(lista) || {}).pc, kumo: window.Kages ? kageMaquina() : null, pcsMapa: pcs}));   // custos 29/12: o cartão Custos (custos.js), do hoje.painel.custos do PC e da linha da Kumo (kageMaquina) // kages
   if (window.CopilotoAgenda) CopilotoAgenda.pintar($("p-copiloto"), CopilotoAgenda.juntar(lista, {agora: agoraBanco(), nomePc: nomeCurtoPc, online: pc => !!(pcs[pc] && online(pcs[pc]))}));   // agenda 08/12: o card Copiloto (as próximas reuniões, copiloto_agenda.js)
   if (window.Memoria) Memoria.pintar(lista);   // memoria 16/12: o painel «Memória» (memoria.js), do hoje.painel.memoria do PC; sem ele, nada
   if (window.FocoAtualizar) FocoAtualizar.pintar(lista);   // foco_atualizar 10/12: o «↻ Atualizar» logo abaixo do título do Foco (foco_atualizar.js); sem o hoje.painel.foco_atualizar, nada
@@ -5560,6 +5573,8 @@ document.addEventListener("touchstart", e => {
   puxando = e.touches.length === 1 && podePuxar(e) ? {y0: e.touches[0].clientY, dy: 0} : null;
 }, {passive: true});
 document.addEventListener("touchmove", e => {
+  // 29/12: com um bloco do Início na mão (o arrastar do espaco.js), o dedo que desce não é o puxar para atualizar
+  if (puxando && window.Espaco && Espaco.arrastando && Espaco.arrastando()) { puxando = null; mostrarPuxar(0); return; }
   if (!puxando || atualizandoAgora) return;
   puxando.dy = window.scrollY <= 0 ? e.touches[0].clientY - puxando.y0 : 0;
   mostrarPuxar(puxando.dy);
@@ -6028,14 +6043,17 @@ function avisosVisiveis(el) {
 function avisosNaPilha(el) {
   return !el || el._andamento ? [] : (el._fila || []).filter(daTela).slice(-PILHA_VISTA).reverse();
 }
-function avisar(el, msg, {erro = false, ok = false, acao = null, rotulo = "Tentar de novo", fica = false, sessao = null, passa = false} = {}) {
+// 29/12 (o Início arrastável): ms, o prazo mais curto de um passageiro (o «Desfazer» de 5 s do «Voltar à ordem padrão»);
+// nunca mais longo que o de sempre
+function avisar(el, msg, {erro = false, ok = false, acao = null, rotulo = "Tentar de novo", fica = false, sessao = null, passa = false, ms = 0} = {}) {
   el = lugar(el);
   if (el && el.id === "appAviso" && aberta && !$("detalhe").classList.contains("hidden")) el = $("dAviso");
   if (!el) return;
   registrarLugar(el);
   if (!msg) { for (const a of el._fila) pausarAviso(a); el._fila = []; return mostrarAvisos(el); }   // limpar o lugar
   if (el._fila.some(a => a.msg === msg && a.sessao === sessao && !a.saindo)) return;   // o mesmo já está lá
-  el._fila.push({id: ++avisoSeq, msg, erro, ok, acao, rotulo, fica: !passa && !!(acao || fica), sessao, resta: AVISO_MS});   // passa: o "Desfazer" some sozinho
+  el._fila.push({id: ++avisoSeq, msg, erro, ok, acao, rotulo, fica: !passa && !!(acao || fica), sessao,
+    resta: ms > 0 ? Math.min(ms, AVISO_MS) : AVISO_MS});   // passa: o "Desfazer" some sozinho
   mostrarAvisos(el);
 }
 // O compacto: o título é o começo da mensagem até o primeiro ": ", "; " ou ". " (até 72 letras, na primeira linha); o
@@ -6727,6 +6745,14 @@ function desenharDetalhe(paraOFim = false) {
   if (window.Limite) Limite.pintar($("dLimite"), motivo ? null : s, limiteCtx());
 }
 
+// O ✨ Melhorar escondido: com o Lote ligado (07/12), no chat reserva e na pessoal (chat_reserva 11/12) e, slack 28/12 (o
+// cético do P3), com a citação de um balão do Slack (a resposta ao Slack vai sempre direto: o ✨ aceso prometeria a prévia)
+function melhorarEscondido(s) {
+  const dl = $("dLote");
+  if (!!dl && dl.getAttribute("aria-checked") === "true") return true;   // 07/12: o Lote vai sempre direto
+  if (semIa(s)) return true;   // chat_reserva 11/12: nem no chat reserva nem na pessoal
+  return !!(citando && citando.slack);   // slack 28/12: a resposta ao Slack vai sempre direto
+}
 function desenharSugestoes(s) {
   const sug = s && Array.isArray(s.sugestoes) ? s.sugestoes : [];
   if (sug.join("\u0001") !== sugestoesAtuais.join("\u0001") || !$("melhorar")) {
@@ -6737,8 +6763,7 @@ function desenharSugestoes(s) {
   $("melhorar").classList.toggle("on", melhorar);
   $("melhorar").title = melhorar ? "O Seaninho melhora o texto e mostra antes de mandar" : "Vai exatamente como você escreveu";
   // 07/12: com o Lote ligado o ✨ some (o lote vai sempre direto: o botão aceso prometeria uma reescrita que não acontece)
-  const dl = $("dLote");
-  $("melhorar").classList.toggle("hidden", (!!dl && dl.getAttribute("aria-checked") === "true") || semIa(s));   // chat_reserva 11/12: nem no chat reserva nem na pessoal
+  $("melhorar").classList.toggle("hidden", melhorarEscondido(s));   // o Lote, o chat reserva e a pessoal, e a citação do Slack
   if (window.CaixaTexto) CaixaTexto.pintarChip();   // melhorias 12/12: o chip «✓ Corrigir» volta à fileira refeita (e segue o PC de agora)
 }
 
@@ -6752,6 +6777,37 @@ function desenharRascunho(p) {
 }
 
 // ---- As mensagens: refaz só quando muda, e a leitura fica onde estava ---------------------------------------
+// slack 28/12 (o cético do P3): a âncora da leitura do Konoha (o ancorasDe/voltarAncora do app.js de lá, §17 do contrato).
+// Quem subiu para ler não vê o texto pular quando a conversa redesenha e some algo acima (o balão mais velho do «+N» do
+// Slack aberto sai quando entra outro; a fala mais velha sai quando chega uma nova). Antes do desenho, as linhas à vista (as
+// da conversa e as de dentro do «+N»; o que contém outra à vista fica de fora, porque a borda dele não anda com o texto) e a
+// distância de cada uma ao alto da conversa, primeiro as que começam dentro da vista; depois do desenho, a 1ª que ainda está
+// na página volta à mesma distância. Sem nenhuma, fica o scrollTop de antes
+const ANCORAS_CHAT = ":scope > [data-id], .slk-dentro > [data-id]", ANCORAS_MAX = 8;
+function ancorasDe(cx) {
+  const c = cx.getBoundingClientRect(), vis = [];
+  for (const e of cx.querySelectorAll(ANCORAS_CHAT)) {
+    const r = e.getBoundingClientRect();
+    if (r.top >= c.bottom) break;                          // daqui para baixo, nada mais à vista (a ordem da página)
+    if (r.bottom <= c.top || !r.height) continue;          // acima da vista (ou sem altura)
+    if (e.dataset.id) vis.push({e, id: e.dataset.id, top: r.top - c.top});
+    if (vis.length >= ANCORAS_MAX) break;
+  }
+  const fica = vis.filter(a => !vis.some(o => o !== a && a.e.contains(o.e)));
+  return [...fica.filter(a => a.top >= 0), ...fica.filter(a => a.top < 0)].map(({id, top}) => ({id, top}));
+}
+function voltarAncora(cx, lista, topo) {
+  cx.scrollTop = topo;
+  if (!lista || !lista.length) return;
+  const todos = [...cx.querySelectorAll(ANCORAS_CHAT)];
+  for (const a of lista) {
+    const e = todos.find(x => x.dataset.id === a.id);
+    if (!e) continue;
+    const d = e.getBoundingClientRect().top - cx.getBoundingClientRect().top - a.top;
+    if (Math.abs(d) >= 1) cx.scrollTop = cx.scrollTop + d;
+    return;
+  }
+}
 const pertoDoFim = el => el.scrollHeight - el.scrollTop - el.clientHeight < 90;
 let msgsNoFim = true;   // 07/12: a leitura está no fim (a rolagem e o desenho no fim guardam): a caixa que cresce não esconde a última bolha
 
@@ -6768,7 +6824,10 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   // 04/12: o @ (arroba.js): o balão do Arthur sem a marca e com o "Para @…" e, logo depois dele, a resposta de cada sessão
   // marcada (o balão dela citando a pergunta, que o grupo.js desenha, ou o bloco "Respostas à pergunta de HH:MM"). Só
   // cópias: as linhas que entraram não mudam (as locais entram por referência no Chat.montar)
-  const linhas = window.Arroba ? Arroba.injetar(linhas0, s) : linhas0;
+  const linhasAr = window.Arroba ? Arroba.injetar(linhas0, s) : linhas0;
+  // slack 28/12 (slack.js): as DMs do Slack da central (o s.slack), pela chegada, depois do filtro dos bastidores; as que
+  // chegaram antes da fala mais velha mostrada no «+N», e a linha da leitura parada no fim. Sem o s.slack, a mesma lista
+  const linhas = window.Slack ? Slack.injetar(linhasAr, s, {central: ehCentral(s), agora: Date.now()}) : linhasAr;
   if (window.Reacoes) Reacoes.preparar(s, window.Arroba ? Arroba.paraReacoes(linhas) : linhas);   // 12/11: as reações de cada balão (a lista do PC e as minhas andando); 04/12: sem as respostas do @ (são de outra conversa)
   // fixar
   if (window.FixadasMsg) FixadasMsg.pintar(s, window.Arroba ? Arroba.paraReacoes(linhas) : linhas);   // 07/12: as fixadas da central, os selos e a faixa (sem as respostas do @, como as reações)
@@ -6785,8 +6844,9 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   // "seguida" do desenharLinha e o lado das reações); o grupo registra a cópia dele no linhasNaTela (o menu e o responder)
   const gr = window.Grupo ? {central: ehCentral(s), horaDe, aberto: id => abertos.has(id), registrar: l => linhasNaTela.set(l.id, l)} : null;
   const vista = l => gr ? Grupo.vista(l, gr) : l;
+  const sk = window.Slack ? {aberto: id => abertos.has(id), registrar: l => linhasNaTela.set(l.id, l), agora: Date.now()} : null;   // slack 28/12
   const html = linhas.map((l, i) => {
-    let h = (window.Arroba && Arroba.linha(l)) || (gr && Grupo.linha(l, linhas[i - 1], gr)) || desenharLinha(l, vista(linhas[i - 1]), s);
+    let h = (window.Arroba && Arroba.linha(l)) || (sk && Slack.linha(l, linhas[i - 1], sk)) || (gr && Grupo.linha(l, linhas[i - 1], gr)) || desenharLinha(l, vista(linhas[i - 1]), s);
     if (window.Arroba) h = Arroba.enfeitar(h, l);
     return window.Reacoes ? Reacoes.enfeitar(h, vista(l)) : h; }).join("")
     || `<div class="empty">Nada na conversa ainda.</div>`;
@@ -6795,11 +6855,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   if (html === assinaturaChat && !paraOFim) return;
   // 07/12: msgsNoFim = a leitura estava no fim antes da caixa de baixo crescer (o pertoDoFim já mede a caixa menor)
   const fim = paraOFim || !assinaturaChat || pertoDoFim(caixa) || msgsNoFim;
-  let ancora = null;
-  if (!fim) {   // a primeira mensagem visível e onde ela estava
-    const el = [...caixa.querySelectorAll("[data-id]")].find(x => x.offsetTop + x.offsetHeight > caixa.scrollTop);
-    if (el) ancora = {id: el.dataset.id, d: el.offsetTop - caixa.scrollTop};
-  }
+  const topo = caixa.scrollTop, ancoras = fim ? null : ancorasDe(caixa);   // slack 28/12 (o cético do P3): a âncora da leitura
   // a tabela larga e o bloco de código ficam na coluna em que estavam (0.8.9: voltavam ao começo a cada atualização)
   const rolos = {};
   for (const el of caixa.querySelectorAll(".md-rolo, .md-codigo pre, .md-tab.alta")) {
@@ -6809,6 +6865,7 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
     rolos[linha.dataset.id + "#" + i] = [el.scrollLeft, el.scrollTop];
   }
   caixa.innerHTML = html;
+  if (window.Slack) Slack.enfeitarDom(caixa);   // slack 28/12 (o cético do P3): os balões do Slack por nós DOM (só textContent), antes dos links
   if (window.Links) Links.enfeitarDom(caixa); if (window.Lapis) Lapis.enfeitarDom(caixa);   // 04/12: links como botão e o lápis nas fotos
   if (window.Manda) Manda.enfeitarDom(caixa);   // manda 14/12: «Manda / Não manda» embaixo do balão do Hokage que pede
   if (vivoChat) vivoChat.enfeitarDom(caixa);   // vivo 18/12: cada lugar de bloco vivo vira o bloco (o mesmo nó entre os desenhos: o que ele mexeu fica)
@@ -6823,10 +6880,9 @@ function desenharMensagens(s, paraOFim = false, forcar = false) {
   const ultima = msgs.length ? msgs[msgs.length - 1].id : "";
   if (fim) { caixa.scrollTop = caixa.scrollHeight; novas = 0; msgsNoFim = true; }
   else {
-    const el = ancora && [...caixa.querySelectorAll("[data-id]")].find(x => x.dataset.id === ancora.id);
-    if (el) caixa.scrollTop = el.offsetTop - ancora.d;
+    voltarAncora(caixa, ancoras, topo);
     if (ultima !== ultimaMsg) {   // as falas novas (do Claude ou de outra sessão; as linhas de ferramenta não contam)
-      const i = msgs.findIndex(l => l.id === ultimaMsg), fala = l => l.de === "claude" || l.de === "sessao" || !!(gr && Grupo.origemDe(l, gr));   // 04/12: e a de outra sessão digitada na central
+      const i = msgs.findIndex(l => l.id === ultimaMsg), fala = l => l.de === "claude" || l.de === "sessao" || l.de === "slack" || !!(gr && Grupo.origemDe(l, gr));   // 04/12: e a de outra sessão digitada na central; slack 28/12: e a DM do Slack
       novas += i < 0 ? (fala(msgs[msgs.length - 1]) ? 1 : 0) : msgs.slice(i + 1).filter(fala).length;
     }
   }
@@ -7075,8 +7131,8 @@ function desenharLinha(l, ant, s) {
   }
   if (docs.length) corpo += docs.map(d => cartaoDoc(d, s ? s.pc : "")).join("");
   else if (eu && (l.pdfNome || l.mime === "application/pdf")) corpo += `<span class="chip-foto">📄 ${esc(l.pdfNome || "PDF")}</span>`;
-  if (citada.cita) corpo = `<button class="cita-balao" data-cita-hora="${esc(citada.cita.hora)}" data-cita-trecho="${esc(citada.cita.trecho)}">`
-    + `<b>${esc(citada.cita.nome === "minha mensagem" ? "Você" : citada.cita.nome)}</b><span>${esc(citada.cita.trecho)}</span></button>` + corpo;
+  if (citada.cita) corpo = `<button class="cita-balao" data-cita-hora="${esc(citada.cita.hora)}" data-cita-trecho="${esc(citada.cita.trecho)}"${citada.cita.slack ? ` data-cita-id="${esc(citada.cita.slack.id)}"` : ""}>`   // slack 28/12: a resposta a um balão do Slack acha ele pelo id
+    + `<b>${esc(citada.cita.nome === "minha mensagem" ? "Você" : citada.cita.nome)}</b><span>${esc(citada.cita.slack && window.Slack ? Slack.plano(citada.cita.trecho) : citada.cita.trecho)}</span></button>` + corpo;   // slack 28/12: o trecho do Slack sem as marcas (*negrito*, :emoji:)
   const texto = citada.texto;
   // vivo 18/12: a fala do Claude com bloco vivo (o HTML com o lugar de cada bloco; ela não recolhe no «Ler mais», o bloco
   // fica à vista) e a minha decisão [Decisão …] como o selo curto do Konoha
@@ -7307,9 +7363,20 @@ let gestoBalao = null, arrastouBalao = 0;
 function nomeDe(l) {
   if (l.grupo) return l.grupo.tipo === "sessao" ? `sessão ${l.grupo.nome}` : l.grupo.nome;   // 04/12: o balão de grupo (grupo.js)
   return l.de === "eu" ? "minha mensagem" : l.de === "sessao" ? `sessão ${l.nome || "outra"}` : "Claude"; }
+// slack 28/12 (o cético do P3): o ↩ num balão do Slack só com o "responde" do bloco (o PC o manda quando o P2 entrar nele:
+// a central entende a marca e o balão do PC também tem o ↩; §20 do contrato). Sem ele, o menu não mostra o «↩ Responder» e o
+// arrasto não começa; os outros balões, como sempre
+const podeResponder = l => !(l && l.de === "slack") || !!(window.Slack && Slack.respondivel(l));
 function responderA(id) {
   const l = linhasNaTela.get(id);
   if (!l || !aberta) return;
+  if (l.de === "slack") {   // slack 28/12: a resposta a um balão do Slack (o texto da seção «resposta» do slack-chat-casos.json)
+    if (!podeResponder(l)) return;   // (o cético do P3) só com o "responde" do bloco: o P2 no PC
+    const c = window.Slack ? Slack.citando(l) : null;
+    if (!c) return avisar("dAviso", "Esta mensagem do Slack não tem como ser citada (falta o canal ou a hora dela).", {erro: true, ...chatAviso()});
+    citando = c; desenharCitando(); $("texto").focus();
+    return;
+  }
   const eu = l.de === "eu" && !l.grupo, texto = l.grupo ? l.grupo.texto : eu ? Chat.separarCitacao(l.texto).texto : (l.texto || "");   // 04/12: o balão de grupo cita o texto sem o prefixo
   const fotos = !eu ? (l.fotos || []) : [], minis = eu ? [].concat(l.minis || l.mini || (l.pedido && miniaturas[l.pedido]) || []) : [];
   const resumo = texto || (l.enquete ? "Enquete: " + l.enquete.perguntas[0].pergunta : l.permissao ? l.permissao.titulo : "");
@@ -7328,12 +7395,14 @@ function desenharCitando() {
   el.innerHTML = !citando ? "" : `<div class="q"><b>${esc(citando.nome)}</b><span>${esc(citando.texto)}</span></div>`
     + (citando.mini ? `<img src="${esc(citando.mini)}" alt="">` : "")
     + `<button class="x" data-cancelar-cita aria-label="Cancelar a resposta">✕</button>`;
+  if ($("melhorar")) $("melhorar").classList.toggle("hidden", melhorarEscondido(sessaoAberta()));   // slack 28/12: o ✨ some com a citação do Slack (e volta sem ela)
   ajustarCaixa();
 }
 function naoCitar() { citando = null; desenharCitando(); }
 function irParaCitada(botao) {
   const cita = {hora: botao.dataset.citaHora, trecho: botao.dataset.citaTrecho};
-  const l = Chat.acharCitada([...linhasNaTela.values()], cita, horaDe);
+  // slack 28/12: o balão do Slack pelo id da marca (a hora da citação é a do Slack, não a da chegada)
+  const l = botao.dataset.citaId ? linhasNaTela.get(botao.dataset.citaId) || null : Chat.acharCitada([...linhasNaTela.values()], cita, horaDe);
   const el = l && [...$("dMsgs").querySelectorAll(".linha-msg[data-id]")].find(x => x.dataset.id === l.id);
   if (!el) return avisar("dAviso", "A mensagem citada é mais antiga do que as que estão aqui.", chatAviso());
   el.scrollIntoView({block: "center", behavior: "smooth"});
@@ -7343,6 +7412,8 @@ function irParaCitada(botao) {
 function abrirMenuBalao(linha) {
   const m = $("dMenuBalao"), r = linha.querySelector(".bolha").getBoundingClientRect();
   m.dataset.id = linha.dataset.id;
+  const rb = m.querySelector('[data-menu="responder"]');
+  if (rb) rb.classList.toggle("hidden", !podeResponder(linhasNaTela.get(linha.dataset.id)));   // slack 28/12: o ↩ do Slack só com o P2 no PC
   if (window.Sobras) Sobras.noMenu(linha);   // entrega 5: o ✨ Sugerir respostas, só na fala do Claude (antes de medir o menu)
   // fixar
   if (window.FixadasMsg) FixadasMsg.noMenu(linha, m);   // 07/12: Fixar / Desafixar / OK (antes de medir o menu)
@@ -7369,6 +7440,7 @@ function moverBalao(e) {
     if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { clearTimeout(g.longo); gestoBalao = null; return; }   // rolagem
     if (dx < -10) { clearTimeout(g.longo); gestoBalao = null; return; }
     if (dx <= 12 || dx < Math.abs(dy) * 1.5) return;
+    if (!podeResponder(linhasNaTela.get(g.linha.dataset.id))) { clearTimeout(g.longo); gestoBalao = null; return; }   // slack 28/12: o balão do Slack sem o ↩ não anda
     clearTimeout(g.longo); g.modo = "arrastar"; g.linha.classList.add("arrastando");
     try { g.linha.setPointerCapture(g.id); } catch {}
   }
@@ -7416,7 +7488,14 @@ async function mandar() {
     if (!lt.ok) return avisar("dAviso", lt.msg, {erro: true, sessao: aberta.id});
     texto = lt.texto;
   }
-  const total = Chat.comCitacao(citando ? citando.cita : "", texto).length;   // o que vai ao PC: com a citação
+  // slack 28/12: a resposta a um balão do Slack leva a marca da mensagem antes do texto dele (Slack.comMarca) e vai SEMPRE
+  // direto: o ✨ Melhorar reescreveria a marca (como o lote e o @)
+  const slackCita = !!(citando && citando.slack && window.Slack), citaSlack = slackCita ? {...citando} : null;   // a cópia: o naoCitar apaga o citando antes do corpo
+  const comMarca = t => citaSlack ? Slack.comMarca(citaSlack, t) : t;
+  // slack 29/12 (o cético do 2º PR): a citação que já estava na caixa quando a mensagem foi conferida como apagada não sai (o
+  // servidor do PC recusa com a mesma frase); o texto e a citação ficam na caixa
+  if (citaSlack && typeof Slack.citacaoApagada === "function" && Slack.citacaoApagada(citaSlack, sessaoAberta())) return avisar("dAviso", Slack.CITA_APAGADA, {erro: true, sessao: aberta.id});
+  const total = Chat.comCitacao(citando ? citando.cita : "", comMarca(texto)).length;   // o que vai ao PC: com a citação
   if (total > 4000) return avisar("dAviso", `A mensagem tem ${total.toLocaleString("pt-BR")} letras${citando ? " com a citação" : ""}; o PC entrega até 4.000. Encurte ou divida em duas.`, {erro: true, sessao: aberta.id});
   sumirAviso("micinfo-texto");
   if (window.Arroba && Arroba.tirarAvisoApagada) Arroba.tirarAvisoApagada();   // 07/12: o "responda no PC" do @ não fica depois do envio
@@ -7433,10 +7512,11 @@ async function mandar() {
   if (window.CaixaTexto) CaixaTexto.mandou(texto);   // caixa 12/12 (o do PC): a caixa saiu, o cartão e a espera de antes caem
   if (eraLote) { loteLigado = false; desenharLote(); }   // depois de mandar, a chave desliga (como no Konoha)
   limparAnexos(); naoCitar(); ajustarCaixa();
-  const corpo = Chat.comCitacao(cita, texto || (ims.length > 1 ? "Seguem as imagens." : "Segue a imagem."));
+  const corpo = Chat.comCitacao(cita, comMarca(texto || (ims.length > 1 ? "Seguem as imagens." : "Segue a imagem.")));   // slack 28/12: a marca antes do texto
   if (ar && ar.envios.length) Arroba.encaminhar(ar);   // 04/12: uma cópia por sessão marcada, com id fixo (repetir não duplica); os chips se apagam
-  if (ims.length > 1) return enviarVarias(corpo, ims, pv, direto);
-  await enviarMensagem(corpo, ims[0] || null, pv, direto);
+  // slack 28/12: a resposta a um balão do Slack vai SEMPRE direto (o ✨ Melhorar reescreveria a marca)
+  if (ims.length > 1) return enviarVarias(corpo, ims, pv, direto || slackCita);
+  await enviarMensagem(corpo, ims[0] || null, pv, direto || slackCita);
 }
 
 // Várias imagens (agente 0.8.2): cada uma sobe num pedido "anexo" {grupo, ordem, total}, uma por vez, com o andamento
@@ -8537,6 +8617,7 @@ async function desenharTudo(voltou) {
   const digitando = ativo && ["tarefaTexto", "tarefaData", "tarefaHora"].includes(ativo.id);
   vigiarOrdem();   // 16/11: antes do desenho (a ordem que o PC já publicou não passa pela tela com os movimentos por cima)
   desenharPcs(); desenharSessoes(); desenharInicio(); desenharFeed(); desenharComandos(); desenharAiRats();
+  if (window.Lado) Lado.pintar(Lado.juntar(pcsDeVerdade(), {painel: painelDe, online}));   // lado 29/12: a chave «Seazone | Pessoal» e o Pessoal só em número (lado.js), do hoje.painel.pessoal do PC; sem ele, a chave some
   lembrarMaestro();
   desenharComputadores();
   desenharVpsAtividade();                  // pro-103: o painel aberto se refaz, com o cartão aberto
@@ -9763,11 +9844,6 @@ const dcPendentes = () => dcJuntar().lotes.filter(l => !dcMandado(l));
 let btAssin = "";
 const btJuntar = () => temV24() && window.Batelada ? dcJuntar() : {lotes: [], respondidos: [], erros: []};
 const btPendentes = () => btJuntar().lotes.filter(l => !dcMandado(l));
-function blocoBatelada() {
-  if (!temV24() || !window.Batelada) return "";
-  const pend = btPendentes();
-  return pend.length ? Batelada.htmlBloco({lotes: pend}, {vistos: dcVistos}) : "";
-}
 function abrirBatelada(chaveLote = "") {
   if (!temV24() || !window.Batelada) return;
   if (chaveLote) return abrirDecisoes(chaveLote);   // um lote: abre as Decisões nele (o toque no cartão)
@@ -9808,6 +9884,8 @@ function desenharAldeiaDoChat() {
   else {
     const n = btPendentes().length;
     $("dBateladaN").textContent = n; $("dBateladaN").classList.toggle("hidden", !n);
+    // 29/12 (o cético do pedido): o nome do 🍃 diz quantos lotes esperam (a «Batelada» saiu do nome)
+    $("dBatelada").setAttribute("aria-label", n ? `Abrir as Decisões: ${n} ${n === 1 ? "lote esperando" : "lotes esperando"} você` : "Abrir as Decisões");
     // 07/12: o fundo escolhido (fundo.js). No pergaminho, sem o sol e o selo: as falas passam por cima do fundo inteiro
     // (o kakejiku com "muito vazio atrás do texto"; a conferência dos prints viu o selo atrás da linha de aviso)
     // 20/12 (o print do chat do Kazekage): a vila do Kage da conversa, pelo PC dela (o Hokage no WIN, Konoha; o Kazekage no
@@ -10674,15 +10752,18 @@ function mostrarAba(nome) {
   desenharAldeiaTopo();
 }
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => mostrarAba(b.dataset.tab)));
-$("gear").addEventListener("click", () => mostrarAba(aba === "Ajustes" ? "Inicio" : "Ajustes"));
+// (29/12, a reconferência do lado Pessoal) com a vista Pessoal à frente, o ⚙ leva ao Ajustes mesmo quando a última aba era o
+// Ajustes (antes caía no Início); a volta à Seazone é do clique no cabeçalho (lado.js)
+$("gear").addEventListener("click", () => {
+  const doPessoal = !!(window.Lado && Lado.lado && Lado.lado() === "pessoal");
+  mostrarAba(aba === "Ajustes" && !doPessoal ? "Inicio" : "Ajustes");
+});
 // Início: cada bloco leva à aba (com o filtro certo), à conversa ou ao detalhe
 $("tabInicio").addEventListener("click", e => {
   if (e.target.closest("a")) return;
   const at = e.target.closest("[data-atualizar]");
   if (at) return atualizarAgora();
-  if (temV24()) {   // v24: as Decisões, as Entregas, os Meus pedidos e o Rodar do Para você
-    const bt = e.target.closest("[data-bt='abrir']");
-    if (bt) return abrirBatelada(bt.dataset.chave || "");
+  if (temV24()) {   // v24: as Decisões, as Entregas, os Meus pedidos e o Rodar do Para você (29/12: a Batelada saiu do Início)
     const dc = e.target.closest("[data-dc-acao='abrir']");
     if (dc) return abrirDecisoes(dc.dataset.dcChave || "");
     if (e.target.closest("[data-rv-abrir]")) return abrirTela24("revisoes");   // 13/11: ✓ Revisões
@@ -11049,6 +11130,9 @@ $("dMsgs").addEventListener("pointercancel", soltarBalao);
 if (window.Personagens) Personagens.ligar(document);   // personagens 08/12: o CSS da aura e a reserva das imagens novas
 if (window.Grupo) Grupo.ligar({doc: document, msgs: $("dMsgs"), sessoes: todasSessoes, abrir, personagemDe, porNome: personagemPorNome,   // personagens 08/12; 18/12: e pelo "nomes"
   avisar: avisoChat, arrastouHa: () => Date.now() - arrastouBalao});
+// slack 28/12 (slack.js): o «+N» do Slack que abre e fecha, o «Copiar link» e a foto que não abriu (fica nas iniciais)
+if (window.Slack) Slack.ligar({doc: document, msgs: $("dMsgs"), avisar: avisoChat, arrastouHa: () => Date.now() - arrastouBalao,
+  redesenhar: () => { if (aberta) desenharDetalhe(); }});
 if (window.Reacoes) Reacoes.ligar({doc: document, win: window, menu: $("dMenuBalao"), msgs: $("dMsgs"), rpc, store,
   avisar: (msg, o) => avisar("dAviso", msg, {...o, ...chatAviso()}), redesenhar: () => { if (aberta) desenharDetalhe(); },
   pedidos: () => pedidos, online: () => rede.ok !== false, abrirMenu: abrirMenuBalao, fecharMenu: fecharMenuBalao,
@@ -11254,6 +11338,31 @@ if (window.Sobras) Sobras.ligar({aberta: () => aberta, sessao: () => sessaoAbert
   pcLigado: pc => !!(pcs[pc] && online(pcs[pc])), pcCurto: nomeCurtoPc, rpc, esperarPedido, responder: responderA,
   avisar: (msg, o) => avisar("dAviso", msg, {...o, ...chatAviso()}), foto: () => Marcar.atualFoto(), avisoVisor: Marcar.avisoVisor, blobDe: Marcar.blobDe});
 
+// 29/12 (o Menu arrumado, como o do PC): o «Pedidos na fila» leva ao card Tarefas rodando do Início (o do PC rola até o card
+// Tarefas); sem ele vivo (o retrato velho ou escondido pelo ✕), ao Andamento, que mostra o que roda
+function irParaTarefas() { irParaBloco(tarefasDestino()); }
+// 29/12 (o cético do pedido): o lugar a que o «Pedidos na fila» do Menu leva (o card Tarefas ou o Andamento, o que tem o que
+// mostrar; o que está à vista antes do escondido pelo ✕, que o toque revela), para a nota dizer o lugar de verdade e o item
+// sumir sem nenhum dos dois
+function tarefasDestino() {
+  const ks = ["tarefas", "andamento"].filter(k => $("p-" + k) && $("p-" + k).firstElementChild);
+  return ks.find(k => !$("p-" + k).classList.contains("esp-oculto")) || ks[0] || "";
+}
+// O Início rolado até um bloco (o do Menu): mostrado até sair do Início se estava escondido ou recolhido (o revelar do
+// espaco.js, o mesmo dos links do Para você), com o foco nele
+function irParaBloco(k) {
+  mostrarAba("Inicio");
+  const el = k && $("p-" + k);
+  if (!el || !el.firstElementChild) return;
+  if (espacoTela) espacoTela.revelar(k);
+  window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 12));
+  el.tabIndex = -1; el.focus({preventScroll: true});
+}
+// 29/12 (o cético do pedido; o Menu do PC tem o mesmo, a «chave 8%»): a nota do «Custos» do Menu, o % da chave do IA Hub
+function notaCustos() {
+  const p = document.querySelector('#p-custos .cu-l[data-id="hub"] .cu-pct'), m = p && /(\d+)%/.exec(p.textContent || "");
+  return m ? `chave ${m[1]}%` : "";
+}
 // 07/12: o rodapé de 4, a folha do Menu e o Chat do Hokage (nav_orq.js, especificação B 2.1, 2.5 e 2.8). O Chat abre a
 // conversa da central (a orquestra, a central de um PC ligado com o nome hokage/maestro antes, a última conhecida); sem
 // nenhuma, o #tabChat com o "Reabrir". O Menu é a folha com a busca e as seções onde moram as abas que saíram do rodapé.
@@ -11266,14 +11375,21 @@ if (window.NavOrq) NavOrq.ligar({doc: document, nav: $("nav"), menu: $("menuOrq"
   ultimo: () => kcUltimo() || ultimoParaChat(), online: pc => !!(pcs[pc] && online(pcs[pc])), nome: () => kcNome() || nomeHokage(),   // kages_chat
   abrir: (pc, id) => abrir(pc, id), reabrirHokage: pc => reabrirMaestro(pc), sessoes: () => todasSessoes(), nomeDe: nomeDaSessao,   // 07/12 (F1): a busca acha "hokage"
   alertaContas: () => window.ContasPc && typeof contasIaCtx === "function" ? ContasPc.alerta(pcsDeVerdade(), contasIaCtx(pcsDeVerdade(), agoraRede())) : null,
-  dados: () => ({nWf: Number($("nWf").textContent) || 0, nSessoes: todasSessoes().length, nBatelada: temV24() ? btPendentes().length : 0,
+  lotes: () => temV24() ? dcPendentes().length : 0,   // 29/12: os lotes que esperam você, no selo do Chat (saíram do selo do Início)
+  dados: () => ({nWf: Number($("nWf").textContent) || 0, nSessoes: todasSessoes().length,
     nDecisoes: temV24() ? dcPendentes().length : 0, nEntregasNovas: temV24() ? entItens().filter(x => x.estado === "nova").length : 0, temV24: temV24(),
     temPreferencias: !!prefTela,   // 07/12 (o cético do pedido, F6): as Preferências do Hokage também no Menu (e na busca)
     temChatReserva: !!window.ChatReserva, chatReservaNota: window.ChatReserva ? crNota() : "",   // chat_reserva 11/12: a entrada «🛟 Chat reserva» nas Telas
+    // 29/12 (o Menu arrumado, como o do PC): o Ficar em dia (com o número de hoje), os Pedidos na fila (o card Tarefas) e o fundo em uso
+    temEmDia: !!(window.EmDia && EmDia.estado && EmDia.estado.tem), emDiaNota: window.EmDia && EmDia.estado && EmDia.estado.n ? EmDia.estado.rotulo : "",
+    temTarefas: !!window.Tarefas, fundo: window.Fundo ? Fundo.estado().escolha : "",   // tarefas: o «Pedidos na fila» só com o card
+    tarefasDestino: tarefasDestino(), temCustos: !!($("p-custos") && $("p-custos").firstElementChild), custosNota: notaCustos(),   // 29/12: o lugar de verdade e o Custos
     pcs: pcsDeVerdade().map(p => ({pc: p.pc, nome: nomeCurtoPc(p.pc), modo: window.ContasIa ? ContasIa.modoDe(p, {online, bloco: miaBloco}).rotulo : ""})),
     vps: maquinas().map(p => p.pc), centrais: centraisDoMenu()}),
+  // 29/12: o «Decisões» abre a tela dos lotes (a do 🍃 do chat da central; a «Batelada» saiu do Menu); sem o batelada.js, as Decisões
   acao: (id, arg) => ({workflows: () => mostrarAba("Workflows"), hoje: () => mostrarAba("Hoje"), pedir: () => mostrarAba("Pedir"), copias: () => mostrarAba("Copias"),
-    novidades: () => mostrarAba("Feed"), sessoes: () => mostrarAba("Claude"), batelada: () => abrirBatelada(), decisoes: () => abrirDecisoes(),
+    novidades: () => mostrarAba("Feed"), sessoes: () => mostrarAba("Claude"), decisoes: () => window.Batelada ? abrirBatelada() : abrirDecisoes(),
+    emdia: () => window.EmDia && EmDia.abrir(), tarefas: () => irParaTarefas(), custos: () => irParaBloco("custos"), fundo: () => window.Fundo && Fundo.aplicar(arg),
     entregas: () => abrirTela24("entregas"), revisoes: () => abrirTela24("revisoes"), pedidos: () => abrirTela24("pedidos"), computadores: () => abrirComputadores(""),
     vps: () => temAtividade() ? abrirVpsAtividade(arg) : abrirComputadores(arg), contas: () => window.ContasPc ? ContasPc.ir(arg) : mostrarAba("Contas"),
     ajustes: () => mostrarAba("Ajustes"), mostrar: () => espacoTela && espacoTela.abrirFolha(), atualizar: () => atualizarAgora(),
@@ -11348,7 +11464,9 @@ if (window.CaixaTexto) CaixaTexto.ligar({doc: document, campo: $("texto"), mais:
 // a última fala que não é minha (a do Hokage, do Claude ou de uma sessão no grupo), para o «Responder citando»
 function ultimaFalaDeles() {
   let ult = null;
-  for (const l of linhasNaTela.values()) if (l && l.id && (l.de !== "eu" || l.grupo) && (!ult || (l.t || 0) >= (ult.t || 0))) ult = l;
+  // slack 29/12 (o cético do 2º PR): só a que dá para citar (a do Slack apagada, ou sem o "responde", não tem ↩: o «Responder
+  // citando a última mensagem» diria «citada» sem citar nada)
+  for (const l of linhasNaTela.values()) if (l && l.id && (l.de !== "eu" || l.grupo) && podeResponder(l) && (!ult || (l.t || 0) >= (ult.t || 0))) ult = l;
   return ult;
 }
 // memoria 16/12: o ✕ do painel «Memória» pede ao PC que publica o hoje.painel.memoria (cel_pedir "acao" {"acao": "memoria_fechar", "id", ...})
@@ -11401,6 +11519,7 @@ document.addEventListener("visibilitychange", () => {
 const pvSlackEnviando = () => Object.keys(pvSlack).some(k => estadoSlack(k).fase === "enviando");
 function abrirPeloAviso(d) {
   if (!chave) return;
+  if (window.Lado && Lado.voltar) Lado.voltar();   // lado 29/12: o aviso é da Seazone, a vista do Pessoal sai antes de abrir
   if (d.prazo && popupPrazo) popupPrazo.querFocar(String(d.prazo));   // popup_prazo 21/12: o toque no push do que vence abre o popup no item
   if (window.EstoqueTela && EstoqueTela.aberta()) EstoqueTela.soltar();   // o trem 0.9.0.18: o destino nunca por baixo do Estoque
   // 07/12 (o cético dos fluxos, F3): nem por baixo do Menu (z-index 7) nem da camada "todas as sessões" (z-index 6) da

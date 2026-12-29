@@ -1,0 +1,47 @@
+/* A chave «Seazone | Pessoal» do topo do celular e a vista do Pessoal só em número (lado.js; 29/12/2026, a fase 0 do lado
+   Pessoal; o contrato é o docs/LADO-PESSOAL.md do konoha-local). «Não crie, copie»: o controle segmentado da pílula do
+   Konoha (web/lado.css de lá: dois botões lado a lado num trilho arredondado, o escolhido cheio) e o violeta do Pessoal com
+   🔒 e o rótulo, nunca só a cor; os números grandes copiam os do cartão Contas daqui (algarismos de mesma largura, o rótulo
+   pequeno embaixo em --muted). Só os tokens do app; o violeta com 4,5:1 ou mais sobre o céu escuro. */
+:root{--lado-roxo:#B79CFF;--lado-roxo-cheio:#6E4BD8;--lado-roxo-fundo:rgba(124,92,230,.16);--lado-roxo-borda:rgba(183,156,255,.42)}
+
+.lado-bar{display:flex;gap:4px;margin:-6px 0 12px;padding:3px;border-radius:999px;background:var(--glass);
+  border:1px solid var(--stroke)}
+.lado-bar[hidden]{display:none}
+.lado-op{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;
+  border:0;border-radius:999px;background:transparent;color:var(--muted);font:600 14px/1.2 var(--font);cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.lado-op.on{background:var(--glass-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--stroke-2)}
+.lado-op.lado-pes.on{background:var(--lado-roxo-cheio);color:#fff;box-shadow:none}
+.lado-op:focus-visible{outline:2px solid var(--lado-roxo);outline-offset:2px}
+.lado-cad{font-size:13px}
+.lado-selo{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--coral);color:#fff;
+  font:700 12px/20px var(--font);text-align:center;font-variant-numeric:tabular-nums lining-nums}
+.lado-selo[hidden]{display:none}
+
+/* a vista do Pessoal: no lugar da página da Seazone. Some SÓ a página (o #app, com as abas, o rodapé #nav e o #parear);
+   tudo o que abre por cima (a conversa #detalhe, as telas cheias, o Computadores, os avisos, o popup do que vence e a
+   pílula dele) continua por cima, como por cima da Seazone (29/12, o bloqueante da revisão: o «body > *» de antes
+   escondia o aviso tocado e o popup, e o prazo podia vencer sem ser visto) */
+html[data-lado="pessoal"] body > #app,html[data-lado="pessoal"] body > #nav,
+html[data-lado="pessoal"] body > #parear{display:none!important}
+.lado-vista{display:flex;flex-direction:column;gap:12px;padding:18px 16px 20px;border-radius:18px;background:var(--lado-roxo-fundo);
+  border:1px solid var(--lado-roxo-borda);color:var(--ink)}
+.lado-vista[hidden]{display:none}
+.lado-marca{font:700 12px/1.2 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--lado-roxo)}
+.lado-titulo{margin:0;font:700 22px/1.25 var(--font);color:var(--ink);overflow-wrap:anywhere}
+.lado-vista[data-estado="pronto"] .lado-titulo{color:var(--green)}
+.lado-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lado-num{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--stroke)}
+.lado-n{font:700 28px/1.1 var(--font);color:var(--ink);font-variant-numeric:tabular-nums lining-nums}
+.lado-nr{font:500 13px/1.3 var(--font);color:var(--muted)}
+.lado-vista[data-velho="1"] .lado-n{color:var(--muted)}
+.lado-fazer{margin:0;font:500 15px/1.45 var(--font);color:var(--ink);overflow-wrap:anywhere}
+.lado-nota{margin:0;font:italic 500 13px/1.4 var(--font);color:var(--gold-2);overflow-wrap:anywhere}
+.lado-nota[hidden]{display:none}
+/* «Abra no PC» é aviso, não botão (nada aqui abre o PC): o texto forte em violeta, sem fundo de botão */
+.lado-abra{margin:2px 0 0;color:var(--lado-roxo);font:700 16px/1.3 var(--font)}
+.lado-abra::before{content:"🖥  "}
+.lado-priv{margin:0;font:500 12.5px/1.4 var(--font);color:var(--muted)}
+.lado-volta{align-self:flex-start;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--stroke-2);background:transparent;
+  color:var(--ink);font:600 14px/1.2 var(--font);cursor:pointer}

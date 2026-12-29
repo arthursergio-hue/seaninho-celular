@@ -258,14 +258,20 @@ function menuHtml(info, fixada, pode, pc = "") {
 const fixavel = l => !!l && !!DE_CONTRATO[l.de] && l.de !== "aviso" && !l.permissao && !ID_FORA.test(String(l.id ?? "")) && String(l.id ?? "") !== "";
 
 // A ação do celular (7.3) e o registro otimista que a acompanha.
+// slack_chat 29/12 (a junção; o cético do PR #114): a marca do Slack logo depois da citação («— [slack · canal … · de …] ») é
+// da citação: não vai nem ao trecho nem ao texto da fixada (com o agente de antes, ela ficaria crua no título e na cópia). A
+// citação continua no texto, como sempre (o agente a tira).
+const MARCA_DEPOIS_DA_CITA = /^(\s*↩\uFE0F? Respondendo a \([^)]*\): ".*?" — )\[slack · canal [CDG][A-Z0-9]{6,15} · ts \d{10}\.\d{6} · thread (?:\d{10}\.\d{6}|-) · de (?:[UBW][A-Z0-9]{6,15}|-)\][ \t]*/s;
+const semMarcaSlack = t => String(t ?? "").replace(MARCA_DEPOIS_DA_CITA, "$1");
 function acaoDe(op, info, extra = {}) {
-  const texto = String(info.texto ?? "");
+  const texto = semMarcaSlack(info.texto);
+  // slack_chat 28/12: a marca do Slack depois da citação já saiu (o semMarcaSlack); o trecho é o texto sem a citação
   const vis = umaLinha(texto.replace(/^\s*↩\uFE0F? Respondendo a \([^)]*\): ".*?" — /s, "").replace(/^\s*\[(imagem|pdf): [^\]]*\]\s*$/gm, " "));
   // o agente grava "m:<id do balão>" (3.6): a minha fala (o uuid da linha), a imagem "i:…", o PDF "d:…" ganham o "m:"
   const idMsg = String(info.msg ?? info.id ?? "");
   const a = {acao: "fixada", op, msg: idMsg && !idMsg.startsWith("m:") ? "m:" + idMsg : idMsg, de_msg: DE_CONTRATO[info.de] || info.de_msg || "",
     t_msg: num(info.t) ?? num(info.t_msg) ?? 0, hora_msg: info.hora_msg || horaDe(info.t ?? info.t_msg),
-    trecho: cortar(info.trecho ?? vis, TRECHO), texto: [...(info.texto_inteiro ?? texto)].slice(0, TEXTO_MAX).join("")};
+    trecho: cortar(info.trecho ?? vis, TRECHO), texto: [...(info.texto_inteiro != null ? semMarcaSlack(info.texto_inteiro) : texto)].slice(0, TEXTO_MAX).join("")};
   if (extra.alvo) a.alvo = extra.alvo;
   if (extra.substituir) a.substituir = true;
   return a;

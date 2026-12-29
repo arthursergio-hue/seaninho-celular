@@ -54,8 +54,8 @@ const TX = {
   conecteNoKonoha: "conecte pelo Konoha (🔌)",
   conectarLink: "o 🔌 abre no seu navegador o login do Tailscale que o {por} pediu (o mesmo «Abrir o login» do cartão da VPS)",
   // 19/12: o Falar com o Raikage não depende mais do Tailscale do PC (vai à central da Kumo, direto); o que volta com a VPS
-  // conectada pelo PC é a leitura da fila e do custo
-  filaVolta: "A fila e o custo voltam com a VPS conectada",
+  // conectada pelo PC é a leitura da fila (29/12: o custo da semana saiu daqui e foi ao cartão Custos do Início)
+  filaVolta: "A fila volta com a VPS conectada",
   desligado: v => `o ${v} está desligado`,
   semCentral: v => `sem central no ${v}`,
   centralFechada: v => `a central do ${v} não está entre as sessões abertas`,
@@ -299,23 +299,25 @@ function secaoKage(p, ctx) {
 }
 // A linha da máquina para o resto do card: o Maquinas.normalizar da linha (null sem máquina)
 const maquinaDe = row => { const Mq = MQ(); return row && Mq ? Mq.normalizar(row) : null; };
-// O painel da aba Kumo: o cartão (como o dos PCs: o nome, o selo VPS, o estado, a fila, o custo e o visto), a seção do
-// Raikage (a vila, a linha do Kage, o Falar e o Conectar) e a Atividade da VPS de sempre.
+// O painel da aba Kumo: o cartão (como o dos PCs: o nome, o selo VPS, o estado, a fila e o visto), a seção do Raikage (a
+// vila, a linha do Kage, o Falar e o Conectar) e a Atividade da VPS de sempre.
 // 19/12 (§8.2): o Raikage é a central que a Kumo publica (o kageDoPc com o ctx.kage, o kageInfo da página), como o Kage de
 // um PC; o 🔌 Conectar (o login do Tailscale do PC que lê a VPS) e a Atividade ficam, e explicam só a fila e o custo
+// 29/12 (custos; o Arthur: «essa parte de custos junta elas para um lugar só»): o «custo da semana» saiu daqui e foi ao
+// cartão «💰 Custos» do Início (custos.js, com a mesma conta: o custoSemana, só com a leitura fresca), como no PC
 function painelKumo(row, ctx) {
   ctx = ctx || {};
   const agora = ctx.agora || Date.now(), m = maquinaDe(row);
   if (!m || !m.pc) return "";
-  // a fila e o custo só com a leitura fresca: a fila de 5 h atrás não aparece como a de agora (15/12, o cético)
-  const e = estadoVps(m, agora, ctx.pcsMapa), f = e.fresco ? filaVps(m, agora) : null, c = e.fresco ? custoSemana(m, agora) : null;
+  // a fila só com a leitura fresca: a fila de 5 h atrás não aparece como a de agora (15/12, o cético)
+  const e = estadoVps(m, agora, ctx.pcsMapa), f = e.fresco ? filaVps(m, agora) : null;
   const k = kageDoPc({pc: m.pc}, typeof ctx.kage === "function" ? ctx.kage(row) : null), pc = esc(m.pc);
   const cls = {ok: "", lento: " ci-s-lento", fora: " ci-s-fora", sem: ""}[e.cor] || "";
   const pe = [e.visto ? TX.visto(e.visto) : e.tentado ? TX.tentado(e.tentado) : "", e.direto ? TX.direto : e.fonte ? TX.pelo(e.fonte) : ""].filter(Boolean).join(" · ");
   const card = `<div class="ci ci-${e.cor === "sem" ? "off" : e.cor} kg-kumo" data-pc="${pc}" data-vila="kumo" data-estado="${esc(e.estado)}">`
     + `<div class="ci-cab"><b class="ci-nome" title="${pc}">${esc(VILAS.kumo.curto)}</b><span class="ci-modo m-vps">${esc(TX.vps)}</span></div>`
     + `<div class="ci-l2"><i class="ci-ponto"></i><span class="ci-l2t${cls}">${esc(e.frase)}</span></div>`
-    + (f ? `<div class="kg-num">${esc(linhaFila(f))}</div>` : "") + (c ? `<div class="kg-num">${esc(linhaCusto(c))}</div>` : "")
+    + (f ? `<div class="kg-num">${esc(linhaFila(f))}</div>` : "")
     + (pe ? `<div class="ci-pe"><span class="ci-visto">${esc(pe)}</span></div>` : "") + `</div>`;
   let conectar = "", nota = "";
   // 19/12 (a revisão): na VPS direta (o agente da Kumo publica sozinho, e o banco cala o leitor do PC enquanto a chave dela

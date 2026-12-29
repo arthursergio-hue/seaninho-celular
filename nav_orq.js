@@ -4,8 +4,9 @@
 //
 // "Não crie, copie": cada parte imita uma referência real.
 // - O MENU é o Menu da Orquestradora do PC trazido para baixo, onde o polegar alcança: konoha-local\web\telas.js 676-753
-//   (as seções Telas / A vila / …, a busca "Buscar tela ou sessão…", as sessões na busca, "Nada com esse nome.", o item que
-//   ainda não existe apagado com a nota) e 746-750 (setas e Enter andam pela lista); o CSS do app.css 321-330 (.menu-busca,
+//   (as seções, desde 29/12 «Ir para / Telas / Contas e máquinas / Ajustes», como a paleta de comandos do VS Code e o Cmd+K
+//   do Linear; a busca "Buscar tela ou sessão…", as sessões na busca, "Nada com esse nome.", o item que ainda não existe
+//   apagado com a nota, no fim do grupo) e 746-750 (setas e Enter andam pela lista); o CSS do app.css 321-330 (.menu-busca,
 //   .menu-secao, .menu-item, a nota à direita em números tabulares); o desenho em konoha-local\design\DIRECAO.md 222-225
 //   (Raycast, action panel: busca em cima, itens em seções). No celular vira folha que sobe de baixo, como a folha do
 //   próprio app (#folhaFundo, index.html .folha / .pega) e a sheet do iOS com o puxador (Apple HIG, sheets: grabber).
@@ -57,7 +58,7 @@ const ICONES = {
 function rodapeHtml() {
   return `<nav id="nav" class="hidden">
   <button data-tab="Inicio" class="on">${ICONES.inicio}<span>Início</span><span class="n hidden" id="nInicio"></span></button>
-  <button data-tab="Chat">${ICONES.chat}<span>Chat</span><span class="n hidden" id="nChat"></span></button>
+  <button data-tab="Chat">${ICONES.chat}<span>Chat</span><span class="n hidden" id="nChat"></span><span class="n lote hidden" id="nChatLote"></span></button>
   <button data-tab="Contas">${ICONES.contas}<span>Contas</span><span class="n ponto hidden" id="nContas"></span></button>
   <button data-tab="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menuOrq">${ICONES.menu}<span>Menu</span><span class="n hidden" id="nWf"></span><span class="hidden" id="nAsk" style="display:none"></span></button>
 </nav>`;
@@ -163,48 +164,82 @@ function conversaVisivel(s) {
 // as falas novas da sessão s desde a vista, na conversa que o chat mostra
 const naoLidasDe = (s, vistoId, vistoT) => naoLidas(conversaVisivel(s), vistoId, vistoT);
 
-// As seções do Menu (telas.js 680-701, no vocabulário daqui). dados: {nWf, nSessoes, nBatelada, nDecisoes, nEntregasNovas,
-// temV24, temPreferencias, prefResumo, temChatReserva, chatReservaNota, pcs: [{pc, nome, modo}], vps: [pc], centrais (14/12: ver secaoHokage)}. Item: {id, icone, texto, nota, arg?, apagado?, notaApagado?}.
+// As escolhas de fundo que o ⚙ › Aparência já tem (fundo.js: ESCOLHAS e ROTULO), no Menu como as do Menu do PC (telas.js:
+// «Automático, pela hora», «Dia na folhagem», «Noite de gravura»), com o nome do celular
+const FUNDOS = [["auto", "🌗", "Automático, pela hora"], ["dia", "☀", "Vila de dia"], ["noite", "🌙", "Vila de noite"], ["pergaminho", "📜", "Pergaminho"]];
+// As seções do Menu. dados: {nWf, nSessoes, nDecisoes, nEntregasNovas, temV24, temPreferencias, prefResumo, temChatReserva,
+// chatReservaNota, temEmDia, emDiaNota, temTarefas, tarefasDestino ("tarefas" | "andamento" | ""), temCustos, custosNota,
+// fundo, pcs: [{pc, nome, modo}], vps: [pc], centrais (14/12: ver
+// secaoHokage)}. Item: {id, icone, texto, nota, arg?, busca?, fica?, apagado?, notaApagado?}.
 // 07/12 (o cético do pedido, F6): como no Menu do Konoha (telas.js:687 e :693), a busca acha "Preferências" (só com o
 // módulo na página), "Contas" (os itens de cada PC dizem "Contas e IA") e "pergaminho"/"fundo" (a Aparência)
+// 29/12 (pedido do Arthur, 09h04: «Deixa esse menu mais organizadinho e tire a batelada e as faixas de iA também»): o mesmo
+// desenho do Menu do PC, copiado da paleta de comandos do VS Code e do Cmd+K do Linear: grupos curtos com título, na ordem
+// de uso («Ir para», «Telas», «Contas e máquinas», «Ajustes»), a nota à direita, nenhum item repetido e nada morto no meio
+// (o apagado vai para o fim do grupo). Saiu a «Batelada»: o «Decisões» abre a tela dos lotes (a do 🍃 do chat da central),
+// e a busca por «batelada» e «lote» acha ele. O celular não tem as faixas de uso de IA, o Planejador, a Apresentação nem as
+// Conexões, e por isso não as mostra; o que só ele tem (Workflows, Hoje, Pedir, Cópias, Novidades, o chat reserva, as
+// Revisões, os Meus pedidos, o Computadores, a VPS, os Blocos do Início e o Atualizar agora) fica no grupo do mesmo jeito.
 function secoes(dados) {
   const d = obj(dados) ? dados : {};
   const n = v => Math.max(0, Math.floor(Number(v) || 0));
   const nota = v => (n(v) ? String(n(v)) : "");
   const v24 = !!d.temV24;
   const dep = it => (v24 ? it : {...it, apagado: true, notaApagado: NOTA_V24});
-  const ne = n(d.nEntregasNovas);
+  const vivosPrimeiro = its => [...its.filter(i => !i.apagado), ...its.filter(i => i.apagado)];   // nada morto no meio do caminho
+  const ne = n(d.nEntregasNovas), nd = n(d.nDecisoes);
+  // 29/12 (o cético do pedido): o «Pedidos na fila» diz o lugar a que leva de verdade (o card Tarefas ou o Andamento do Início)
+  // e some sem nenhum dos dois; a página de antes (sem o tarefasDestino) segue com o «no card Tarefas» de sempre
+  const destino = d.tarefasDestino === undefined ? (d.temTarefas ? "tarefas" : "") : txt(d.tarefasDestino);
+  const notaFila = {tarefas: "no card Tarefas", andamento: "no Andamento"}[destino] || "";
+  const irPara = [
+    // o que chegou enquanto você não olhava (emdia.js: a folha do «Em dia» do chat da central), com o número de hoje
+    ...(d.temEmDia ? [{id: "emdia", icone: "📥", texto: "Ficar em dia", nota: txt(d.emDiaNota), busca: "em dia novidades chegou"}] : []),
+    // os lotes de decisões do Hokage: a tela dos lotes (a do 🍃 do chat da central), com os que esperam («2 esperando», a
+    // frase do Menu do PC)
+    dep({id: "decisoes", icone: "🗳", texto: "Decisões", nota: nd ? `${nd} esperando` : "nada esperando", busca: "batelada lote lotes pendentes"}),
+    // a fila do Hokage: o card Tarefas rodando do Início (tarefas.js), como o «Pedidos na fila» do PC
+    ...(notaFila ? [{id: "tarefas", icone: "⏱", texto: "Pedidos na fila", nota: notaFila, busca: "tarefas rodando fila andamento"}] : []),
+    dep({id: "entregas", icone: "📦", texto: "Entregas", nota: ne ? (ne === 1 ? "1 nova" : `${ne} novas`) : ""}),
+    // 29/12 (o cético do pedido; o Menu do PC tem o mesmo): o cartão que juntou os custos, achado pelo Menu e pela busca; a
+    // nota é o % da chave do IA Hub («chave 8%»), como a do PC
+    ...(d.temCustos ? [{id: "custos", icone: "💰", texto: "Custos", nota: txt(d.custosNota),
+      busca: "custo gasto dinheiro dolar chave hub escrivao gemini central reserva vps"}] : []),
+    {id: "sessoes", icone: "💬", texto: "Todos os ninjas", nota: nota(d.nSessoes), busca: "lista sessoes"},
+  ];
   const telas = [
     {id: "workflows", icone: "🧭", texto: "Workflows", nota: nota(d.nWf)},
     {id: "hoje", icone: "📅", texto: "Hoje", nota: ""},
     {id: "pedir", icone: "✨", texto: "Pedir", nota: ""},
     {id: "copias", icone: "📋", texto: "Cópias", nota: ""},
     {id: "novidades", icone: "🔔", texto: "Novidades", nota: ""},
-    {id: "sessoes", icone: "💬", texto: "Todos os ninjas (lista)", nota: nota(d.nSessoes)},
     // 11/12: o chat reserva (chat_reserva.js; só com o módulo na página): a conversa do IA Hub ou do Nemotron quando a
     // central está fora; a nota é o modelo da conversa aberta ou «fechado»
     ...(d.temChatReserva ? [{id: "chat_reserva", icone: "🛟", texto: "Chat reserva", nota: txt(d.chatReservaNota)}] : []),
-    dep({id: "batelada", icone: "🍃", texto: "Batelada", nota: nota(d.nBatelada)}),
-    dep({id: "decisoes", icone: "🗳", texto: "Decisões", nota: nota(d.nDecisoes)}),
-    dep({id: "entregas", icone: "📦", texto: "Entregas", nota: ne ? (ne === 1 ? "1 nova" : `${ne} novas`) : ""}),
     dep({id: "revisoes", icone: "✓", texto: "Revisões", nota: ""}),
     dep({id: "pedidos", icone: "📝", texto: "Meus pedidos", nota: ""}),
-    ...(d.temPreferencias ? [{id: "preferencias", icone: "📌", texto: "Preferências do Hokage", nota: txt(d.prefResumo)}] : []),
   ];
   const vps = [...new Set(arr(d.vps).filter(v => typeof v === "string" && v))].sort((a, b) => a.localeCompare(b));
   const pcs = arr(d.pcs).filter(p => obj(p) && p.pc).slice().sort((a, b) => txt(a.pc).localeCompare(txt(b.pc)));
-  const vila = [
+  const contas = [
+    ...pcs.map(p => ({id: "contas", icone: "🔀", texto: ["Contas e IA", txt(p.nome) || pcCurto(p.pc), txt(p.modo)].filter(Boolean).join(" · "), nota: "",
+      arg: p.pc, busca: "conta do claude modo da ia"})),
     {id: "computadores", icone: "💻", texto: "Computadores", nota: ""},
     ...vps.map(pc => ({id: "vps", icone: "☁", texto: vps.length > 1 ? `Atividade da VPS · ${pcCurto(pc)}` : "Atividade da VPS", nota: "", arg: pc})),
-    ...pcs.map(p => ({id: "contas", icone: "🔀", texto: ["Contas e IA", txt(p.nome) || pcCurto(p.pc), txt(p.modo)].filter(Boolean).join(" · "), nota: "", arg: p.pc})),
   ];
+  const fundo = FUNDOS.some(([v]) => v === d.fundo) ? d.fundo : "";
   const ajustes = [
-    {id: "ajustes", icone: "⚙", texto: "Aparência (fundo: vila de dia, de noite, pergaminho) e notificações", nota: ""},   // 07/12: o fundo e o Hokage no alto do Ajustes
+    ...(d.temPreferencias ? [{id: "preferencias", icone: "📌", texto: "Preferências", nota: txt(d.prefResumo), busca: "do hokage"}] : []),
+    // as escolhas de fundo: o toque troca e o Menu fica aberto, com o «em uso» andando (o fica do Menu do PC)
+    ...(fundo ? FUNDOS.map(([v, icone, texto]) => ({id: "fundo", icone, texto, nota: v === fundo ? "em uso" : "", arg: v, fica: true, busca: "aparencia fundo"})) : []),
     {id: "mostrar", icone: "👁", texto: "Blocos do Início", nota: ""},
+    {id: "ajustes", icone: "⚙", texto: "Todos os ajustes", nota: "notificações", busca: "notificacoes avisos aparencia fundo vila de dia de noite pergaminho"},   // 07/12: o fundo e o Hokage no alto do Ajustes
     {id: "atualizar", icone: "↻", texto: "Atualizar agora", nota: ""},
   ];
   const hokage = secaoHokage(d.centrais);
-  return [...(hokage ? [hokage] : []), ["Telas", telas], ["A vila", vila], ["Ajustes", ajustes]];
+  // 29/12 (o cético do pedido): «Contas e máquinas» (no PC, «Contas e conexões»: lá o grupo tem as Conexões, que o celular
+  // não tem; aqui são as contas de cada PC, os Computadores e a VPS)
+  return [...(hokage ? [hokage] : []), ["Ir para", vivosPrimeiro(irPara)], ["Telas", vivosPrimeiro(telas)], ["Contas e máquinas", contas], ["Ajustes", ajustes]];
 }
 // 14/12 (pedido do Arthur às 17h09, pelo celular: «Quero o Hokage que win aqui.»): o Chat abre a central do WIN; a do
 // notebook fica à parte (desde 17/12 com o nome do PC, o Kazekage), nesta seção no alto do Menu (e na busca). centrais: [{pc, id, nome, nota,
@@ -230,7 +265,7 @@ function filtrar(secs, q, sessoes, nomeDe) {
   const out = [];
   for (const sec of arr(secs)) {
     const [titulo, itens] = arr(sec);
-    const achados = arr(itens).filter(i => obj(i) && bate(i.texto));
+    const achados = arr(itens).filter(i => obj(i) && bate(`${txt(i.texto)} ${txt(i.busca)}`));   // 29/12: e as palavras de busca do item (o «busca» do Menu do PC)
     if (achados.length) out.push([titulo, achados]);
   }
   const nome = s => { if (typeof nomeDe !== "function") return ""; try { return txt(nomeDe(s)); } catch (e) { return ""; } };
@@ -321,6 +356,9 @@ const CSS = `
    --muted (~7:1 sobre o rodapé), e não --faint (~3,6:1): DIRECAO §1, texto ≥ 4,5:1 */
 nav button{min-height:48px;font-size:11.5px;letter-spacing:.1px;color:var(--muted)}
 nav .n.ponto{min-width:0;width:10px;height:10px;padding:0;top:3px;left:calc(50% + 9px);line-height:0;box-shadow:0 0 0 2px rgba(8,20,46,.92)}
+/* 29/12 (o cético do pedido): os lotes que esperam no Chat com outra cara, o chip dourado «🍃2» à esquerda do ícone (a cor do
+   🍃 do chat); o vermelho do lado direito fica só para as falas novas, e zera ao abrir a conversa */
+nav .n.lote{left:auto;right:calc(50% + 9px);padding:0 5px 0 3px;background:var(--gold);color:#241A02;font-weight:700;letter-spacing:0}
 #nAsk{display:none!important}
 html.mo-trava{overflow:hidden}
 /* a folha do Menu (o Menu do Konoha, telas.js 676-753 e app.css 321-330, como folha que sobe de baixo) */
@@ -411,7 +449,15 @@ function marcar(nome) {
   });
 }
 
-// Os selos do rodapé: #nChat (falas novas na conversa do Hokage) e #nContas (o ponto, com o motivo para o leitor de tela)
+// O nome do selo do Chat para o leitor de tela: as falas novas do Hokage e os lotes de decisões que esperam você
+// (29/12: os lotes vieram do selo do Início, junto com a saída do bloco da Batelada). "" = nada.
+function rotuloChat(falas, lotes) {
+  const f = Math.max(0, Math.floor(Number(falas) || 0)), l = Math.max(0, Math.floor(Number(lotes) || 0));
+  return [f ? (f === 1 ? "1 fala nova" : `${f} falas novas`) : "", l ? (l === 1 ? "1 lote esperando você" : `${l} lotes esperando você`) : ""]
+    .filter(Boolean).join(" e ");
+}
+// Os selos do rodapé: #nChat (falas novas na conversa do Hokage e, desde 29/12, os lotes que esperam você) e #nContas (o
+// ponto, com o motivo para o leitor de tela)
 function pintarSelos() {
   const d = docDe();
   if (!d || !C) return;
@@ -424,10 +470,21 @@ function pintarSelos() {
       const s = acharSessao(sessoesAgora(), c.pc, c.id), v = lerVisto();
       n = s && v ? naoLidasDe(s, v.id, v.t) : 0;   // a conversa que o chat mostra (a rodada 2, o item 10)
     }
-    const t = n ? String(n) : "";
+    // 29/12: os lotes que esperam (o 🍃 no alto da conversa da central). Desde os consertos do cético do pedido, no chip
+    // dourado «🍃N» (#nChatLote), à parte do vermelho das falas novas: abrir o chat zera as falas e os lotes ficam até a
+    // resposta, sem o vermelho parecer travado. Na página de antes (sem o #nChatLote), somam no número, como era.
+    const lotes = Math.max(0, Math.floor(Number(chamar(C.lotes)) || 0)), nLote = d.getElementById("nChatLote");
+    const falas = nLote ? n : n + lotes, total = Math.min(TETO_NAO_LIDAS, falas);
+    const t = total ? String(total) : "";
     if (nChat.textContent !== t) nChat.textContent = t;
-    nChat.classList.toggle("hidden", !n);
-    if (n) nChat.setAttribute("aria-label", n === 1 ? "1 fala nova" : `${n} falas novas`); else nChat.removeAttribute("aria-label");
+    nChat.classList.toggle("hidden", !total);
+    if (total) nChat.setAttribute("aria-label", nLote ? rotuloChat(n, 0) : rotuloChat(n, lotes)); else nChat.removeAttribute("aria-label");
+    if (nLote) {
+      const tl = lotes ? `🍃${Math.min(TETO_NAO_LIDAS, lotes)}` : "";
+      if (nLote.textContent !== tl) nLote.textContent = tl;
+      nLote.classList.toggle("hidden", !lotes);
+      if (lotes) nLote.setAttribute("aria-label", rotuloChat(0, lotes)); else nLote.removeAttribute("aria-label");
+    }
   }
   const nC = d.getElementById("nContas");
   if (nC) {
@@ -569,6 +626,14 @@ const menuAberto = () => st.aberto;
 function usar(k) {
   const it = st.opcoes[k];
   if (!it) return;
+  if (it.fica) {   // 29/12: a escolha de fundo troca com o Menu aberto e o «em uso» anda (o fica do Menu do PC)
+    chamar(C.acao, it.id, it.arg);
+    st.secs = secoes(chamar(C.dados) || {});
+    pintarLista();
+    const d = docDe(), f = C.menu && C.menu.querySelector(".mo-folha");   // o botão tocado foi refeito: o foco fica na folha
+    if (d && f && f.focus && !C.menu.contains(d.activeElement)) f.focus({preventScroll: true});
+    return;
+  }
   fecharMenu();
   chamar(C.acao, it.id, it.arg);
 }
@@ -589,7 +654,8 @@ function interceptar(nome) {
 }
 
 // ctx: {doc, nav, menu (#menuOrq), chatVazio (#tabChat), store, aba(), mostrarAba(nome), central(), abrir(pc,id),
-// reabrirHokage(pc), dados(), acao(id, arg), sessoes(), alertaContas()} e, se a página der, {ultimo(), online(pc), nome()}.
+// reabrirHokage(pc), dados(), acao(id, arg), sessoes(), alertaContas()} e, se a página der, {ultimo(), online(pc), nome(),
+// lotes() (29/12: os lotes de decisões que esperam você, no selo do Chat)}.
 function ligar(ctx) {
   C = obj(ctx) ? ctx : {};
   const d = docDe();
@@ -678,8 +744,8 @@ function ligar(ctx) {
   pintarSelos();
 }
 
-const NavOrq = {ABAS_DO_MENU, ICONES, CSS, NOTA_V24, CHAVE_VISTO, CHAVE_HOKAGE, LIMIAR_ARRASTO,
-  botaoDaAba, acharSessao, centralParaChat, naoLidas, naoLidasDe, conversaVisivel, secoes, filtrar, achatar, htmlLista, htmlMenu, htmlChatVazio, quandoTxt,
+const NavOrq = {ABAS_DO_MENU, ICONES, CSS, NOTA_V24, CHAVE_VISTO, CHAVE_HOKAGE, LIMIAR_ARRASTO, FUNDOS,
+  botaoDaAba, acharSessao, centralParaChat, naoLidas, naoLidasDe, conversaVisivel, rotuloChat, secoes, filtrar, achatar, htmlLista, htmlMenu, htmlChatVazio, quandoTxt,
   rodapeHtml, semAcento, ehPessoal, esc,
   ligar, interceptar, centralAgora, marcar, pintarSelos, marcarLido, abrirMenu, fecharMenu, menuAberto};
 if (typeof module !== "undefined" && module.exports) module.exports = NavOrq;
