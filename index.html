@@ -11277,7 +11277,8 @@ $("dMsgs").addEventListener("load", e => { if (e.target && e.target.tagName === 
 $("dDescer").addEventListener("click", () => { const c = $("dMsgs"); if (window.ChatVisto && ChatVisto.descer(c)) return; c.scrollTo({top: c.scrollHeight, behavior: "smooth"}); });   // 30/12: à 1ª não vista abaixo, senão ao fim
 // 30/12: o visto do chat da central (~1 s na tela com o app em primeiro plano) volta ao Konoha do PC pelo pedido «chat_visto»
 if (window.ChatVisto) ChatVisto.ligar({sessao: () => sessaoAberta(), caixa: () => (aberta ? $("dMsgs") : null), central: s => ehCentral(s),
-  rpc: (nome, args) => rpc(nome, args), mudou: (forte) => { if (aberta) { mostrarDescer(); if (forte) desenharDetalhe(); } }});
+  rpc: (nome, args) => rpc(nome, args), mudou: (forte) => { if (aberta) { mostrarDescer(); if (forte) desenharDetalhe(); } },
+  noFim: () => msgsNoFim || pertoDoFim($("dMsgs"))});   // 4ª revisão (30/12): no fim, a faixa nova leva a conversa a ela (o desenho seguiria o fim)
 $("voltar").addEventListener("click", fechar);
 $("mandar").innerHTML = SETA;
 $("dClipe").innerHTML = CLIPE;

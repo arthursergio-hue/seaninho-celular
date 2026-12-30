@@ -88,9 +88,10 @@ let vistosAntes = new Set(), fimAntes = false, enviado = {}, enviadoEm = {}, ass
 // as falas que chegaram em 2º plano ficavam sem «— novo —» e viravam vistas pela regra do «fim». Agora o voltou só apaga a
 // congelada e marca `esperando` (a hora da volta, em ms); quem congela é o 1º desenho depois do `chegou` (a página: a 1ª
 // volta que saiu depois disso acabou com a conversa aberta já em dia). Até lá, a faixa é a da marca de agora (sem congelar)
-// e o passo não usa a regra do «fim».
+// e o passo não usa a regra do «fim». (4ª revisão) A espera nasce também no `ligar` (a abertura a frio).
 let esperando = 0;
 let rolouPara = "";          // a faixa (o id da 1ª não vista) à qual a conversa já foi nesta abertura: não vai de novo
+let lendo = false;           // 4ª revisão: o visto daqui andou desde a abertura (ou a volta ao app): ele está lendo (o segurar)
 // 3ª revisão (30/12, baixo): o teto de exibição (Chat.exibir), separado do CACHE_MAX: as últimas `limite` linhas mais as da
 // janela do agente e as não vistas; ao chegar ao alto (maisAntigas), entram mais EXIBIR_MAX do cache
 let limite = 0, escondidas = 0, desdeT = null, desdeChave = "";   // desdeT: o começo do desenhado nesta abertura (nada some)
@@ -107,8 +108,9 @@ function marcaDe(s) {        // a do agente ou a deste aparelho (o visto daqui a
 // A conversa da central com o cache do aparelho (as antigas e a não vista que saíram da janela do agente não somem).
 // achado 4 (30/12): a chave é a central do PC («<pc>|central»), não a sessão: quando a central troca de sessão, a não vista da
 // de antes segue no chat da nova; e todas as chaves juntas cabem no CACHE_TOTAL_B (a cota do localStorage não estoura).
-let doCache = {chave: "", ids: null, desde: null};   // 2ª revisão: os ids que o comCache trouxe do aparelho (a lacunaDe só conta esses)
+let doCache = {chave: "", ids: null, desde: null, fora: []};   // 2ª revisão: os ids que o comCache trouxe do aparelho (a lacunaDe só conta esses)
 // (30/12, a lacuna do celular) e o «desde»: desde quando o aparelho tem a conversa da central sem buraco (Chat.cobreDesde)
+// (4ª revisão) e o «fora»: as do aparelho que o teto de exibição deixou fora do desenho (a lacunaDe conta com elas)
 function comCache(s, central) {
   if (!s || !central || C().marcaDoVisto(s) == null || !Array.isArray(s.conversa)) return s;
   const k = CHAVE_CACHE + C().chaveDoCache(s.pc), guardado = ler(k);
@@ -137,10 +139,13 @@ function comCache(s, central) {
     ids.add(String(m.id));
     return m[CAMPO_SESSAO] === s.id ? m : Object.assign({}, m, {outra_sessao: true});
   });
-  doCache = {chave: chaveDe(s), ids, desde: C().cobreDesde(cobre, trecho)};
   // 3ª revisão (30/12, baixo): o desenho só com as últimas `limite` (mais a janela do agente e as não vistas)
   const ex = C().exibir(conversa_, naJanela, marca, limite || C().EXIBIR_MAX, desdeChave === chaveDe(s) ? desdeT : null);
   escondidas = ex.escondidas; desdeT = ex.desde; desdeChave = chaveDe(s);
+  // 4ª revisão (30/12, médio): as que o teto tirou do desenho (vistas aqui, talvez não no PC) continuam no aparelho. A
+  // lacunaDe conta com elas (`fora`): só com as desenhadas, saía uma lacuna falsa e o visto ao PC ficava preso nela
+  const desenhadas = new Set(ex.conversa);
+  doCache = {chave: chaveDe(s), ids, desde: C().cobreDesde(cobre, trecho), fora: conversa_.filter(m => !desenhadas.has(m))};
   return Object.assign({}, s, {conversa: ex.conversa});
 }
 
@@ -159,8 +164,9 @@ function marcarNovo(linhas, s, central) {
   const cg = congelada[chaveAtual] || {marca, ate: null};   // 3ª revisão: esperando a volta, a faixa pela marca de agora
   // achado 7: as não vistas que o agente cortou e o aparelho não tem (2ª revisão: só as linhas que vieram do cache contam)
   // (30/12, a lacuna do celular) a «talvez» some quando o aparelho cobre desde a 1ª não vista do PC (o doCache.desde)
-  const doc = doCache.chave === chaveAtual ? doCache : {ids: new Set(), desde: null};
-  lacuna = C().lacunaDe(s, linhas, doc.ids, doc.desde);
+  // (4ª revisão, médio) com as do aparelho que o teto deixou fora do desenho: a lacuna e o visto contam pelo cache inteiro
+  const doc = doCache.chave === chaveAtual ? doCache : {ids: new Set(), desde: null, fora: []};
+  lacuna = C().lacunaDe(s, doc.fora && doc.fora.length ? [...linhas, ...doc.fora] : linhas, doc.ids, doc.desde);
   const r = C().comNovo(linhas, cg.marca, cg.ate);
   linhas.splice(0, linhas.length, ...C().comLacuna(r.linhas, lacuna));
   primeira = r.id || (lacuna ? "lacuna" : "");
@@ -176,8 +182,22 @@ function html(l) {
 }
 
 // Ir à faixa: só no 1º desenho depois de abrir (ou de voltar ao app) e com a faixa na conversa. 3ª revisão: até a faixa
-// congelar o «ir» fica (a faixa de quando ela congelar pode estar noutro lugar), e a conversa não volta à faixa a que já foi
-const vaiAoNovo = () => ir && !!primeira && primeira !== rolouPara;
+// congelar o «ir» fica (a faixa de quando ela congelar pode estar noutro lugar), e a conversa não volta à faixa a que já foi.
+// 4ª revisão (30/12, baixo): na espera a faixa anda com a leitura dele, e ir a ela tirava da tela a fala que ele lia. A
+// conversa não vai à faixa nova (`segurar`) quando ele está lendo (`lendo`: o visto daqui andou desde a abertura ou a volta
+// ao app), longe do fim, e a linha da faixa já está desenhada na tela ou abaixo dela: ele chega a ela rolando. No fim (a
+// página seguiria o fim e o que chegou ficaria acima, fora da tela), com a linha acima da tela ou ainda não desenhada (o
+// que acabou de chegar) e na lacuna, vai como antes: nada não visto fica escondido acima dele
+function segurar() {
+  if (!lendo || primeira === "lacuna") return false;
+  const caixa = ctx && ctx.caixa && ctx.caixa();
+  if (!caixa) return false;
+  if (ctx.noFim ? ctx.noFim() : caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 90) return false;
+  let el = null;
+  for (const x of caixa.querySelectorAll("[data-id]")) if (x.dataset && x.dataset.id === primeira) { el = x; break; }
+  return !!el && el.getBoundingClientRect().top >= caixa.getBoundingClientRect().top;
+}
+const vaiAoNovo = () => ir && !!primeira && primeira !== rolouPara && !segurar();
 function rolarAoNovo(caixa) {
   if (congelado()) ir = false;
   const el = caixa.querySelector(".novo-linha");
@@ -186,7 +206,7 @@ function rolarAoNovo(caixa) {
   caixa.scrollTop = caixa.scrollTop + el.getBoundingClientRect().top - caixa.getBoundingClientRect().top - 36;
   return true;
 }
-const desenhou = () => { if (congelado() && (!primeira || primeira === rolouPara)) ir = false; };
+const desenhou = () => { if (congelado() && !vaiAoNovo()) ir = false; };
 
 // O ↓: desce até a 1ª não vista abaixo da vista (a faixa, se estiver abaixo); sem ela, false (a página vai ao fim)
 function descer(caixa) {
@@ -238,6 +258,7 @@ function passo() {
   const srvBruto = C().marcaDoVisto(s) || 0;
   if (Number(enviado[pc]) > 0 && Math.floor(enviado[pc]) > srvBruto && Date.now() - (enviadoEm[pc] || 0) >= C().VISTO_REENVIO_MS) enviado[pc] = 0;
   const andaTela = t > loc, andaPc = tPc > Math.max(Number(enviado[pc]) || 0, srv);
+  if (andaTela) lendo = true;   // 4ª revisão (baixo): ele está lendo (a faixa que andou com a leitura não puxa: o segurar)
   if (!(andaTela || andaPc) || Date.now() - (enviadoEm[pc] || 0) < C().VISTO_FREIO_MS) return;   // no máximo 1 vez a cada 2 s
   enviadoEm[pc] = Date.now();
   if (andaTela) {
@@ -257,7 +278,7 @@ function passo() {
   if (ctx.mudou) ctx.mudou();
 }
 
-function abrindo(pc, id) { delete congelada[`${pc || ""}|${id || ""}`]; ir = true; rolouPara = ""; vistosAntes = new Set(); fimAntes = false; limite = 0; desdeT = null; desdeChave = ""; }
+function abrindo(pc, id) { delete congelada[`${pc || ""}|${id || ""}`]; ir = true; rolouPara = ""; lendo = false; vistosAntes = new Set(); fimAntes = false; limite = 0; desdeT = null; desdeChave = ""; }
 // 3ª revisão (30/12, baixo): ele chegou ao alto da conversa: entram mais EXIBIR_MAX do cache (a página guarda a âncora).
 // Devolve se havia escondidas
 function maisAntigas() {
@@ -275,7 +296,7 @@ function voltou() {
   const s = ctx && ctx.sessao();
   if (s) delete congelada[chaveDe(s)];
   esperando = Date.now();
-  ir = true; vistosAntes = new Set(); fimAntes = false;
+  ir = true; lendo = false; vistosAntes = new Set(); fimAntes = false;
   enviado = {};   // 3ª revisão (baixo): o visto que o PC recusou em 2º plano volta a sair
 }
 // A página: a volta que saiu em `inicio` (ms) acabou com a leitura aplicada; `emDia` diz se a conversa aberta já é a de
@@ -285,7 +306,7 @@ function chegou(inicio, emDia = true) {
   if (!esperando || !(Number(inicio) >= esperando) || emDia === false) return false;
   esperando = 0;
   if (ctx && ctx.mudou) ctx.mudou(true);   // o desenho é síncrono
-  if (congelado() && (!primeira || primeira === rolouPara)) ir = false;   // o «ir» que ele não usou não fica para depois
+  if (congelado() && !vaiAoNovo()) ir = false;   // o «ir» que ele não usou não fica para depois
   return true;
 }
 // A conversa aberta já é a de agora? `conversa` e `banco` são os do corte da página (volta.js: o `em` de quando ela desceu,
@@ -304,11 +325,16 @@ let relogio = 0;
 function ligar(c) {
   ctx = c;
   if (relogio) return;
+  // 4ª revisão (30/12, médio): a abertura a frio (o iOS matou o PWA no fundo, o reload da versão nova) também espera. A
+  // página liga antes do lerUltimo: até a 1ª volta chegar, a memória é o retrato guardado, e tocar a central antes dela
+  // congelava a faixa com ele (as falas de depois viravam vistas pela regra do «fim» sem passar pela tela). O mesmo
+  // «esperando o inteiro» do voltou: quem congela é o 1º desenho depois do `chegou`
+  esperando = Date.now();
   relogio = raiz.setInterval(() => { try { passo(); } catch (e) { /* o visto nunca derruba o chat */ } }, 1000);
   raiz.document.addEventListener("visibilitychange", () => { if (raiz.document.visibilityState === "visible") voltou(); });
 }
 
 raiz.ChatVisto = {ligar, abrindo, voltou, chegou, emDia, comCache, marcarNovo, html, vaiAoNovo, rolarAoNovo, desenhou, descer,
   contagem: n => chaveAtual ? contagem : n, passo, maisAntigas,
-  _estado: () => ({primeira, contagem, chaveAtual, congelada, enviado, lacuna, esperando, ir, limite, escondidas})};
+  _estado: () => ({primeira, contagem, chaveAtual, congelada, enviado, lacuna, esperando, ir, limite, escondidas, lendo, rolouPara})};
 })(typeof window !== "undefined" ? window : globalThis);
