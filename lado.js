@@ -10,11 +10,23 @@
 //
 // Fase 0: o lado Pessoal só em número (o estado, as ninjas e as não lidas) com «abra no PC». A conversa pessoal NÃO vem ao
 // celular nesta fase: o bloco do PC (hoje.painel.pessoal, pelo pessoal_celular.py do agente) só traz
-//     {v: 1, estado: "sem_login" | "desligado" | "sem_central" | "pronto" | "fora", ninjas: N, nao_lidas: N, ok: bool}
+//     {v: 1, estado: "sem_login" | "desligado" | "sem_central" | "pronto" | "fora", ninjas: N, nao_lidas: N, ok: bool,
+//      ligar?: "ligando" | "erro" | "parado", porque?: "perfil" | "servidor" | "central" | "outro"}
 // Sem nenhum PC com o bloco (o agente ou o Konoha de antes), a chave não aparece e nada muda na página.
 //
-// Travas: todo texto por textContent (o bloco só tem números e um código, mas o código desconhecido vira «desligado» antes
-// de virar frase); nada sai daqui (a chave só troca a vista); a escolha não fica guardada (a página abre sempre na Seazone).
+// (30/12, «Pode ligar sozinho») O Konoha do PC (a instância Pessoal, a 8797) liga sozinho o Herdr pessoal e a central
+// pessoal (o lado_liga.py de lá; o §9 do docs/LADO-PESSOAL.md). A vista mostra os mesmos títulos do cartão do PC:
+// «Ligando o Pessoal…» (só com o «ligar» ligando: o PC está ligando de verdade), «Falta o login da conta pessoal» e «Não
+// deu para ligar: <porquê>» (só com o «ligar» erro ou parado; o porquê é um CÓDIGO do PC que vira frase fixa aqui: nenhum
+// texto do Pessoal chega ao celular). O celular não liga nada: o «Tentar de novo» fica só no Konoha do PC. Os campos
+// «ligar» e «porque» são opcionais no v1: o agente e a página de antes os descartam.
+// (30/12, a revisão da central) Sem o «ligar», o «desligado» e o «sem_central» NÃO prometem que o PC está ligando (o
+// Konoha de antes, o agente de antes, o Ligador quieto ou pronto com o Herdr pessoal caído depois): a vista diz o que não
+// está no ar e pede para abrir o lado Pessoal do Konoha no PC. Hoje o Ligador do PC só anda na subida e com a página do
+// lado Pessoal aberta: o «tenta de novo» do erro diz isso, sem prometer o que só vale com a página aberta.
+//
+// Travas: todo texto por textContent (o bloco só tem números e códigos, mas o código desconhecido vira «desligado», e o
+// porquê desconhecido «outro», antes de virar frase); nada sai daqui (a chave só troca a vista); a escolha não fica guardada (a página abre sempre na Seazone).
 // A vista esconde só a página da Seazone (o #app, o #nav e o #parear: lado.css); o que abre por cima continua por cima, e
 // o aviso tocado (abrirPeloAviso), o popup do que vence (o aoAbrir do popup_prazo) e o ⚙ e os PCs do cabeçalho voltam à
 // Seazone antes de abrir (Lado.voltar; 29/12, o bloqueante da revisão).
@@ -23,21 +35,40 @@
   "use strict";
 
   const ESTADOS = ["sem_login", "desligado", "sem_central", "pronto", "fora"];   // o lado.ESTADOS_CELULAR do PC
-  // as frases do estado: as do lado.FRASES do PC (o «fora» é só do celular: o lado Pessoal do Konoha não respondeu)
-  const FRASES = {
-    sem_login: "falta o login",
-    desligado: "Pessoal desligado",
-    sem_central: "ainda não abriu a central pessoal",
-    pronto: "pronto",
-    fora: "o lado Pessoal não está aberto no Konoha",
+  // (30/12) o Ligador do PC (as fases do lado_liga.py que importam aqui) e o porquê em código (nunca o texto do PC)
+  const LIGAR = ["ligando", "erro", "parado"];
+  const PORQUES = {
+    perfil: "o perfil pessoal tem um problema",
+    servidor: "o servidor do Herdr pessoal não subiu",
+    central: "a central pessoal não abriu",
+    outro: "veja o motivo no Konoha do PC",
   };
-  // o que fazer, em palavras, sempre no PC (o Konoha de lá mostra a linha de colar do login; aqui nunca vai comando)
+  // os títulos do cartão: os do lado.py do PC (TITULO_LIGANDO, TITULO_LOGIN, TITULO_NAO_DEU); o «fora», o «pronto» e os
+  // dois da «falta» (o que não está no ar, sem o PC ligando: 30/12, a revisão) são só do celular (o lado Pessoal do Konoha
+  // não respondeu; ligado, o PC mostra o chat)
+  const TITULOS = {
+    ligando: "Ligando o Pessoal…",
+    login: "Falta o login da conta pessoal",
+    nao_deu: "Não deu para ligar",
+    pronto: "Pronto",
+    fora: "O lado Pessoal não está aberto no Konoha",
+    falta: "O Herdr pessoal não está no ar",
+    falta_central: "A central pessoal não está aberta",
+  };
+  // o que fazer, em palavras, sempre no PC (o Konoha de lá mostra a linha de colar do login e o «Tentar de novo»; aqui
+  // nunca vai comando nem botão que liga). (30/12, a revisão) Só o «ligando» diz «não precisa fazer nada» (o PC está
+  // ligando agora); o erro diz que o PC tenta de novo com o lado Pessoal aberto (o Ligador de hoje não anda sozinho com
+  // a página fechada); a «falta» pede para abrir o lado Pessoal, que liga o que falta
   const FAZER = {
-    sem_login: "No PC, abra o lado Pessoal do Konoha: ele mostra a linha do login para colar.",
-    desligado: "No PC, abra o atalho «Claude pessoal»: ele sobe o Herdr pessoal.",
-    sem_central: "No PC, abra a central pessoal pelo atalho «Claude pessoal».",
+    ligando: "O PC liga sozinho o Herdr pessoal e a central pessoal. Não precisa fazer nada.",
+    login: "No PC, abra o lado Pessoal do Konoha: ele mostra a linha do login para colar. Com o login feito, o PC liga o " +
+           "Pessoal sozinho.",
+    erro: "O PC tenta de novo enquanto o lado Pessoal do Konoha estiver aberto. Para tentar agora, toque em «Tentar de " +
+          "novo» no lado Pessoal do Konoha.",
+    parado: "O PC parou depois de 3 tentativas seguidas. No PC, toque em «Tentar de novo» no lado Pessoal do Konoha.",
     pronto: "A conversa pessoal fica só no PC.",
-    fora: "No PC, toque em «Pessoal» na chave do Konoha.",
+    fora: "No PC, toque em «Pessoal» na chave do Konoha: ele liga o resto sozinho.",
+    falta: "No PC, abra o lado Pessoal do Konoha: com ele aberto, o PC liga o que falta.",
   };
   const ABRA = "Abra no PC";
   const SEM_LEITURA = "sem leitura nova do Konoha do PC: o estado de agora não dá para saber daqui";
@@ -48,17 +79,40 @@
     return v >= TETO ? TETO : Math.floor(v);
   }
 
-  // o bloco de um PC, conferido (o mesmo do pessoal_celular.limpar), ou null
+  // o bloco de um PC, conferido (o mesmo do pessoal_celular.limpar), ou null. (30/12) O «ligar» só vale fora do login e
+  // do «fora»; o «porque» só com o erro ou o parado (código desconhecido: «outro»)
   function bloco(b) {
     if (!b || typeof b !== "object" || Array.isArray(b) || b.v !== 1) return null;
     if (typeof b.estado !== "string" || ESTADOS.indexOf(b.estado) < 0) return null;
     const sem = b.estado === "desligado" || b.estado === "fora";
-    return {estado: b.estado, ninjas: sem ? 0 : inteiro(b.ninjas), nao_lidas: inteiro(b.nao_lidas), ok: b.ok !== false};
+    const out = {estado: b.estado, ninjas: sem ? 0 : inteiro(b.ninjas), nao_lidas: inteiro(b.nao_lidas), ok: b.ok !== false};
+    if (typeof b.ligar === "string" && LIGAR.indexOf(b.ligar) >= 0 && b.estado !== "sem_login" && b.estado !== "fora") {
+      out.ligar = b.ligar;
+      if (b.ligar !== "ligando")
+        out.porque = typeof b.porque === "string" && Object.prototype.hasOwnProperty.call(PORQUES, b.porque) ? b.porque : "outro";
+    }
+    return out;
   }
 
-  // o bloco que vale entre os PCs: o do PC ligado; entre os ligados, o de estado útil (nem «fora» nem «desligado») antes do
-  // fresco; depois o 1º com bloco. null: nenhum. (29/12, a reconferência da central) À noite, com os dois PCs ligados, o
-  // «fora» do Suna (sem o lado Pessoal) escondia o WIN «pronto» ou «sem_login» e o selo ficava vazio.
+  // (30/12) a fase do cartão, a mesma ordem do lado.py do PC: o login antes de tudo; o erro do Ligador; o PC ligando (só
+  // com o «ligar» ligando, também com o «pronto»: o servidor no ar e o central.json de antes dão «pronto» enquanto a
+  // central ainda abre, e o PC mostra «Ligando o Pessoal…» nesses minutos; 30/12, a revisão); o pronto; o «fora»; sem o
+  // «ligar», o «desligado» e o «sem_central» são a «falta» (nada diz que o PC está ligando)
+  function fase(j) {
+    const e = j && ESTADOS.indexOf(j.estado) >= 0 ? j.estado : "desligado";
+    if (e === "sem_login") return "login";
+    if (e === "fora") return "fora";
+    if (j.ligar === "erro" || j.ligar === "parado") return "nao_deu";
+    if (j.ligar === "ligando") return "ligando";
+    if (e === "pronto") return "pronto";
+    return "falta";
+  }
+
+  // o bloco que vale entre os PCs: o do PC ligado; entre os ligados, o «fora» sempre por último (o lado Pessoal nem
+  // respondeu), e o de estado útil (nem «fora» nem «desligado», ou com o «ligar» do PC) antes do fresco; depois o 1º com
+  // bloco. null: nenhum. (29/12, a reconferência da central) À noite, com os dois PCs ligados, o «fora» do Suna (sem o lado
+  // Pessoal) escondia o WIN «pronto» ou «sem_login» e o selo ficava vazio. (30/12, a revisão) O «desligado» com o «Não deu
+  // para ligar» do WIN empatava com o «fora» do Suna, e a ordem dos PCs decidia.
   // ctx: {painel: p => hoje.painel do PC, online: p => bool}
   function juntar(lista, ctx) {
     const c = ctx || {};
@@ -73,8 +127,8 @@
       com.push({b, on, pc: p && typeof p.pc === "string" ? p.pc : ""});
     }
     if (!com.length) return null;
-    const util = x => x.b.estado !== "fora" && x.b.estado !== "desligado";
-    const nota = x => (x.on ? 4 : 0) + (util(x) ? 2 : 0) + (x.b.ok ? 1 : 0);
+    const util = x => (x.b.estado !== "fora" && x.b.estado !== "desligado") || !!x.b.ligar;
+    const nota = x => (x.on ? 8 : 0) + (x.b.estado !== "fora" ? 4 : 0) + (util(x) ? 2 : 0) + (x.b.ok ? 1 : 0);
     com.sort((a, z) => nota(z) - nota(a));
     const e = com[0];
     return Object.assign({}, e.b, {pc: e.pc, ok: e.b.ok && e.on});
@@ -89,11 +143,14 @@
   function modelo(j) {
     if (!j) return null;
     const estado = ESTADOS.indexOf(j.estado) >= 0 ? j.estado : "desligado";
-    const frase = FRASES[estado];
+    const f = fase(j);
+    const porque = f === "nao_deu" ? (PORQUES[j.porque] || PORQUES.outro) : "";
     return {
       estado,
-      titulo: frase.charAt(0).toUpperCase() + frase.slice(1),
-      fazer: FAZER[estado],
+      fase: f,
+      titulo: f === "nao_deu" ? `${TITULOS.nao_deu}: ${porque}` :
+              f === "falta" && estado === "sem_central" ? TITULOS.falta_central : TITULOS[f],
+      fazer: f === "nao_deu" ? FAZER[j.ligar === "parado" ? "parado" : "erro"] : FAZER[f],
       ninjas: inteiro(j.ninjas),
       nao_lidas: inteiro(j.nao_lidas),
       rotNinjas: inteiro(j.ninjas) === 1 ? "ninja" : "ninjas",
@@ -222,6 +279,7 @@
       const bP = bar.querySelector(".lado-pes");
       bP.setAttribute("aria-label", "Pessoal" + (m.selo ? `, ${m.nao_lidas} ${m.rotNaoLidas}` : ""));
       v.dataset.estado = m.estado;
+      v.dataset.fase = m.fase;
       v.dataset.velho = m.velho ? "1" : "0";
       v.querySelector(".lado-titulo").textContent = m.titulo;
       const nN = v.querySelector('[data-k="ninjas"]'), nL = v.querySelector('[data-k="nao_lidas"]');
@@ -238,8 +296,8 @@
     aplicar(d);
   }
 
-  const api = {ESTADOS, FRASES, FAZER, ABRA, bloco, juntar, selo, modelo, montar, pintar, trocar, voltar,
-               lado: () => lado};
+  const api = {ESTADOS, LIGAR, PORQUES, TITULOS, FAZER, ABRA, bloco, fase, juntar, selo, modelo, montar, pintar, trocar,
+               voltar, lado: () => lado};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (raiz && typeof raiz === "object") raiz.Lado = api;
 })(typeof window !== "undefined" ? window : globalThis);

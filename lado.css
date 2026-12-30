@@ -30,7 +30,11 @@ html[data-lado="pessoal"] body > #parear{display:none!important}
 .lado-vista[hidden]{display:none}
 .lado-marca{font:700 12px/1.2 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--lado-roxo)}
 .lado-titulo{margin:0;font:700 22px/1.25 var(--font);color:var(--ink);overflow-wrap:anywhere}
-.lado-vista[data-estado="pronto"] .lado-titulo{color:var(--green)}
+/* (30/12) a fase do cartão, os títulos do PC: o pronto em verde, o «Não deu para ligar» em coral (o porquê por extenso,
+   quebrando a linha), o «Ligando…», o login e a «falta» (o que não está no ar, sem o PC ligando) no tom de sempre (o
+   texto diz; a cor nunca sozinha) */
+.lado-vista[data-fase="pronto"] .lado-titulo{color:var(--green)}
+.lado-vista[data-fase="nao_deu"] .lado-titulo{color:var(--coral)}
 .lado-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lado-num{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--stroke)}
 .lado-n{font:700 28px/1.1 var(--font);color:var(--ink);font-variant-numeric:tabular-nums lining-nums}
