@@ -1,0 +1,13 @@
+/* 30/12: a faixa «— N novas —» do chat da central (chat_visto.js), copiada do divisor «N mensagens não lidas» do WhatsApp:
+   uma faixa fina de lado a lado, mais clara que o fundo, com o texto centrado numa pílula; a cor de destaque do app. */
+.msgs .novo-linha{display:flex;justify-content:center;align-items:center;margin:12px -10px 8px;padding:5px 10px;
+  background:rgba(127,211,255,.10);border-top:1px solid rgba(127,211,255,.18);border-bottom:1px solid rgba(127,211,255,.18)}
+.msgs .novo-linha span{font-size:12px;font-weight:700;letter-spacing:.02em;color:#bfe6ff;background:rgba(11,30,63,.92);
+  border:1px solid rgba(127,211,255,.35);padding:3px 12px;border-radius:999px;white-space:nowrap}
+#detalhe.aldeia .msgs .novo-linha span{background:rgba(11,30,63,.95)}
+/* achado 7 (30/12): a linha da lacuna, antes da faixa: as não vistas que o agente cortou e só estão no PC. A mesma faixa,
+   mais apagada (o aviso de serviço do WhatsApp), sem a cor de destaque. */
+.msgs .novo-linha.lacuna{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.10);margin-bottom:0}
+.msgs .novo-linha.lacuna span{color:#c9d3e0;font-weight:600;background:rgba(11,30,63,.80);border-color:rgba(255,255,255,.22)}
+@media (prefers-reduced-motion:no-preference){.msgs .novo-linha{animation:novo-entra .25s ease-out}}
+@keyframes novo-entra{from{opacity:0}to{opacity:1}}

@@ -244,7 +244,9 @@ function preparar(s, linhas) {
   const lista = paraContrato(linhas, o);
   daConversa = respostas(lista);
   const pedem = new Map(), pedidos = [];
-  for (const l of Array.isArray(linhas) ? linhas : []) if (ehHokage(l) && pede(l.texto)) { pedem.set(txt(l.id), l); pedidos.push({id: txt(l.id), texto: txt(l.texto)}); }
+  // 30/12 (2ª revisão do «— novo —»): a fala que veio do cache de outra sessão da central (a de antes da troca, l.outra_sessao,
+  // do ChatVisto.comCache) não ganha o par: o toque iria à sessão nova, que não escreveu aquele rascunho
+  for (const l of Array.isArray(linhas) ? linhas : []) if (ehHokage(l) && pede(l.texto) && !l.outra_sessao) { pedem.set(txt(l.id), l); pedidos.push({id: txt(l.id), texto: txt(l.texto)}); }
   for (const [id, x] of [...local]) {
     if (x.fase !== "foi") continue;
     if (daConversa.has(id)) local.delete(id);   // já chegou: vale a da conversa

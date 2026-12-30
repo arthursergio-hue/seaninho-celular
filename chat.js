@@ -671,6 +671,223 @@ function mover(lista, i, j) {
   return out;
 }
 
+// ---- 30/12: o chat parado na última vista (CONTRATO-CHAT-NOVO.md da central, «O celular») -------------------------
+// O pedido do Arthur (10h31): «deixar ele travado na ultima parte que eu vi [...] uma linha de "-- novo --" [...] nao apaga
+// as mensagens que eu nao vi aina». A marca do visto é a HORA (t) da última mensagem da central que ele viu, a do Konoha
+// (o agente publica em s.chat_visto); a página junta a dela (o visto daqui, antes de o retrato voltar). Copia o divisor
+// «N mensagens não lidas» do WhatsApp (a faixa no meio da conversa e o botão redondo «↓» com o número).
+const CACHE_MAX = 300;            // mensagens guardadas no aparelho por conversa (a não vista nunca sai)
+const CACHE_MAX_B = 1500000;      // letras do JSON guardado (o localStorage tem ~5 MB para o app todo)
+// achado 4 da revisão (30/12): o cache é um por PC (a central do PC, que troca de sessão sozinha), e TODAS as chaves juntas
+// cabem neste tanto (antes, cada sessão da central tinha a sua chave de até 1,5 milhão e a cota estourava na 4ª troca)
+const CACHE_TOTAL_B = 1500000;
+const CAMPO_GRANDE = 20000;       // campo de texto maior que isso (uma miniatura em base64) não vai ao cache; o "texto" vai
+function marcaDoVisto(s) {        // o t da marca que o agente publicou na central, ou null
+  const v = s && s.chat_visto, t = v && typeof v === "object" ? v.t : null;
+  return typeof t === "number" && isFinite(t) && t > 0 ? t : null;
+}
+// O que nunca conta como nova (achado 6): a minha, o aviso (as linhas das ferramentas, «Conversa resumida»,
+// «Interrompido», a troca de central) e o comando. Igual ao NAO_CONTA do PC (o chat_novo.js do Konoha) e ao do agente.
+const NAO_CONTA = new Set(["eu", "aviso", "comando", "konoha"]);
+const contaComoNova = l => !!l && (l.tipo === undefined || l.tipo === "msg") && !NAO_CONTA.has(l.de);
+// A linha é mensagem não vista? (a minha nunca: eu vi o que mandei; nem o aviso nem o comando)
+const naoVista = (l, marca) => contaComoNova(l) && marca != null && (Number(l.t) || 0) > marca;
+const rotuloNovo = n => n === 1 ? "— 1 nova —" : n > 1 ? `— ${n} novas —` : "— novo —";
+// As linhas com o divisor antes da 1ª não vista (com a marca `marca`): {linhas, n (as não vistas), id (a 1ª)}. Sem marca ou
+// sem não vista, as mesmas linhas (cópia rasa da lista) e n = 0. `ate` (opcional): a hora da mais nova quando a faixa foi
+// congelada (ao abrir a conversa): a não vista que chegou depois, com ele dentro da conversa, não ganha a faixa (o
+// WhatsApp também não: ela conta no «↓ N»).
+function comNovo(linhas, marca, ate) {
+  const lista = [...(linhas || [])];
+  if (marca == null) return {linhas: lista, n: 0, id: ""};
+  const i = lista.findIndex(l => naoVista(l, marca));
+  if (i < 0 || (ate != null && (Number(lista[i].t) || 0) > ate)) return {linhas: lista, n: 0, id: ""};
+  const n = lista.slice(i).filter(l => naoVista(l, marca)).length;
+  lista.splice(i, 0, {tipo: "novo", id: "novo", rotulo: rotuloNovo(n), n});   // o separador do dia de antes fica acima
+  return {linhas: lista, n, id: String(lista[i + 1].id || "")};
+}
+// Quantas não vistas há (com a marca de agora: o «↓ N»)
+const contarNaoVistas = (linhas, marca) => (linhas || []).filter(l => naoVista(l, marca)).length;
+// A mensagem como vai ao cache: sem os campos grandes (a miniatura em base64); o texto vai sempre
+function paraCache(m) {
+  const out = {};
+  for (const [k, v] of Object.entries(m || {})) if (k === "texto" || typeof v !== "string" || v.length <= CAMPO_GRANDE) out[k] = v;
+  return out;
+}
+// O cache podado: tira as vistas mais velhas (t <= marca) até caber em `max` mensagens e `maxB` letras; a não vista nunca sai.
+function podarCache(lista, marca, max = CACHE_MAX, maxB = CACHE_MAX_B) {
+  const out = [...(lista || [])];
+  const vista = m => marca != null ? !naoVista(m, marca) : m.de === "eu";   // achado 6: o aviso e o comando também saem
+  let tam = JSON.stringify(out).length;
+  for (let i = 0; i < out.length && (out.length > max || tam > maxB);) {
+    if (!vista(out[i])) { i++; continue; }
+    tam -= JSON.stringify(out[i]).length + 1;
+    out.splice(i, 1);
+  }
+  return out;
+}
+// A conversa do agente com as que o aparelho já tinha (`guardadas`): as que saíram da janela do agente não somem do chat
+// (as antigas que ele já tinha e, sempre, a não vista). Vale a versão do agente da mesma mensagem (pelo id). Devolve
+// {conversa (pela hora, estável), guardar (o que vai ao cache, podado)}.
+function juntarCache(guardadas, conversa, marca, max = CACHE_MAX, maxB = CACHE_MAX_B) {
+  const conv = (Array.isArray(conversa) ? conversa : []).filter(m => m && typeof m === "object");
+  const ids = new Set(conv.map(m => String(m.id)));
+  // achado 4: o cache passa de uma sessão da central à outra; a mesma fala com outro id (a central retomada copia a conversa)
+  // não entra em dobro: vale a do agente
+  const iguais = new Set(conv.map(mesmaFala));
+  const velhas = (Array.isArray(guardadas) ? guardadas : []).filter(m => m && typeof m === "object" && m.id != null
+    && !ids.has(String(m.id)) && !iguais.has(mesmaFala(m)));
+  const juntas = [...velhas, ...conv].sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0));
+  return {conversa: juntas, guardar: podarCache(juntas.map(paraCache), marca, max, maxB)};
+}
+const mesmaFala = m => `${m.de}|${Math.floor(Number(m.t) || 0)}|${String(m.texto || "")}`;
+// achado 4: a chave do cache do aparelho é a central do PC (não a sessão): a não vista da central de antes segue na de agora
+const chaveDoCache = pc => `${pc || ""}|central`;
+const cacheValido = sufixo => /^[^|]*\|central$/.test(String(sufixo || ""));
+// O teto de letras de cada chave com `n` chaves do cache no aparelho: todas juntas cabem em `total`
+const tetoDoCache = (n, total = CACHE_TOTAL_B, max = CACHE_MAX_B) => Math.min(max, Math.floor(total / Math.max(1, n || 0)));
+
+// ---- achado 7 da revisão (30/12): o agente cortou não vistas pelos tetos dele -----------------------------------------
+// O agente publica s.chat_visto.omitidas = {n, de, ate}: quantas não vistas (as que contam) ficaram de fora e as horas da mais
+// velha e da mais nova delas. O aparelho pode ter algumas no cache (de uma volta de antes): falta o resto. Com falta, a
+// lacuna: a linha «há N mensagens antes · veja no PC» e o visto que vai ao PC nunca passa da 1ª omitida (o `teto`).
+// 2ª revisão (30/12): só conta como «já no aparelho» a linha que veio do CACHE (`doCache`, os ids que o ChatVisto.comCache
+// trouxe; sem ele, as que não estão na s.conversa do agente): a DM do Slack (de «slack», injetada pela chegada) e a fala que
+// o corte manteve no mesmo segundo da última cortada (ela está na s.conversa) não são as cortadas. Com «talvez» (a memória
+// do agente começa depois da marca: só o PC sabe quantas há), o aparelho não tem como conferir: a lacuna fica até o PC ver.
+// (30/12, a lacuna do celular) Com o dado do PC (s.chat_visto.primeira_t e .nao_vistas, `lacunaDoPc`), a «talvez» se
+// resolve: sem não vista no PC, ou com o aparelho cobrindo sem buraco desde a 1ª não vista do PC (`desde`, a cobertura do
+// ChatVisto.comCache: a conversa do agente de agora e as guardadas que se tocam com ela), ela some e o visto anda. Faltando,
+// a linha leva o número do PC.
+function lacunaDe(s, linhas, doCache, desde) {
+  const o = s && s.chat_visto && typeof s.chat_visto === "object" ? s.chat_visto.omitidas : null;
+  if (!o || typeof o !== "object") return null;
+  const talvez = o.talvez === true;
+  const n = Number(o.n) || 0, de = Number(o.de), ate = Number(o.ate);
+  if ((!(n > 0) && !talvez) || !isFinite(de) || !isFinite(ate) || ate < de) return null;
+  const srv = marcaDoVisto(s);
+  if (srv != null && srv >= ate) return null;   // o PC já viu (o retrato andou antes da volta do agente)
+  if (talvez) {
+    // 3ª revisão (30/12): o 0 e o primeira_t do PC só valem com a leitura do PC (o lido_t) depois do começo da memória do
+    // agente (o `ate` da «talvez»); sem o lido_t (o Konoha de antes) ou com a leitura velha, a «talvez» fica
+    const pc = lacunaDoPc(s), lido = pc && pc.lido_t != null && pc.lido_t >= ate;
+    if (lido && (pc.nao_vistas === 0 || (desde != null && desde <= Math.floor(pc.primeira_t)))) return null;
+    return Object.assign({n, de, ate, teto: Math.floor(de) - 0.001, talvez: true}, pc ? {pc: pc.nao_vistas} : {});
+  }
+  const naConversa = new Set((Array.isArray(s.conversa) ? s.conversa : []).map(m => String(m && m.id)));
+  const veioDoCache = l => l.de !== "slack" && !naConversa.has(String(l.id)) && (!doCache || doCache.has(String(l.id)));
+  let tem = 0;
+  for (const l of linhas || []) {
+    const t = Number(l && l.t) || 0;
+    if (contaComoNova(l) && veioDoCache(l) && t >= Math.floor(de) && t <= ate && (srv == null || t > srv)) tem++;
+  }
+  return tem >= n ? null : {n: n - tem, de, ate, teto: Math.floor(de) - 0.001};
+}
+// (30/12) `pc`: as não vistas do PC (o número dele conta também as que o aparelho mostra e as que o PC parte em mais balões:
+// vai como o que o PC tem, não como «antes»)
+const rotuloLacuna = (n, talvez, pc) => talvez && pc > 0 ? `há mensagens antes · veja no PC (${pc === 1 ? "1 não vista" : `${pc} não vistas`} lá)`
+  : talvez ? (n > 0 ? `há ${n} ou mais mensagens antes · veja no PC` : "há mensagens antes · veja no PC")
+  : n === 1 ? "há 1 mensagem antes · veja no PC" : `há ${n} mensagens antes · veja no PC`;
+// As linhas com a da lacuna antes da 1ª que conta a partir da 1ª omitida (e antes da faixa «— N novas —», se ela vier logo antes)
+function comLacuna(linhas, lac) {
+  const lista = [...(linhas || [])];
+  if (!lac) return lista;
+  // na «talvez» o de é a marca do PC (a fala dela já foi vista): a linha vai depois dela, antes da 1ª que veio depois
+  let i = lista.findIndex(l => contaComoNova(l) && (lac.talvez ? (Number(l.t) || 0) > lac.de : (Number(l.t) || 0) >= Math.floor(lac.de)));
+  if (i < 0) i = lista.length;
+  if (i > 0 && lista[i - 1] && lista[i - 1].tipo === "novo") i--;
+  lista.splice(i, 0, {tipo: "novo", id: "lacuna", lacuna: true, rotulo: rotuloLacuna(lac.n, lac.talvez, lac.pc), n: lac.n});
+  return lista;
+}
+// O t que vai ao PC: nunca além da lacuna
+const tParaOPc = (t, lac) => lac ? Math.min(t, lac.teto) : t;
+
+// ---- (30/12) a lacuna «talvez» fechada pela 1ª não vista do PC ------------------------------------------------------
+// O Konoha põe na marca (o retrato, que o agente repassa em s.chat_visto) "primeira_t" (a hora da 1ª não vista que conta,
+// pelo arquivo do chat, que atravessa as trocas de central) e "nao_vistas" (quantas, até 999). Sem os dois (o Konoha ou o
+// agente de antes), null: fica a «talvez» de sempre (o conservador).
+// 3ª revisão (30/12): e o "lido_t" (a hora, em segundos de época, da leitura da janela da conversa que deu a conta; null
+// sem leitura): vai junto (null quando falta ou torto), e só com ele a «talvez» fecha (a lacunaDe)
+function lacunaDoPc(s) {
+  const v = s && s.chat_visto && typeof s.chat_visto === "object" ? s.chat_visto : null;
+  if (!v || !("primeira_t" in v) || !("nao_vistas" in v)) return null;
+  const n = v.nao_vistas, p = v.primeira_t, l = v.lido_t;
+  const lido_t = typeof l === "number" && isFinite(l) && l > 0 ? l : null;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > 999) return null;
+  if (p === null) return n === 0 ? {primeira_t: null, nao_vistas: 0, lido_t} : null;
+  return typeof p === "number" && isFinite(p) && p > 0 && n > 0 ? {primeira_t: p, nao_vistas: n, lido_t} : null;
+}
+// 3ª revisão (30/12, baixo): o agente publica a marca cortada para o segundo inteiro (o PC marcou 100,2; chega 100). Com a
+// 1ª não vista do PC no mesmo segundo (100,7), a fala do segundo 100 ainda não foi vista: a marca daqui fica logo antes dele
+function marcaDoPc(s) {
+  const srv = marcaDoVisto(s);
+  if (srv == null) return null;
+  const pc = lacunaDoPc(s);
+  return pc && pc.primeira_t != null && Math.floor(pc.primeira_t) === Math.floor(srv) ? Math.floor(srv) - 0.001 : srv;
+}
+// 3ª revisão (30/12, baixo): o chat da central não redesenha o cache inteiro (até CACHE_MAX) a cada volta. Desenha as
+// últimas `limite` (EXIBIR_MAX, e mais EXIBIR_MAX a cada vez que ele chega ao alto), as da janela do agente (`naJanela`,
+// os ids) e todas as não vistas (a faixa vai antes da 1ª). `desdeT`: a hora do começo do que já foi desenhado nesta abertura
+// (o que entrou fica: a linha que ele lê não some por baixo dele quando chegam mais). Devolve {conversa, escondidas (as do
+// cache que ficaram de fora), desde (o novo começo)}
+const EXIBIR_MAX = 60;
+function exibir(conversa, naJanela, marca, limite = EXIBIR_MAX, desdeT = null) {
+  const lista = Array.isArray(conversa) ? conversa : [];
+  const corte = Math.max(0, lista.length - Math.max(0, limite || 0));
+  const tCorte = lista.length ? Number(lista[Math.min(corte, lista.length - 1)].t) || 0 : null;
+  const desde = desdeT != null && tCorte != null ? Math.min(desdeT, tCorte) : (desdeT != null ? desdeT : tCorte);
+  const fica = (m, i) => i >= corte || (desde != null && (Number(m && m.t) || 0) >= desde)
+    || (naJanela && naJanela.has(String(m && m.id))) || naoVista(m, marca);
+  const out = lista.filter(fica);
+  return {conversa: out, escondidas: lista.length - out.length, desde};
+}
+// A cobertura do aparelho: os trechos de hora (segundos inteiros, [de, ate]) em que ele recebeu a conversa da central SEM
+// buraco. A conversa que o agente publica é sempre um pedaço contínuo do fim da memória dele (o conversa_curta corta só o
+// começo; o corte dos tetos vai no aviso), então cada volta cobre [a 1ª hora dela, a última]. Os trechos que se tocam viram
+// um; a troca de central (a sessão nova começa depois da última que o aparelho viu da velha) deixa um buraco: conservador.
+const COBRE_MAX = 40;
+function trechoDe(conversa) {
+  let a = Infinity, b = -Infinity;
+  for (const m of Array.isArray(conversa) ? conversa : []) {
+    const t = m && typeof m === "object" ? Number(m.t) : NaN;
+    if (!(isFinite(t) && t > 0)) continue;
+    a = Math.min(a, Math.floor(t)); b = Math.max(b, Math.floor(t));
+  }
+  return isFinite(a) ? [a, b] : null;
+}
+// Os trechos guardados com o de agora: em ordem, os que se tocam juntos, no máximo COBRE_MAX (os mais novos). Torto sai.
+function cobrir(cobre, trecho) {
+  const lista = (Array.isArray(cobre) ? cobre : []).filter(x => Array.isArray(x) && x.length === 2
+    && Number.isFinite(x[0]) && Number.isFinite(x[1]) && x[0] <= x[1]).map(x => [x[0], x[1]]);
+  if (trecho) lista.push([trecho[0], trecho[1]]);
+  lista.sort((x, y) => x[0] - y[0]);
+  const out = [];
+  for (const x of lista) {
+    const u = out[out.length - 1];
+    if (u && x[0] <= u[1]) u[1] = Math.max(u[1], x[1]);
+    else out.push(x);
+  }
+  return out.slice(-COBRE_MAX);
+}
+// Desde quando o aparelho tem tudo, sem buraco, até a conversa de agora (`trecho`): o começo do trecho coberto que a
+// contém, ou null (sem a conversa de agora não se sabe)
+function cobreDesde(cobre, trecho) {
+  if (!trecho) return null;
+  for (const x of Array.isArray(cobre) ? cobre : []) if (x[0] <= trecho[0] && trecho[1] <= x[1]) return x[0];
+  return null;
+}
+// Os ids que estiveram à vista em duas leituras seguidas (~1 s na tela): a mais nova delas é a vista (o t), ou 0.
+function tVisto(antes, agora, tDe) {
+  let t = 0;
+  for (const id of agora || []) if ((antes || new Set()).has(id)) t = Math.max(t, Number(tDe(id)) || 0);
+  return t;
+}
+// O visto sai? O t é maior que o que já foi e a última saída foi há 2 s ou mais
+const VISTO_FREIO_MS = 2000;
+// 3ª revisão (30/12, baixo): o visto que o PC não marcou em 60 s (o Konoha fechado, o pedido TARDE ou DEMOROU) volta a sair
+const VISTO_REENVIO_MS = 60000;
+const mandarVisto = (t, jaFoi, agoraMs, ultimoMs) => t > (jaFoi || 0) && agoraMs - (ultimoMs || 0) >= VISTO_FREIO_MS;
+
 const Chat = {SINAL, normalizar, versaoMin, montar, estadoDoPedido, pelaCaixa, pedidosDaSessao, respostaDeEnquete, textoResposta,
   AGENTE_QUALQUER, SELO, viaDaResposta, viaDoErro, motivoSemEntrega,
   ESPERANDO, respostaDePermissao, traduzirBotao, tituloDaTela, botoesPermissao, textoPermissao, reenviavel, MAX_IMAGENS, imagensDaColagem, imagensDosItens,
@@ -679,7 +896,12 @@ const Chat = {SINAL, normalizar, versaoMin, montar, estadoDoPedido, pelaCaixa, p
   ladoReduzido, bytesDoBase64, comoVaiAFoto,
   rotuloDia, marcacao, escolhidas, completas, acaoResponder, conversaDe, imagemDaColagem, imagemDosItens, esc,
   marcacaoComAcoes,   // 18/12
-  SEM_RESPOSTA, semResposta};   // 18/12, à noite (celular-sem-resposta-1812)
+  SEM_RESPOSTA, semResposta,   // 18/12, à noite (celular-sem-resposta-1812)
+  CACHE_MAX, CACHE_MAX_B, marcaDoVisto, naoVista, rotuloNovo, comNovo, contarNaoVistas, paraCache, podarCache, juntarCache,
+  tVisto, VISTO_FREIO_MS, mandarVisto,   // 30/12: o chat parado na última vista
+  CACHE_TOTAL_B, NAO_CONTA, contaComoNova, chaveDoCache, cacheValido, tetoDoCache, lacunaDe, rotuloLacuna, comLacuna, tParaOPc,   // 30/12: os achados 4, 6 e 7 da revisão
+  lacunaDoPc, COBRE_MAX, trechoDe, cobrir, cobreDesde,   // 30/12: a lacuna «talvez» fechada pela 1ª não vista do PC
+  marcaDoPc, EXIBIR_MAX, exibir, VISTO_REENVIO_MS};   // 30/12, a 3ª revisão: o segundo da marca, o teto de exibição e o reenvio   // 30/12: a lacuna «talvez» fechada pela 1ª não vista do PC
 if (typeof module !== "undefined" && module.exports) module.exports = Chat;
 else raiz.Chat = Chat;
 })(typeof window !== "undefined" ? window : globalThis);
