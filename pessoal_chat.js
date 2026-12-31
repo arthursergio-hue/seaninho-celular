@@ -29,7 +29,16 @@
 //     aparelho); o pes_ler só a cada 5 s e só com a vista Pessoal à frente e a página visível; fora dela, nenhuma chamada;
 //   - texto só por textContent; a fala da central pelo markdown do chat de hoje (o Chat.marcacao, que passa tudo pelo
 //     esc); nenhum erro mostra texto da conversa nem o que o banco respondeu (só frases fixas);
-//   - sem «Melhorar», sem microfone, sem sugestões, sem anexos.
+//   - sem «Melhorar» e sem sugestões. (31/12, 14h40, a central: «a barra de baixo do Pessoal ainda não tem o que a do
+//     Hokage tem: o +, o microfone e o histórico») A barra tem os três, nos lugares da do Hokage, com a privacidade por cima:
+//       · o 🕓 (as últimas que ele mandou) SÓ na memória da página: as falas dele na conversa decifrada, as daqui que ainda
+//         não chegaram nela e as mandadas desde que a página abriu; nada no IndexedDB, no localStorage nem no cache;
+//       · o 🎤 é SÓ o ditado do aparelho (SpeechRecognition): a voz vai ao reconhecimento do sistema (no iPhone, a Apple;
+//         no Android, o Google), nunca à Seazone nem ao PC, e a tela diz isso na 1ª vez da página. Nada de gravar áudio
+//         (getUserMedia de áudio, MediaRecorder) nem do «transcrever» do Hokage (o PC e o IA Hub da Seazone);
+//       · o «+» é a folha do Hokage (Foto ou print, Colar imagem, PDF) com os itens desligados e a frase do porquê: a
+//         imagem só vai cifrada de ponta a ponta, e o caminho dela no banco e no PC ainda não existe; o PDF a sala do
+//         Konoha não aceita (só imagem). Nenhum campo de arquivo: nada é lido do aparelho.
 // (31/12, o QR: o Arthur usa iPhone; digitar 24 letras é ruim) O caminho principal é o «Ler o QR do PC»: a câmera
 // traseira dentro do app (getUserMedia) e o jsQR 1.4.0 local (lib/jsqr-1.4.0, o do npm, Apache 2.0; carregado só ao
 // tocar). O outro caminho é digitar.
@@ -132,6 +141,30 @@
     lerMais: "Ler mais",
     lerMenos: "Mostrar menos",
     descer: "Ir para as mensagens mais novas",
+    // (31/12, 14h40) a barra com o que a do Hokage tem: o «+», o 🎤 (o ditado do aparelho) e o 🕓 (as últimas)
+    maisCaixa: "Mais: anexar imagem ou arquivo",
+    anexar: "Anexar arquivo",
+    foto: "Foto ou print", fotoDica: "Da galeria ou da câmera",
+    colar: "Colar imagem", colarDica: "A foto ou o print que você copiou",
+    pdf: "PDF", pdfDica: "Do app Arquivos",
+    semAnexo: "A imagem, cifrada de ponta a ponta, está chegando a esta conversa.",   // a central, 15h2x: curta e sem data
+    falar: "Ditar (o ditado do aparelho)",
+    ditadoTit: "O ditado do aparelho",
+    ditadoAviso: "A voz vai ao reconhecimento de fala do aparelho ou do navegador (no iPhone, o da Apple) para virar texto. " +
+                 "Nada vai à Seazone nem ao PC: só o texto, cifrado, quando você mandar.",
+    ditar: "Ditar",
+    agoraNao: "Agora não",
+    ouvindo: "● Ouvindo (ditado do aparelho) · toque no microfone para parar",
+    semDitado: "Este aparelho não dita aqui: use o microfone do teclado.",
+    ditadoNegado: "Sem permissão para o ditado: libere o microfone e o reconhecimento de fala nos Ajustes, ou use o " +
+                  "microfone do teclado.",
+    naoOuvi: "Não ouvi nada: toque no microfone e fale.",
+    ditadoRede: "O ditado do aparelho precisa de internet agora: use o microfone do teclado.",
+    ditadoFalhou: "O ditado parou: toque no microfone de novo ou use o do teclado.",
+    historico: "Últimas mensagens",
+    histVazio: "Nada mandado ainda",
+    histDica: "toque para pôr na caixa",
+    rascunho: "Seu rascunho",
   };
   // o motivo que o PC (ou o banco) grava na fala que não entregou, em palavras; o resto vai como veio (até 120 letras)
   const MOTIVO_DO_PC = {
@@ -380,6 +413,32 @@
     return conv.concat(locais).sort((a, z) => (a.t || 0) - (z.t || 0)).map(m => Object.assign({tipo: "msg"}, m));
   }
 
+  // ---- o 🕓 (as últimas que ele mandou, como o do Hokage) -------------------------------------------------------------
+  // SÓ na memória da página: as falas dele na conversa decifrada (a do PC, até 24), as daqui que ainda não chegaram nela e as
+  // mandadas desde que a página abriu. A mais nova primeiro; cada texto uma vez (os espaços juntos); vazio e acima de 8000
+  // fora; até 50. Nada disso vai a armazenamento nenhum: recarregou, a lista volta só pela conversa.
+  const HIST_MAX = 50;
+  function historicoDe(conversa, falas, enviadas, max) {
+    const todos = [];
+    const pos = (t, texto) => {
+      const x = String(texto == null ? "" : texto).trim();
+      if (x && x.length <= FALA_MAX) todos.push({t: num(t), texto: x, i: todos.length});
+    };
+    for (const m of conversa && Array.isArray(conversa.mensagens) ? conversa.mensagens : []) if (m && m.de === "eu") pos(m.t, m.texto);
+    for (const f of Array.isArray(falas) ? falas : []) if (f) pos(f.t, f.texto);
+    for (const e of Array.isArray(enviadas) ? enviadas : []) if (e) pos(e.t, e.texto);
+    todos.sort((a, z) => z.t - a.t || z.i - a.i);
+    const vistos = new Set(), out = [];
+    for (const it of todos) {
+      const k = it.texto.replace(/\s+/g, " ");
+      if (vistos.has(k)) continue;
+      vistos.add(k);
+      out.push({t: it.t, texto: it.texto});
+      if (out.length >= (max || HIST_MAX)) break;
+    }
+    return out;
+  }
+
   // ---- a guarda da chave (o IndexedDB; nos testes, a de mentira) -----------------------------------------------------
   function guardaIdb(idb) {
     const abrir = () => new Promise((ok, falha) => {
@@ -413,7 +472,7 @@
     const o = op || {};
     const rel = o.relogio || raiz;
     const agora = typeof o.agora === "function" ? o.agora : () => Date.now();
-    const st = {pronta: false, chave: null, canal: "", versao: 0, conversa: null, banco: {}, falas: [], vista: false,
+    const st = {pronta: false, chave: null, canal: "", versao: 0, conversa: null, banco: {}, falas: [], enviadas: [], vista: false,
                 conectando: false, erro: "", erroDica: "", rede: "", naoAbriu: false, guardou: true, lendo: false,
                 timer: null, lidoEm: 0, avisoLink: false};
     const desenhar = () => { if (typeof o.desenhar === "function") { try { o.desenhar(); } catch (e) { /* a tela não derruba */ } } };
@@ -429,7 +488,7 @@
 
     function zerar() {
       parar();
-      Object.assign(st, {chave: null, canal: "", versao: 0, conversa: null, banco: {}, falas: [], rede: "", naoAbriu: false,
+      Object.assign(st, {chave: null, canal: "", versao: 0, conversa: null, banco: {}, falas: [], enviadas: [], rede: "", naoAbriu: false,
                          erro: "", erroDica: "", conectando: false, avisoLink: false});
     }
 
@@ -591,6 +650,7 @@
       const env = await cifrar(st.chave, st.canal, "fala", corpoDaFala(cid, t, quando), {cr: o.cr});
       const f = {cid, texto: t, t: Math.floor(quando), env, estado: "mandando", indo: false};
       st.falas.push(f);
+      st.enviadas = st.enviadas.concat({t: quando, texto: t}).slice(-HIST_MAX);   // o 🕓: só na memória
       desenhar();
       await enviar(f);
       return true;
@@ -634,6 +694,8 @@
       // o estado da conversa decifrada («trabalhando», «parado», «esperando você»: a linha do cabeçalho); à parte do
       // estado(), que nunca leva nada da conversa
       estadoConversa: () => (st.conversa ? st.conversa.estado : ""),
+      // o 🕓: as últimas que ele mandou (só da memória; à parte do estado(), que nunca leva texto)
+      historico: () => historicoDe(st.conversa, st.falas, st.enviadas),
       _st: st,
     };
   }
@@ -904,6 +966,233 @@
     passo();
   }
 
+  // ---- a barra (31/12, 14h40): os ícones, o 🕓, o 🎤 e a folha do «+» -------------------------------------------------
+  let ui = null;
+  // os ícones em traço (os do «+» do Hokage, no caixa_texto.js; o «history» do Lucide do historico.js), sem innerHTML
+  const ICONE_FOTO = "M4 5.5h16v13H4zM4 15l4.5-4.5 3.5 3.5 2.5-2.5L20 17M15.5 9.2h.01";
+  const ICONE_COLAR = "M9 4.5h6v3H9zM9 6H6v14.5h12V6h-3M9 12.5l2 2 4-4";
+  const ICONE_PDF = "M6 3.5h8.5L19 8v12.5H6zM14.5 3.5V8H19M9 13h6M9 16.5h4";
+  function traco(d, caminhos, cls, largura) {
+    const NS = "http://www.w3.org/2000/svg", s = d.createElementNS(NS, "svg");
+    for (const [k, x] of [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", largura || "2.2"],
+      ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"], ["focusable", "false"]]) s.setAttribute(k, x);
+    if (cls) s.setAttribute("class", cls);
+    for (const c of caminhos) { const p = d.createElementNS(NS, "path"); p.setAttribute("d", c); s.appendChild(p); }
+    return s;
+  }
+  function iconeMic(d) {   // o MIC do index.html (o retângulo e o arco), por DOM
+    const s = traco(d, ["M5 11a7 7 0 0 0 14 0M12 18v3"], "", "2");
+    const r = d.createElementNS("http://www.w3.org/2000/svg", "rect");
+    for (const [k, x] of [["x", "9"], ["y", "3"], ["width", "6"], ["height", "11"], ["rx", "3"]]) r.setAttribute(k, x);
+    s.insertBefore(r, s.firstChild);
+    return s;
+  }
+
+  // o 🕓: a lista das últimas (o historico.js do Hokage, só com a memória do controle). Pôr na caixa nunca manda.
+  const hist_ = {aberta: false, sel: 0, itens: [], rascunho: null, nav: null, indice: -1, carregado: "", proprio: false};
+  const doisD = n => String(n).padStart(2, "0");
+  function rotuloHist(t, agora) {
+    const H = raiz.Historico;
+    if (H && typeof H.rotuloHora === "function") return H.rotuloHora(t, agora);
+    if (!t) return "";
+    const x = new Date(t * 1000);
+    return `${doisD(x.getHours())}:${doisD(x.getMinutes())}`;
+  }
+  const previaHist = t => String(t || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  function histItens() { return atual && typeof atual.historico === "function" ? atual.historico() : []; }
+  function histLinhas() {
+    const out = [];
+    if (hist_.rascunho && hist_.rascunho.trim()) out.push({texto: hist_.rascunho, hora: TEXTOS.rascunho, rasc: true});
+    for (const it of hist_.itens) out.push({texto: it.texto, hora: rotuloHist(it.t), rasc: false});
+    return out;
+  }
+  function pintarHist() {
+    if (!ui) return;
+    const d = ui.v.ownerDocument, lista = ui.hLista, ls = histLinhas();
+    if (hist_.sel >= ls.length) hist_.sel = Math.max(0, ls.length - 1);
+    const cab = el(d, "div", "hi-cab");
+    cab.appendChild(el(d, "b", "", TEXTOS.historico));
+    cab.appendChild(el(d, "span", "", ls.length ? TEXTOS.histDica : ""));
+    while (lista.firstChild) lista.removeChild(lista.firstChild);
+    lista.appendChild(cab);
+    if (!ls.length) lista.appendChild(el(d, "div", "hi-vazio", TEXTOS.histVazio));
+    ls.forEach((l, i) => {
+      const b = el(d, "button", "hi-item" + (l.rasc ? " hi-rasc" : "") + (i === hist_.sel ? " sel" : ""));
+      b.type = "button";
+      b.setAttribute("role", "option");
+      b.setAttribute("aria-selected", i === hist_.sel ? "true" : "false");
+      b.dataset.hiI = String(i);
+      b.appendChild(el(d, "span", "hi-texto", previaHist(l.texto)));
+      b.appendChild(el(d, "span", "hi-hora", l.hora));
+      lista.appendChild(b);
+    });
+    lista.classList.remove("hidden");
+  }
+  function abrirHist() {
+    if (!ui || !atual || !atual.pareado()) return;
+    abrirFolha(false);
+    hist_.itens = histItens(); hist_.sel = 0; hist_.aberta = true;
+    pintarHist();
+    ui.hist.setAttribute("aria-expanded", "true");
+  }
+  function fecharHist() {
+    hist_.aberta = false;
+    if (!ui) return;
+    ui.hLista.classList.add("hidden");
+    while (ui.hLista.firstChild) ui.hLista.removeChild(ui.hLista.firstChild);
+    ui.hist.setAttribute("aria-expanded", "false");
+  }
+  function carregarHist(texto) {
+    if (!ui) return;
+    const c = ui.texto;
+    hist_.proprio = true;
+    try { c.value = texto; hist_.carregado = texto; if (ui.conferir) ui.conferir(); } finally { hist_.proprio = false; }
+    try { c.focus({preventScroll: true}); } catch (e) { /* sem foco */ }
+    try { const n = c.value.length; c.setSelectionRange(n, n); } catch (e) { /* nada */ }
+  }
+  function escolherHist(i) {
+    const l = histLinhas()[i];
+    if (!l || !ui) return;
+    const v = ui.texto.value, mesmo = a => String(a).replace(/\s+/g, " ").trim();
+    if (l.rasc) hist_.rascunho = null;
+    else if (v.trim() && mesmo(v) !== mesmo(l.texto) && !(hist_.indice >= 0 && v === hist_.carregado)) hist_.rascunho = v;
+    hist_.nav = null; hist_.indice = -1;
+    fecharHist();
+    carregarHist(l.texto);
+  }
+  // escreveu na caixa (não fomos nós): a lista fecha e o ↑ volta a contar do começo
+  function histDigitou() {
+    if (hist_.proprio) return;
+    if (hist_.aberta) fecharHist();
+    if (hist_.indice >= 0 && ui && ui.texto.value !== hist_.carregado) { hist_.nav = null; hist_.indice = -1; }
+  }
+  // as teclas na caixa (o teclado físico, como o do Hokage): com a lista aberta, ↑ ↓ Enter Esc são dela; fechada, ↑ com a
+  // caixa vazia (ou o cursor no começo) traz a anterior e ↓ volta até o rascunho. true quando a tecla foi do 🕓
+  function teclaHist(e) {
+    if (!ui || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return false;
+    const campo = ui.texto;
+    if (hist_.aberta) {
+      const n = histLinhas().length;
+      if (e.key === "Escape") { e.preventDefault(); fecharHist(); return true; }
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey) {
+        e.preventDefault();
+        if (n) { hist_.sel = (hist_.sel + (e.key === "ArrowDown" ? 1 : n - 1)) % n; pintarHist(); }
+        return true;
+      }
+      if (e.key === "Enter" && !e.shiftKey && n) { e.preventDefault(); escolherHist(hist_.sel); return true; }
+      return false;
+    }
+    if (e.shiftKey) return false;
+    const v = campo.value, navegando = hist_.indice >= 0 && hist_.nav && v === hist_.carregado;
+    if (e.key === "ArrowUp") {
+      const noComeco = campo.selectionStart === 0 && campo.selectionEnd === 0;
+      if (!navegando && !(v === "" || noComeco)) return false;
+      if (!navegando) { hist_.nav = histItens(); hist_.indice = -1; hist_.rascunho = v; }
+      if (!hist_.nav.length) return false;
+      e.preventDefault();
+      if (hist_.indice + 1 < hist_.nav.length) { hist_.indice += 1; carregarHist(hist_.nav[hist_.indice].texto); }
+      return true;
+    }
+    if (e.key === "ArrowDown" && navegando) {
+      e.preventDefault();
+      hist_.indice -= 1;
+      if (hist_.indice >= 0) { carregarHist(hist_.nav[hist_.indice].texto); return true; }
+      const r = hist_.rascunho || "";
+      hist_.nav = null; hist_.rascunho = null;
+      carregarHist(r);
+      hist_.carregado = "";
+      return true;
+    }
+    return false;
+  }
+
+  // o 🎤: SÓ o ditado do aparelho (o SpeechRecognition do navegador; no iPhone, o da Apple). O áudio nunca passa por este
+  // código: nada de getUserMedia de áudio, de gravação nem de envio ao PC (o «transcrever» do Hokage usa o PC e o IA Hub
+  // da Seazone: proibido aqui). O texto ditado só vai à caixa, como o que ele digita.
+  let ditado = null, ditadoAceito = false;
+  const reconhecedor = () => raiz.SpeechRecognition || raiz.webkitSpeechRecognition || null;
+  function infoDitado(frase, erro) {
+    if (!ui) return;
+    ui.info.textContent = frase || "";
+    ui.info.classList.toggle("lado-micinfo-erro", !!(frase && erro));
+  }
+  function marcarMic(ligado) {
+    if (!ui) return;
+    ui.mic.classList.toggle("rec", !!ligado);
+    ui.mic.setAttribute("aria-pressed", ligado ? "true" : "false");
+    if (ui.conferir) ui.conferir();
+  }
+  function tocarMic() {
+    if (ditado) { pararDitado(true); return; }
+    fecharHist(); abrirFolha(false);
+    if (!reconhecedor()) { infoDitado(TEXTOS.semDitado, true); return; }
+    if (!ditadoAceito) {                                         // a 1ª vez da página: o aviso de para onde a voz vai
+      infoDitado("");
+      ui.dita.hidden = false;
+      try { ui.dita.querySelector(".lado-dita-sim").focus({preventScroll: true}); } catch (e) { /* sem foco */ }
+      return;
+    }
+    comecarDitado();
+  }
+  const juntarDitado = (base, t) => { const x = String(t || "").trim(); return x ? (base ? `${base} ${x}` : x) : base; };
+  function comecarDitado() {
+    const R = reconhecedor();
+    if (!ui || !R || ditado) return;
+    let rec;
+    try { rec = new R(); } catch (e) { infoDitado(TEXTOS.semDitado, true); return; }
+    const dd = {rec, base: ui.texto.value.replace(/\s+$/, ""), erro: ""};
+    try { rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1; } catch (e) { /* o padrão */ }
+    rec.onresult = ev => {
+      if (ditado !== dd || !ev || !ev.results) return;
+      let t = "";
+      for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r && r[0] && typeof r[0].transcript === "string") t += r[0].transcript; }
+      ui.texto.value = juntarDitado(dd.base, t);
+      if (ui.conferir) ui.conferir();
+    };
+    rec.onerror = ev => { if (ditado === dd) dd.erro = ev && typeof ev.error === "string" ? ev.error : "x"; };
+    rec.onend = () => {
+      if (ditado !== dd) return;
+      ditado = null;
+      marcarMic(false);
+      const e = dd.erro;
+      infoDitado(!e || e === "aborted" ? "" : e === "not-allowed" || e === "service-not-allowed" ? TEXTOS.ditadoNegado
+        : e === "no-speech" ? TEXTOS.naoOuvi : e === "network" ? TEXTOS.ditadoRede : TEXTOS.ditadoFalhou, !!e && e !== "aborted");
+    };
+    ditado = dd;
+    try { rec.start(); } catch (e) { ditado = null; infoDitado(TEXTOS.ditadoFalhou, true); return; }
+    marcarMic(true);
+    infoDitado(TEXTOS.ouvindo);
+  }
+  // guardar = true: o «parar» dele (o que já veio fica na caixa); false: sair da vista, esconder a página, desconectar
+  // (o «parar» espera o onend: o último pedaço ditado ainda chega à caixa; o 2º toque nesse meio corta na hora)
+  function pararDitado(guardar) {
+    const dd = ditado;
+    if (ui && ui.dita) ui.dita.hidden = true;
+    if (!dd) return;
+    if (guardar && !dd.parando) {
+      dd.parando = true;
+      try { dd.rec.stop(); return; } catch (e) { /* já parou: limpa abaixo */ }
+    }
+    ditado = null;
+    try { dd.rec.abort(); } catch (e) { /* já parou */ }
+    marcarMic(false);
+    infoDitado("");
+  }
+
+  // a folha do «+» (desligada: as linhas só mostram a frase do porquê)
+  function abrirFolha(abrir) {
+    if (!ui) return;
+    const sim = !!abrir && atual && atual.pareado();
+    ui.folha.classList.toggle("hidden", !sim);
+    ui.folhaFundo.classList.toggle("hidden", !sim);
+    ui.clipe.setAttribute("aria-expanded", String(!!sim));
+    ui.nota.classList.remove("lado-folha-nota-ve");
+    if (sim) {
+      fecharHist();
+      try { ui.folha.querySelector(".cx-item").focus({preventScroll: true}); } catch (e) { /* sem foco */ }
+    }
+  }
+
   function montarTela(d, v) {
     // o fundo de aldeia do chat do Hokage (o fundo.js pinta; o CSS do #detalhe.aldeia vale para o #ladoPessoal.aldeia)
     const fundo = el(d, "div", "aldeia-fundo");
@@ -1028,20 +1317,60 @@
     box.appendChild(descer);
     v.appendChild(box);
 
-    // a barra fixa embaixo (o .chat-baixo/.compor/.caixa/.enviar), só com o texto e o enviar
+    // a barra fixa embaixo (o .chat-baixo/.compor/.caixa/.mic/.enviar do chat do Hokage, nos mesmos lugares; 31/12, 14h40):
+    // o «+» à esquerda dentro da caixa, o texto, o 🕓 à direita dentro da caixa (sai com texto, pelo CSS do historico.js),
+    // e fora dela o 🎤 com a caixa vazia ou o enviar com texto
     const baixo = el(d, "div", "chat-baixo lado-baixo");
     baixo.hidden = true;
+    const dita = el(d, "div", "lado-dita");                      // o aviso do ditado na 1ª vez da página
+    dita.hidden = true;
+    dita.setAttribute("role", "dialog");
+    dita.setAttribute("aria-label", TEXTOS.ditadoTit);
+    dita.appendChild(el(d, "b", "lado-dita-tit", TEXTOS.ditadoTit));
+    dita.appendChild(el(d, "p", "lado-dita-tx", TEXTOS.ditadoAviso));
+    const ditaBts = el(d, "div", "lado-dita-bts");
+    const ditaSim = el(d, "button", "lado-dita-sim", TEXTOS.ditar);
+    ditaSim.type = "button";
+    const ditaNao = el(d, "button", "lado-dita-nao", TEXTOS.agoraNao);
+    ditaNao.type = "button";
+    ditaBts.appendChild(ditaNao); ditaBts.appendChild(ditaSim);
+    dita.appendChild(ditaBts);
+    baixo.appendChild(dita);
+    const hLista = el(d, "div", "hi-lista hidden lado-hist-lista");   // a lista do 🕓 em cima da caixa (a do Hokage)
+    hLista.setAttribute("role", "listbox");
+    hLista.setAttribute("aria-label", TEXTOS.historico);
+    baixo.appendChild(hLista);
     const cx = el(d, "form", "compor lado-caixa");
     cx.setAttribute("autocomplete", "off");
     const moldura = el(d, "div", "caixa lado-cx");
+    const clipe = el(d, "button", "clipe lado-clipe");
+    clipe.type = "button";
+    clipe.setAttribute("aria-label", TEXTOS.maisCaixa);
+    clipe.setAttribute("aria-haspopup", "menu");
+    clipe.setAttribute("aria-expanded", "false");
+    clipe.appendChild(traco(d, ["M12 5v14M5 12h14"], "cx-mais-ic"));
+    moldura.appendChild(clipe);
     const texto = el(d, "textarea", "lado-cx-texto");
     texto.rows = 1;
     texto.placeholder = TEXTOS.placeholder;
     texto.setAttribute("aria-label", TEXTOS.caixa);
     texto.setAttribute("autocomplete", "off");
     moldura.appendChild(texto);
+    const hist = el(d, "button", "bt-hist lado-hist");
+    hist.type = "button";
+    hist.title = TEXTOS.historico;
+    hist.setAttribute("aria-label", TEXTOS.historico);
+    hist.setAttribute("aria-haspopup", "listbox");
+    hist.setAttribute("aria-expanded", "false");
+    hist.appendChild(traco(d, ["M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", "M3 3v5h5", "M12 7v5l4 2"], "", "1.9"));
+    moldura.appendChild(hist);
     cx.appendChild(moldura);
-    const env = el(d, "button", "enviar lado-cx-enviar");
+    const mic = el(d, "button", "mic lado-mic");               // o 🎤 do Hokage; aqui, só o ditado do aparelho
+    mic.type = "button";
+    mic.setAttribute("aria-label", TEXTOS.falar);
+    mic.appendChild(iconeMic(d));
+    cx.appendChild(mic);
+    const env = el(d, "button", "enviar hidden lado-cx-enviar");
     env.type = "submit";
     env.setAttribute("aria-label", TEXTOS.enviar);
     env.appendChild(seta(d));
@@ -1050,7 +1379,46 @@
     const conta = el(d, "p", "lado-cx-conta");
     conta.hidden = true;
     baixo.appendChild(conta);
+    const info = el(d, "div", "micinfo lado-micinfo");
+    info.setAttribute("aria-live", "polite");
+    baixo.appendChild(info);
     v.appendChild(baixo);
+    // a folha do «+» (a #dMenuAnexo do Hokage: o fundo escuro, o puxador, «Anexar arquivo» e as três linhas), desligada
+    const folhaFundo = el(d, "div", "cx-fundo hidden lado-folha-fundo");
+    folhaFundo.setAttribute("aria-hidden", "true");
+    v.appendChild(folhaFundo);
+    const folha = el(d, "div", "cx-folha hidden lado-folha");
+    folha.setAttribute("role", "menu");
+    folha.setAttribute("aria-label", TEXTOS.maisCaixa);
+    const pega = el(d, "div", "cx-pega");
+    pega.setAttribute("aria-hidden", "true");
+    pega.appendChild(el(d, "span"));
+    folha.appendChild(pega);
+    const grupo = el(d, "div", "cx-gr");
+    grupo.setAttribute("role", "group");
+    grupo.setAttribute("aria-label", TEXTOS.anexar);
+    const sec = el(d, "div", "cx-sec", TEXTOS.anexar);
+    sec.setAttribute("aria-hidden", "true");
+    grupo.appendChild(sec);
+    for (const [ic, nome, dica] of [[ICONE_FOTO, TEXTOS.foto, TEXTOS.fotoDica], [ICONE_COLAR, TEXTOS.colar, TEXTOS.colarDica],
+                                    [ICONE_PDF, TEXTOS.pdf, TEXTOS.pdfDica]]) {
+      const b = el(d, "button", "cx-item cx-cinza lado-folha-item");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      b.setAttribute("aria-disabled", "true");
+      b.appendChild(traco(d, [ic], "cx-ic"));
+      const tx = el(d, "span", "cx-txt");
+      tx.appendChild(el(d, "b", "", nome));
+      tx.appendChild(el(d, "small", "", dica));
+      b.appendChild(tx);
+      grupo.appendChild(b);
+    }
+    const nota = el(d, "div", "cx-nota lado-folha-nota", TEXTOS.semAnexo);
+    nota.setAttribute("role", "none");
+    grupo.appendChild(nota);
+    folha.appendChild(grupo);
+    v.appendChild(folha);
+    ui = {v, texto, hLista, hist, mic, env, info, dita, clipe, folha, folhaFundo, nota, conferir: null};
 
     // os toques
     form.addEventListener("submit", async ev => {
@@ -1060,20 +1428,27 @@
       if (r && r.ok) campo.value = "";                          // o código digitado não fica nem no campo
     });
     campo.addEventListener("blur", () => { const k = conferir(campo.value); if (k.ok) campo.value = grupos(k.codigo); });
+    // vazia: o 🎤 (o ajustarCaixa do Hokage); com texto, o enviar (desligado acima de 8000 letras)
     const conferirCaixa = () => {
-      const n = texto.value.length;
+      const n = texto.value.length, tem = !!texto.value.trim();
       conta.hidden = n <= FALA_MAX - 1000;
       conta.textContent = n > FALA_MAX ? TEXTOS.longa(n) : `${n}/${FALA_MAX}`;
       conta.classList.toggle("lado-cx-demais", n > FALA_MAX);
-      env.disabled = !texto.value.trim() || n > FALA_MAX;
+      env.disabled = !tem || n > FALA_MAX;
+      env.classList.toggle("hidden", !tem);
+      mic.classList.toggle("hidden", tem && !ditado);
       texto.style.height = "auto";
       texto.style.height = Math.min(140, texto.scrollHeight) + "px";
     };
-    texto.addEventListener("input", conferirCaixa);
+    ui.conferir = conferirCaixa;
+    texto.addEventListener("input", () => { conferirCaixa(); histDigitou(); });
     const mandarDaCaixa = async () => {
       if (!atual || env.disabled) return;
+      if (ditado) pararDitado(false);                            // mandou no meio do ditado: vale o que já está na caixa
+      fecharHist();
       const t = texto.value;
       texto.value = "";                                          // a caixa limpa na hora (a fala segue como balão 🕓)
+      Object.assign(hist_, {rascunho: null, nav: null, indice: -1, carregado: ""});
       conferirCaixa();
       irAoFim = true;                                            // a minha fala: a conversa desce até ela (o Hokage também)
       const ok = await atual.mandar(t);
@@ -1081,8 +1456,32 @@
     };
     cx.addEventListener("submit", ev => { ev.preventDefault(); mandarDaCaixa(); });
     texto.addEventListener("keydown", ev => {
+      if (teclaHist(ev)) return;
       if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); mandarDaCaixa(); }
     });
+    const segurar = ev => ev.preventDefault();                   // o toque no 🕓 e na lista não tira o teclado do iPhone
+    hist.addEventListener("mousedown", segurar);
+    hist.addEventListener("click", ev => { ev.preventDefault(); if (hist_.aberta) fecharHist(); else abrirHist(); });
+    hLista.addEventListener("mousedown", segurar);
+    hLista.addEventListener("click", ev => {
+      const b = ev.target && ev.target.closest ? ev.target.closest("[data-hi-i]") : null;
+      if (!b) return;
+      ev.preventDefault();
+      escolherHist(Number(b.dataset.hiI));
+    });
+    mic.addEventListener("click", ev => { ev.preventDefault(); tocarMic(); });
+    ditaSim.addEventListener("click", () => { ditadoAceito = true; dita.hidden = true; comecarDitado(); });
+    ditaNao.addEventListener("click", () => { dita.hidden = true; try { texto.focus(); } catch (e) { /* nada */ } });
+    clipe.addEventListener("click", ev => { ev.preventDefault(); abrirFolha(folha.classList.contains("hidden")); });
+    folhaFundo.addEventListener("click", () => abrirFolha(false));
+    folha.addEventListener("click", ev => {
+      const b = ev.target && ev.target.closest ? ev.target.closest(".lado-folha-item") : null;
+      if (!b) return;
+      ev.preventDefault();                                       // desligado: nada abre, nada é lido; a frase do porquê pisca
+      nota.classList.add("lado-folha-nota-ve");
+      raiz.setTimeout(() => nota.classList.remove("lado-folha-nota-ve"), 700);
+    });
+    folha.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.preventDefault(); abrirFolha(false); clipe.focus(); } });
     mais.addEventListener("click", () => abrirMenu(menu.hidden));
     menu.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.preventDefault(); abrirMenu(false); mais.focus(); } });
     ir.addEventListener("click", () => abrirMenu(false));         // o lado.js troca o lado pelo data-lado
@@ -1095,6 +1494,8 @@
       }
       desarmar();
       abrirMenu(false);
+      pararDitado(false); fecharHist(); abrirFolha(false);
+      Object.assign(hist_, {rascunho: null, nav: null, indice: -1, carregado: ""});
       texto.value = ""; conferirCaixa();
       if (atual) await atual.desconectar();
     });
@@ -1226,6 +1627,8 @@
     const conv = v.querySelector(".lado-conv");
     if (!s.pareado) {                                            // desconectado: a conversa sai da tela também
       marcaDesenhada = ""; novas = 0; ultimaMsg = ""; abertos.clear();
+      pararDitado(false); fecharHist(); abrirFolha(false);
+      Object.assign(hist_, {rascunho: null, nav: null, indice: -1, carregado: ""});
       while (conv.firstChild) conv.removeChild(conv.firstChild);
       if (!v.querySelector(".lado-menu").hidden) v.querySelector(".lado-desc").hidden = true;
       mostrarDescer();
@@ -1270,7 +1673,9 @@
     ctl.iniciar().then(() => { if (linkVisto) avisarLink(); });
     if (raiz.Lado && typeof raiz.Lado.lado === "function" && raiz.Lado.lado() === "pessoal") ctl.vista(true);
     if (d && typeof d.addEventListener === "function") {
-      d.addEventListener("visibilitychange", () => { if (d.visibilityState && d.visibilityState !== "visible") pararCamera(); });
+      d.addEventListener("visibilitychange", () => {
+        if (d.visibilityState && d.visibilityState !== "visible") { pararCamera(); pararDitado(false); }
+      });
       // o menu ⋯ fecha com o toque fora dele (o pointerdown na captura, como o menu do chat do Hokage)
       d.addEventListener("pointerdown", ev => {
         const v = caixaEl, menu = v && v.querySelector(".lado-menu");
@@ -1278,6 +1683,18 @@
         const t = ev.target && ev.target.closest ? ev.target : null;
         if (!t || !t.closest(".lado-menu, .lado-mais")) abrirMenu(false);
       }, true);
+      // a lista do 🕓 fecha com o toque fora dela e do botão (o tocarFora do historico.js)
+      d.addEventListener("pointerdown", ev => {
+        if (!hist_.aberta || !ui) return;
+        const t = ev.target && ev.target.closest ? ev.target : null;
+        if (!t || !t.closest(".lado-hist-lista, .lado-hist")) fecharHist();
+      }, true);
+      d.addEventListener("keydown", ev => {
+        if (ev.key !== "Escape" || !ui) return;
+        if (hist_.aberta) { ev.preventDefault(); fecharHist(); }
+        else if (!ui.folha.classList.contains("hidden")) { ev.preventDefault(); abrirFolha(false); }
+        else if (!ui.dita.hidden) { ev.preventDefault(); ui.dita.hidden = true; }
+      });
       d.addEventListener("orq:fundo", pintarFundo);            // trocou o fundo no ⚙ › Aparência (o fundo.js avisa)
     }
     const vv = raiz.visualViewport;
@@ -1322,7 +1739,7 @@
   // a vista Pessoal à frente ou não (o lado.js chama a cada troca, depois de mostrar ou esconder a tela); fora dela, a
   // câmera desliga e o menu fecha; à frente, a altura do teclado, o fundo e a conversa no fim (como ao abrir o chat)
   function vista(aberta) {
-    if (!aberta) { pararCamera(); abrirMenu(false); }
+    if (!aberta) { pararCamera(); abrirMenu(false); pararDitado(false); fecharHist(); abrirFolha(false); }
     else {
       ajustarAltura();
       pintarFundo();
@@ -1336,7 +1753,7 @@
   const api = {ALFA, TAM, SAL, INFO, IDB, LOJA, LER_MS, SUMIU_LEITURAS, JANELA, FALA_MAX, TEXTOS, NOME_SINAL, SINAL, PREFIXO_QR,
                MOTIVO_DO_PC, normalizar, conferir, fraseDoErro, grupos, codigoDoQr, bytesDoCodigo, derivarBruta, canalDe,
                chaveDoCodigo, b64u, deb64u, cifrar, decifrar, lerConversa, novoCid, corpoDaFala, falasDoBanco, motivoDoPc,
-               sinalDaFala, sinalDaSala, linhasDe, guardaIdb, criar, ligar, pintar, vista, ativo: () => atual};
+               sinalDaFala, sinalDaSala, linhasDe, historicoDe, HIST_MAX, guardaIdb, criar, ligar, pintar, vista, ativo: () => atual};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (raiz && typeof raiz === "object") raiz.PessoalChat = api;
 })(typeof window !== "undefined" ? window : globalThis);
