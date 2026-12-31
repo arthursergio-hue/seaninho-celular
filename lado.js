@@ -25,6 +25,14 @@
 // está no ar e pede para abrir o lado Pessoal do Konoha no PC. Hoje o Ligador do PC só anda na subida e com a página do
 // lado Pessoal aberta: o «tenta de novo» do erro diz isso, sem prometer o que só vale com a página aberta.
 //
+// (31/12, «Faça funcionar aqui tbm.», o Arthur do celular às 11h38) A conversa Pessoal vem ao celular, cifrada de ponta a
+// ponta (o pessoal_chat.js; o CONTRATO-PESSOAL-CELULAR.md da central): no lugar do «Abra no PC», o #ladoChat com o
+// código (sem a chave neste aparelho) ou a conversa e a caixa (com ela). Este arquivo só dá o lugar, a fase do lado (o
+// aviso «não está no ar») e a vista à frente (o pes_ler só anda com ela); sem o pessoal_chat.js (a casca velha), o «Abra
+// no PC» de antes com a frase de atualizar.
+// (31/12, 13h46, «Melhor fazer o chat como se fosse o do Hokage.») Com o pessoal_chat.js, o #ladoPessoal deixa de ser o
+// cartão violeta e vira a tela cheia da conversa (a classe lado-tela; o #ladoChat saiu): o pessoal_chat.js a monta com as
+// classes do chat do Hokage, e este arquivo só dá a seção, a fase e a vista à frente.
 // Travas: todo texto por textContent (o bloco só tem números e códigos, mas o código desconhecido vira «desligado», e o
 // porquê desconhecido «outro», antes de virar frase); nada sai daqui (a chave só troca a vista); a escolha não fica guardada (a página abre sempre na Seazone).
 // A vista esconde só a página da Seazone (o #app, o #nav e o #parear: lado.css); o que abre por cima continua por cima, e
@@ -66,7 +74,7 @@
     erro: "O PC tenta de novo enquanto o lado Pessoal do Konoha estiver aberto. Para tentar agora, toque em «Tentar de " +
           "novo» no lado Pessoal do Konoha.",
     parado: "O PC parou depois de 3 tentativas seguidas. No PC, toque em «Tentar de novo» no lado Pessoal do Konoha.",
-    pronto: "A conversa pessoal fica só no PC.",
+    pronto: "A central pessoal está no ar.",
     fora: "No PC, toque em «Pessoal» na chave do Konoha: ele liga o resto sozinho.",
     falta: "No PC, abra o lado Pessoal do Konoha: com ele aberto, o PC liga o que falta.",
   };
@@ -159,7 +167,7 @@
       velho: j.ok === false,
       nota: j.ok === false ? SEM_LEITURA : "",
       abra: ABRA,
-      privado: "A conversa pessoal não vem ao celular: só estes números.",
+      privado: "Esta página ainda não tem a conversa pessoal: feche e abra o app para atualizar.",
     };
   }
 
@@ -196,9 +204,18 @@
     bar.appendChild(bS); bar.appendChild(bP);
     cab.insertAdjacentElement("afterend", bar);
 
-    const v = el(d, "section", "lado-vista");
+    // (31/12, 13h46, o Arthur do celular: «Melhor fazer o chat como se fosse o do Hokage.») Com o pessoal_chat.js, a vista
+    // É a conversa em tela cheia, com o desenho do chat do Hokage (o #detalhe: o cabeçalho com o rosto, os balões e a barra
+    // de escrever embaixo); quem monta é o pessoal_chat.js, e os números e o «o que fazer» vão para a linha do cabeçalho e
+    // para os avisos da conversa. Sem ele (a casca troca um arquivo por vez), o cartão de antes com o «Abra no PC»
+    const v = el(d, "section", raiz.PessoalChat ? "lado-tela" : "lado-vista");
     v.id = "ladoPessoal";
     v.hidden = true;
+    if (raiz.PessoalChat) {
+      v.setAttribute("aria-label", "Conversa pessoal");
+      bar.insertAdjacentElement("afterend", v);
+      return ligarCliques(d, bar);
+    }
     v.setAttribute("aria-live", "polite");
     v.appendChild(el(d, "div", "lado-marca", "🔒 Pessoal"));
     v.appendChild(el(d, "h2", "lado-titulo"));
@@ -221,7 +238,11 @@
     volta.type = "button"; volta.dataset.lado = "seazone";
     v.appendChild(volta);
     bar.insertAdjacentElement("afterend", v);
+    return ligarCliques(d, bar);
+  }
 
+  // a chave, o «‹» e o «Voltar à Seazone» da vista (todo [data-lado]) trocam o lado; o ⚙ e os PCs do cabeçalho voltam
+  function ligarCliques(d, bar) {
     d.addEventListener("click", ev => {
       const t = ev.target && ev.target.closest ? ev.target : null;
       const b = t && t.closest("#ladoBar [data-lado], #ladoPessoal [data-lado]");
@@ -262,6 +283,8 @@
       b.classList.toggle("on", sim);
     }
     v.hidden = lado !== "pessoal";
+    // (31/12) o pes_ler só com a vista Pessoal à frente (o pessoal_chat.js confere também a página visível)
+    if (raiz.PessoalChat && typeof raiz.PessoalChat.vista === "function") raiz.PessoalChat.vista(lado === "pessoal");
   }
 
   // pinta a chave e a vista com o juntar() de agora (null: a chave some e a página fica na Seazone)
@@ -281,17 +304,23 @@
       v.dataset.estado = m.estado;
       v.dataset.fase = m.fase;
       v.dataset.velho = m.velho ? "1" : "0";
-      v.querySelector(".lado-titulo").textContent = m.titulo;
-      const nN = v.querySelector('[data-k="ninjas"]'), nL = v.querySelector('[data-k="nao_lidas"]');
-      nN.querySelector(".lado-n").textContent = String(m.ninjas);
-      nN.querySelector(".lado-nr").textContent = m.rotNinjas;
-      nL.querySelector(".lado-n").textContent = String(m.nao_lidas);
-      nL.querySelector(".lado-nr").textContent = m.rotNaoLidas;
-      v.querySelector(".lado-fazer").textContent = m.fazer;
-      const nota = v.querySelector(".lado-nota");
-      nota.textContent = m.nota;
-      nota.hidden = !m.nota;
-      v.querySelector(".lado-priv").textContent = m.privado;
+      // (31/12, 13h46) a tela cheia da conversa: o pessoal_chat.js pinta tudo (o título, o estado e o «o que fazer»)
+      if (v.classList.contains("lado-tela")) {
+        if (raiz.PessoalChat && typeof raiz.PessoalChat.pintar === "function") raiz.PessoalChat.pintar(v, m);
+      } else {
+        v.querySelector(".lado-titulo").textContent = m.titulo;
+        const nN = v.querySelector('[data-k="ninjas"]'), nL = v.querySelector('[data-k="nao_lidas"]');
+        nN.querySelector(".lado-n").textContent = String(m.ninjas);
+        nN.querySelector(".lado-nr").textContent = m.rotNinjas;
+        nL.querySelector(".lado-n").textContent = String(m.nao_lidas);
+        nL.querySelector(".lado-nr").textContent = m.rotNaoLidas;
+        v.querySelector(".lado-fazer").textContent = m.fazer;
+        const nota = v.querySelector(".lado-nota");
+        nota.textContent = m.nota;
+        nota.hidden = !m.nota;
+        const priv = v.querySelector(".lado-priv");
+        if (priv) priv.textContent = m.privado;
+      }
     }
     aplicar(d);
   }

@@ -700,8 +700,8 @@ const CSS = `
 /* 07/12 · o fundo trocável (fundo.js): o véu do topo por fundo, o reforço do chat do Hokage e da Batelada, os cartões */
 html[data-fundo] body{background:linear-gradient(rgba(var(--fundo-veu-cor,5,12,36),var(--fundo-veu-1,.62)),rgba(var(--fundo-veu-cor,5,12,36),var(--fundo-veu-2,.5)) 45%,#050C24 100%) 0 0/100% var(--aldeia-h,168px) no-repeat,var(--aldeia,none) 0 0/100% var(--aldeia-h,168px) no-repeat,#050C24}
 ${TEMAS.map(t => `html[data-fundo="${t}"]{--fundo-veu-cor:${VEU_COR[t].join(",")};--fundo-veu-1:${VEU[t][0]};--fundo-veu-2:${VEU[t][1]}}`).join("\n")}
-${claros("#detalhe.aldeia .chat-topo")}{background:linear-gradient(rgba(5,12,36,.94),rgba(5,12,36,.82))}
-${claros("#detalhe.aldeia .msgs-caixa::before")}{background:linear-gradient(rgba(5,12,36,.3),rgba(5,12,36,.66) 38%,rgba(5,12,36,.9))}
+${claros("#detalhe.aldeia .chat-topo,#ladoPessoal.aldeia .chat-topo")}{background:linear-gradient(rgba(5,12,36,.94),rgba(5,12,36,.82))}
+${claros("#detalhe.aldeia .msgs-caixa::before,#ladoPessoal.aldeia .msgs-caixa::before")}{background:linear-gradient(rgba(5,12,36,.3),rgba(5,12,36,.66) 38%,rgba(5,12,36,.9))}
 ${claros("#batelada .ar-topo")}{background:linear-gradient(rgba(5,12,36,.9),rgba(5,12,36,.55))}
 ${claros("#batelada .bt-cena::after")}{content:"";position:absolute;inset:0;background:rgba(5,12,36,.38)}
 /* sobre o fundo claro, o texto pequeno do topo (as chips dos PCs, a linha "Atualizado" e o 1º título da aba, que caem na
@@ -712,8 +712,8 @@ ${claros(".painel-topo .err")}{color:#FFD9D5}
 /* 07/12 (a conferência dos prints, telas 14, 22, 24 e 31): as linhas de aviso do chat do Hokage (as ferramentas, os avisos
    do sistema, a fala de outra sessão) ganham o véu do "Hoje" (o .dia span do chat): sobre a vila de dia e o papel o
    --muted caía a 2,6:1; com o véu, >= 4,5:1 nos 3 fundos (medido no test_web_fundo) */
-html[data-fundo] #detalhe.aldeia .msgs .aviso span{background:rgba(11,30,63,.9)}
-html[data-fundo] #detalhe.aldeia .msgs .aviso.sessao span{background:rgba(16,40,78,.92)}
+html[data-fundo] #detalhe.aldeia .msgs .aviso span,html[data-fundo] #ladoPessoal.aldeia .msgs .aviso span{background:rgba(11,30,63,.9)}
+html[data-fundo] #detalhe.aldeia .msgs .aviso.sessao span,html[data-fundo] #ladoPessoal.aldeia .msgs .aviso.sessao span{background:rgba(16,40,78,.92)}
 /* 20/12 (o fundo do chat na vila do Kage): a faixa dos Kages (o #dKages do kages_chat.js) fica logo abaixo do topo do chat,
    sobre a vila, com o véu de .46. Medido no test_web_fundo (VilasDoChatTest.test_5): no dia e no papel ele não bastava nem em
    Konoha (2,8:1 contra o --ink sobre a nuvem branca, já na main de 20/12); de noite, a lua alta da câmera de Suna fica atrás
