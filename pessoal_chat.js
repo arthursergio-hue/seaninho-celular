@@ -68,6 +68,32 @@
 //   - (achado 5) o «#pessoal=» no endereço (na carga ou no hashchange) avisa SEMPRE, também com o aparelho pareado: aí
 //     num aviso na conversa, «Esse link deixou o código no histórico do navegador: troque o código no Konoha.»; o
 //     código nunca é lido do endereço nem guardado.
+// (31/12, 15h2x, a v78: a imagem cifrada; o CONTRATO-IMAGEM-CIFRADA.md da central vale sobre o resto) O «+» liga «Foto
+// ou print» e «Colar imagem» (o PDF segue desligado, com a frase curta). O caminho da imagem mora no pessoal_anexo.js (a
+// redução no aparelho, sem EXIF, as partes cifradas com a AAD de cada parte, o pes_anexar e o campo de arquivo); aqui
+// ficam a prévia na caixa (o desenho do #dAnexo do Hokage: .anexo, .anexo-foto e o ✕), a fala com os «anexos» (o
+// descritor dentro da fala cifrada), a ORDEM (todas as partes confirmadas pelo pes_anexar e só DEPOIS o pes_falar) e o
+// balão com a miniatura (o mesmo <img> da prévia, só na memória; o URL já revogado). Sem o pessoal_anexo.js, o «+» segue
+// todo desligado. Erros com frase fixa: «sem espaço agora, tente de novo daqui a pouco» (o teto do banco; «Tentar de
+// novo» sobe só as partes que faltam, com o mesmo cid) e, do PC, «a imagem não chegou inteira» («Mandar de novo», cid novo).
+// (31/12, os achados do cético da v78) Cada recusa do pes_anexar tem a frase fixa própria (B5; nada do banco na tela): a
+// fila do canal cheia é o mesmo «sem espaço agora…»; o PC sem batida é «O PC está sem sinal agora: a imagem vai quando
+// ele voltar.» com «Tentar de novo» no mesmo cid, e a imagem sobe sozinha no 1º sinal do PC (a conversa com versão nova:
+// só o PC publica); a fala que o PC já fechou é «o PC já fechou essa mensagem: mande de novo» com «Mandar de novo» (cid
+// novo: aquele cid não aceita mais parte). O REFAZER_MS (B3) conta da parte MAIS VELHA confirmada: o banco renova o
+// criado no «repetida» e a retenção de 2 h volta a contar. A fala só de imagem chega na conversa do PC como «[imagem]»:
+// com a miniatura daqui (pelo cid), o balão é só ela; sem ela (outro aparelho, recarregou), «📷 imagem» discreto; o
+// «[imagem]» não entra no 🕓 nem volta pelo «Mandar de novo» (sem a imagem não há o que mandar).
+// (31/12, a reconferência do cético da v78) O FREIO do «sem sinal» (a sonda P1: com o banco dizendo «sem sinal», cada
+// versão nova da conversa subia 1 parte de 350 KB, 121 vezes em 10 min): a imagem sobe de novo sozinha no máximo 1 vez
+// por minuto (mais de AUTO_MS desde a última recusa, a do envio e a do «Tentar de novo» também) e no máximo AUTO_MAX vezes
+// por fala; depois, só o «Tentar de novo», com a frase «O PC segue sem sinal: …» (a de antes prometia «vai quando ele
+// voltar»). Não espera mais a conversa mudar: o PC pode voltar com a conversa parada, e a frase promete a ida. O
+// «[imagem]» de QUALQUER «de» (a central, outra sessão) é o marcador: «📷 imagem» discreto, sem a miniatura e sem o
+// markdown. O «[imagem]» que ele DIGITOU daqui (o cid guardado só na memória, no mandar) segue texto. A conversa do PC não
+// marca a diferença (o agente publica o mesmo texto «[imagem]», sem campo à parte): o digitado no Konoha, num outro
+// aparelho ou antes de recarregar vira o marcador (risco anotado; um campo à parte na conversa seria do contrato e do
+// agente, sem mudar a página além de ler o campo).
 // Rodar os testes (da pasta celular): node --test test_pessoal_chat.cjs ; a página: test_web_lado_chat.py.
 (function (raiz) {
   "use strict";
@@ -83,6 +109,17 @@
   const TEXTO_MAX = 16000;        // letras de uma mensagem da conversa (o PC corta antes)
   const CONVERSA_MAX = 60;        // mensagens desenhadas (o PC manda até 24)
   const FALAS_MAX = 30;           // falas daqui guardadas na memória
+  const MINIS = 12;               // (a v78) miniaturas das imagens mandadas daqui, só na memória
+  // (a v78; o B3 do cético) a parte confirmada há mais disso sobe de novo antes da fala: a retenção do banco apaga a parte
+  // 2 h depois do «criado» dela, e o pes_anexar da mesma parte («repetida») renova o criado (a frente do banco, 31/12); a
+  // que a retenção já apagou entra de novo. Conta da parte MAIS VELHA (a 1ª confirmada desde a última vez que zerou)
+  const REFAZER_MS = 60 * 60000;
+  // (a reconferência do cético, a sonda P1) o freio do reenvio sozinho do «sem sinal»: mais de 1 min desde a última recusa
+  // e no máximo 10 por fala (depois, só o «Tentar de novo»)
+  const AUTO_MS = 60000;
+  const AUTO_MAX = 10;
+  const SO_IMAGEM = "[imagem]";   // (a v78) o texto da fala só de imagem na conversa do PC (o agente publica assim)
+  const DIGITADAS_MAX = 30;       // cids das falas em que ele digitou «[imagem]» de verdade (só na memória)
   const MOTIVO_MAX = 120;
   const CID = /^[0-9A-Za-z-]{8,64}$/;
 
@@ -165,12 +202,21 @@
     histVazio: "Nada mandado ainda",
     histDica: "toque para pôr na caixa",
     rascunho: "Seu rascunho",
+    // (31/12, a v78) a imagem cifrada
+    semPdf: "O PDF ainda não vai na conversa pessoal: só imagem.",
+    semEspaco: "sem espaço agora, tente de novo daqui a pouco",
+    semSinal: "O PC está sem sinal agora: a imagem vai quando ele voltar.",
+    semSinalParou: "O PC segue sem sinal: toque em «Tentar de novo» quando ele voltar.",   // depois das AUTO_MAX
+    fechada: "o PC já fechou essa mensagem: mande de novo",
+    subindo: (i, n) => `enviando a imagem: ${i} de ${n}`,
+    soImagem: "📷 imagem",
   };
   // o motivo que o PC (ou o banco) grava na fala que não entregou, em palavras; o resto vai como veio (até 120 letras)
   const MOTIVO_DO_PC = {
     "expirou sem o PC": "expirou sem o PC (ele ficou fora do ar mais de 1 dia)",
     "velha demais": "velha demais (o PC só entrega a mensagem de até 12 h)",
     "relógio do celular adiantado": "o relógio do celular está adiantado: acerte a hora e mande de novo",
+    "a imagem não chegou inteira": "a imagem não chegou inteira ao PC: mande de novo",
   };
   // o sinal de cada fala minha (os do chat de hoje: 🕓 ✓ ✓✓ ✓✓ azul ⚠) e o nome dele em palavras
   const NOME_SINAL = {mandando: "enviando", enviado: "enviando ao PC", entregue: "entregue", lido: "na central", erro: "não foi"};
@@ -356,8 +402,13 @@
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
   }
 
-  // o JSON da fala (antes de cifrar)
-  const corpoDaFala = (cid, texto, t) => JSON.stringify({v: 1, cid, texto: String(texto).slice(0, FALA_MAX), t: Math.floor(t)});
+  // o JSON da fala (antes de cifrar); com imagem, os «anexos» (o descritor de cada uma: partes, mime, bytes e sha256)
+  // vão DENTRO da fala cifrada (o banco só vê a parte e o blob de cada pedaço)
+  function corpoDaFala(cid, texto, t, anexos) {
+    const j = {v: 1, cid, texto: String(texto).slice(0, FALA_MAX), t: Math.floor(t)};
+    if (Array.isArray(anexos) && anexos.length) j.anexos = anexos;
+    return JSON.stringify(j);
+  }
 
   // o estado das falas no banco (o pes_ler): cid → {estado, motivo}
   function falasDoBanco(lista) {
@@ -385,28 +436,57 @@
     if (b && b.estado === "erro") return {sinal: "erro", motivo: motivoDoPc(b.motivo), acao: "novo"};
     if (b && b.estado === "entregue") return {sinal: "entregue", motivo: ""};
     if ((f.sumiu || 0) >= SUMIU_LEITURAS) return {sinal: "erro", motivo: TEXTOS.naoChegou, acao: "novo"};
+    if (f.estado === "semEspaco") return {sinal: "erro", motivo: TEXTOS.semEspaco, acao: "mesmo"};   // o teto do banco
+    if (f.estado === "semSinal")                                                                     // o PC sem batida
+      return {sinal: "erro", motivo: (f.autos || 0) >= AUTO_MAX ? TEXTOS.semSinalParou : TEXTOS.semSinal, acao: "mesmo"};
+    if (f.estado === "fechada") return {sinal: "erro", motivo: TEXTOS.fechada, acao: "novo"};       // o cid já fechado
     if (f.estado === "recusada") return {sinal: "erro", motivo: "o banco recusou a mensagem", acao: "mesmo"};
     if (b || f.estado === "enviado") return {sinal: "enviado", motivo: ""};
-    return {sinal: "mandando", motivo: f.estado === "rede" ? "sem rede: tento de novo" : ""};
+    return {sinal: "mandando", motivo: f.estado === "rede" ? "sem rede: tento de novo"
+      : f.subindo ? TEXTOS.subindo(f.subindo.i, f.subindo.n) : ""};
   }
 
-  // o sinal da minha fala que já está na conversa do PC, pela sala do Konoha
-  function sinalDaSala(m) {
+  // a fala só de imagem na conversa do PC: o «[imagem]» do agente (a imagem não vem na conversa)
+  const soImagem = t => String(t == null ? "" : t).trim() === SO_IMAGEM;
+
+  // o «[imagem]» da conversa é o marcador (de qualquer «de»), menos o que ele digitou daqui: digitadas, os cids das falas
+  // em que o texto era «[imagem]» de verdade (só na memória; a conversa do PC não marca a diferença)
+  const marcador = (m, digitadas) => !!m && soImagem(m.texto)
+    && !(m.cid && digitadas && typeof digitadas.has === "function" && digitadas.has(m.cid));
+
+  // o sinal da minha fala que já está na conversa do PC, pela sala do Konoha (a só de imagem sem «Mandar de novo»: a
+  // imagem não está mais aqui, e mandar o «[imagem]» como texto não a manda). marca: o «[imagem]» é o marcador (o
+  // linhasDe diz; sem ele, o texto decide)
+  function sinalDaSala(m, marca) {
     const e = (m.sala && m.sala.estado) || "", frase = (m.sala && m.sala.frase) || "";
-    if (SALA_ERRO.has(e)) return {sinal: "erro", erro: frase || "a central não recebeu", acao: "novo", frase: ""};
+    const so = marca === undefined ? soImagem(m.texto) : !!marca;
+    if (SALA_ERRO.has(e)) return {sinal: "erro", erro: frase || "a central não recebeu", acao: so ? "" : "novo", frase: ""};
     if (SALA_ESPERA.has(e)) return {sinal: "entregue", frase};
     return {sinal: "lido", frase};
   }
 
-  // as linhas do chat (as da conversa, as minhas falas que ainda não chegaram nela e os dias), pelo Chat.montar de hoje
-  function linhasDe(conversa, falas, banco, agora, ChatMod) {
+  // as linhas do chat (as da conversa, as minhas falas que ainda não chegaram nela e os dias), pelo Chat.montar de hoje.
+  // minis (a v78): cid → a miniatura da imagem mandada daqui (o <img> só na memória), no balão da fala local e, depois, no
+  // da conversa do PC com o mesmo cid (a conversa do PC não leva imagem). digitadas (a reconferência do cético): os cids
+  // do «[imagem]» que ele digitou daqui; o resto do «[imagem]», de qualquer «de», sai com soImagem (o «📷 imagem»)
+  function linhasDe(conversa, falas, banco, agora, ChatMod, minis, digitadas) {
     const msgs = conversa ? conversa.mensagens : [];
     const cids = new Set(msgs.filter(m => m.cid).map(m => m.cid));
-    const conv = msgs.map(m => (m.de === "eu" ? Object.assign({}, m, sinalDaSala(m)) : Object.assign({}, m)));
+    const mini = cid => (cid && minis && typeof minis.get === "function" && minis.has(cid) ? minis.get(cid).el || null : null);
+    const conv = msgs.map(m => {
+      const so = marcador(m, digitadas);
+      const x = m.de === "eu" ? Object.assign({}, m, sinalDaSala(m, so)) : Object.assign({}, m);
+      if (so) x.soImagem = true;
+      if (m.de === "eu" && mini(m.cid)) x.mini = mini(m.cid);
+      return x;
+    });
     const locais = (falas || []).filter(f => !cids.has(f.cid)).map(f => {
       const s = sinalDaFala(f, banco);
-      return {id: "f:" + f.cid, de: "eu", texto: f.texto, t: f.t, sinal: s.sinal, erro: s.motivo, cid: f.cid,
-              acao: s.acao || "", local: true};
+      const l = {id: "f:" + f.cid, de: "eu", texto: f.texto, t: f.t, sinal: s.sinal, erro: s.motivo, cid: f.cid,
+                 acao: s.acao || "", local: true};
+      const el = (f.img && f.img.mini) || mini(f.cid);
+      if (el) l.mini = el;
+      return l;
     });
     const C = ChatMod || (typeof module !== "undefined" && module.exports ? require("./chat.js") : raiz.Chat);
     if (C && typeof C.montar === "function") return C.montar({id: "pessoal", conversa: conv}, [], locais, agora);
@@ -424,7 +504,8 @@
       const x = String(texto == null ? "" : texto).trim();
       if (x && x.length <= FALA_MAX) todos.push({t: num(t), texto: x, i: todos.length});
     };
-    for (const m of conversa && Array.isArray(conversa.mensagens) ? conversa.mensagens : []) if (m && m.de === "eu") pos(m.t, m.texto);
+    for (const m of conversa && Array.isArray(conversa.mensagens) ? conversa.mensagens : [])
+      if (m && m.de === "eu" && !soImagem(m.texto)) pos(m.t, m.texto);   // o «[imagem]» do PC não é o que ele digitou
     for (const f of Array.isArray(falas) ? falas : []) if (f) pos(f.t, f.texto);
     for (const e of Array.isArray(enviadas) ? enviadas : []) if (e) pos(e.t, e.texto);
     todos.sort((a, z) => z.t - a.t || z.i - a.i);
@@ -474,7 +555,25 @@
     const agora = typeof o.agora === "function" ? o.agora : () => Date.now();
     const st = {pronta: false, chave: null, canal: "", versao: 0, conversa: null, banco: {}, falas: [], enviadas: [], vista: false,
                 conectando: false, erro: "", erroDica: "", rede: "", naoAbriu: false, guardou: true, lendo: false,
-                timer: null, lidoEm: 0, avisoLink: false};
+                timer: null, lidoEm: 0, avisoLink: false, minis: new Map(), digitadas: new Set()};
+    // (a v78) o caminho da imagem (o pessoal_anexo.js; nos testes, o de lá carregado pelo require)
+    const anexoMod = () => o.anexo || raiz.PessoalAnexo || null;
+    // as miniaturas das imagens mandadas daqui (cid → {el, soltar}), só na memória e no máximo MINIS (as mais velhas saem)
+    function guardarMini(cid, img) {
+      if (!img || !img.mini) return;
+      st.minis.delete(cid);
+      st.minis.set(cid, {el: img.mini, soltar: img.soltar});
+      while (st.minis.size > MINIS) {
+        const [k, v] = st.minis.entries().next().value;
+        st.minis.delete(k);
+        if (v && typeof v.soltar === "function") { try { v.soltar(); } catch (e) { /* já saiu */ } }
+      }
+    }
+    function esquecerImagens() {
+      for (const v of st.minis.values()) if (v && typeof v.soltar === "function") { try { v.soltar(); } catch (e) { /* já saiu */ } }
+      st.minis.clear();
+      for (const f of st.falas) if (f.img && f.img.bytes && typeof f.img.bytes.fill === "function") f.img.bytes.fill(0);
+    }
     const desenhar = () => { if (typeof o.desenhar === "function") { try { o.desenhar(); } catch (e) { /* a tela não derruba */ } } };
     const visivel = () => !o.doc || o.doc.visibilityState === undefined || o.doc.visibilityState === "visible";
     const aparelho = () => (typeof o.temChave === "function" ? !!o.temChave() : true);
@@ -488,6 +587,8 @@
 
     function zerar() {
       parar();
+      esquecerImagens();
+      st.digitadas.clear();
       Object.assign(st, {chave: null, canal: "", versao: 0, conversa: null, banco: {}, falas: [], enviadas: [], rede: "", naoAbriu: false,
                          erro: "", erroDica: "", conectando: false, avisoLink: false});
     }
@@ -549,7 +650,19 @@
       }
       if (canal !== st.canal) return;
       limparFalas();
-      for (const f of st.falas) if (f.estado === "rede" && deveLer()) repetir(f);  // o mesmo cid, cifrado com o t de agora
+      for (const f of st.falas) {
+        if (!deveLer()) break;
+        if (f.estado === "rede") repetir(f);                 // o mesmo cid, cifrado com o t de agora
+        // (B5; o FREIO da reconferência do cético, a sonda P1) o PC sem sinal: a imagem sobe de novo sozinha, com o mesmo
+        // cid, no máximo 1 vez por minuto (mais de AUTO_MS desde a última recusa, a do «Tentar de novo» também) e no
+        // máximo AUTO_MAX vezes por fala; depois, só o «Tentar de novo». Não espera a conversa mudar (o PC pode voltar com
+        // ela parada, e a frase promete «vai quando ele voltar»); a versão nova da conversa não fura o freio
+        else if (f.estado === "semSinal" && (f.autos || 0) < AUTO_MAX && agora() - (f.semSinalEm || 0) > AUTO_MS) {
+          f.autos = (f.autos || 0) + 1;
+          f.estado = "mandando";
+          repetir(f);
+        }
+      }
       desenhar();
       agendar();
     }
@@ -603,17 +716,37 @@
       }
     }
 
+    // (a v78) com imagem, a ORDEM do contrato: o pes_anexar de cada parte que falta (pelo pessoal_anexo.js, em ordem) e
+    // só DEPOIS, com todas confirmadas, o pes_falar; a falha de qualquer parte segura a fala (o agente só entrega com as
+    // n partes no banco). (o B3 do cético) Com a parte MAIS VELHA confirmada há mais de REFAZER_MS (1 h), todas sobem de
+    // novo: o pes_anexar da que ainda está lá volta «repetida» e renova o criado (a retenção de 2 h volta a contar), e a
+    // que a retenção já apagou entra de novo. O feitasEm é a hora da 1ª parte confirmada desde que zerou: a subida que
+    // parou no meio (o teto, o PC sem sinal) também conta, e a fala que só repete (a rede, o «Tentar de novo») não o renova
+    async function subirPartes(f, canal) {
+      const A = anexoMod();
+      if (!A) throw new Error("sem o caminho da imagem");
+      if (f.feitas.size && agora() - f.feitasEm > REFAZER_MS) f.feitas.clear();
+      const feitas = {has: p => f.feitas.has(p), add: p => { if (!f.feitas.size) f.feitasEm = agora(); f.feitas.add(p); }};
+      await A.subir(o.rpc, canal, f.cid, f.anexo.partes, feitas, (i, n) => { f.subindo = {i, n}; desenhar(); });
+      f.subindo = null;
+    }
+
     async function enviar(f) {
       if (f.indo || !st.chave || !st.canal) return;
       f.indo = true;
       const canal = st.canal;
       try {
+        if (f.anexo) await subirPartes(f, canal);
+        if (canal !== st.canal) return;                       // desconectou no meio: a fala não sai
         const r = await o.rpc("pes_falar", {canal, cid: f.cid, blob: f.env});
         f.estado = "enviado";
         if (r && typeof r === "object" && ["nova", "entregue", "erro"].indexOf(r.estado) >= 0 && canal === st.canal)
           st.banco[f.cid] = Object.assign({}, st.banco[f.cid] || {motivo: ""}, {estado: r.estado});
       } catch (e) {
-        f.estado = e && e.rede ? "rede" : "recusada";
+        f.subindo = null;
+        f.estado = e && e.rede ? "rede" : e && e.semEspaco ? "semEspaco" : e && e.semSinal ? "semSinal"
+          : e && e.fechada ? "fechada" : "recusada";
+        if (f.estado === "semSinal") f.semSinalEm = agora();   // o freio do reenvio sozinho conta desta recusa
       } finally {
         f.indo = false;
         desenhar();
@@ -630,8 +763,10 @@
       f.indo = true;
       const canal = st.canal;
       let env = "";
-      try { env = await cifrar(st.chave, canal, "fala", corpoDaFala(f.cid, f.texto, agora() / 1000), {cr: o.cr}); }
-      catch (e) { env = ""; }
+      try {
+        env = await cifrar(st.chave, canal, "fala", corpoDaFala(f.cid, f.texto, agora() / 1000, f.anexo ? [f.anexo.desc] : null),
+                           {cr: o.cr});
+      } catch (e) { env = ""; }
       f.indo = false;
       if (canal !== st.canal) return;                         // desconectou no meio
       if (!env) {                                             // sem a cifra agora: a do «Tentar de novo» volta ao ⚠
@@ -642,15 +777,30 @@
       await enviar(f);
     }
 
-    // a fala nova: cifrada com o AAD «fala» e um cid novo; true quando entrou na fila daqui
-    async function mandar(texto) {
+    // a fala nova: cifrada com o AAD «fala» e um cid novo; true quando entrou na fila daqui. (a v78) imagem: a preparada
+    // pelo pessoal_anexo.js ({bytes, mini, soltar}); com ela, o texto pode ser vazio, as partes saem cifradas com o cid
+    // desta fala na AAD e o descritor vai dentro da fala
+    async function mandar(texto, imagem) {
       const t = String(texto == null ? "" : texto).replace(/^\s+|\s+$/g, "");
-      if (!t || t.length > FALA_MAX || !st.chave || !st.canal || !aparelho()) return false;
-      const cid = novoCid(o.cr), quando = agora() / 1000;
-      const env = await cifrar(st.chave, st.canal, "fala", corpoDaFala(cid, t, quando), {cr: o.cr});
+      const img = imagem && imagem.bytes && imagem.bytes.length ? imagem : null;
+      if ((!t && !img) || t.length > FALA_MAX || !st.chave || !st.canal || !aparelho()) return false;
+      const A = img ? anexoMod() : null;
+      if (img && !A) return false;
+      const cid = novoCid(o.cr), quando = agora() / 1000, canal = st.canal;
+      let anexo = null;
+      if (img) {
+        try { anexo = await A.montar(st.chave, canal, cid, img.bytes, {cr: o.cr}); } catch (e) { return false; }
+        if (canal !== st.canal) return false;                 // desconectou enquanto cifrava
+      }
+      const env = await cifrar(st.chave, st.canal, "fala", corpoDaFala(cid, t, quando, anexo ? [anexo.desc] : null), {cr: o.cr});
       const f = {cid, texto: t, t: Math.floor(quando), env, estado: "mandando", indo: false};
+      if (img) { Object.assign(f, {img, anexo, feitas: new Set(), feitasEm: 0, subindo: null}); guardarMini(cid, img); }
+      if (soImagem(t)) {                                      // ele digitou «[imagem]» de verdade: na conversa, segue texto
+        st.digitadas.add(cid);
+        while (st.digitadas.size > DIGITADAS_MAX) st.digitadas.delete(st.digitadas.values().next().value);
+      }
       st.falas.push(f);
-      st.enviadas = st.enviadas.concat({t: quando, texto: t}).slice(-HIST_MAX);   // o 🕓: só na memória
+      if (t) st.enviadas = st.enviadas.concat({t: quando, texto: t}).slice(-HIST_MAX);   // o 🕓: só na memória
       desenhar();
       await enviar(f);
       return true;
@@ -663,11 +813,11 @@
       if (f) {
         const s = sinalDaFala(f, st.banco);
         if (s.acao === "mesmo") { f.estado = "mandando"; desenhar(); await repetir(f); return true; }
-        if (s.acao === "novo") { st.falas = st.falas.filter(x => x !== f); return mandar(f.texto); }
+        if (s.acao === "novo") { st.falas = st.falas.filter(x => x !== f); return mandar(f.texto, f.img); }   // a imagem junto, cid novo
         return false;
       }
       const m = st.conversa && st.conversa.mensagens.find(x => x.id === id && x.de === "eu");
-      return m ? mandar(m.texto) : false;
+      return m && !marcador(m, st.digitadas) ? mandar(m.texto) : false;   // o «[imagem]» sem a imagem não se manda como texto
     }
 
     async function desconectar() {
@@ -690,7 +840,7 @@
       estado: () => ({pronta: st.pronta, pareado: !!st.chave, conectando: st.conectando, erro: st.erro, erroDica: st.erroDica,
                       rede: st.rede, naoAbriu: st.naoAbriu, guardou: st.guardou, vista: st.vista, versao: st.versao,
                       temConversa: !!st.conversa, agendado: st.timer != null, avisoLink: st.avisoLink}),
-      linhas: () => linhasDe(st.conversa, st.falas, st.banco, agora()),
+      linhas: () => linhasDe(st.conversa, st.falas, st.banco, agora(), null, st.minis, st.digitadas),
       // o estado da conversa decifrada («trabalhando», «parado», «esperando você»: a linha do cabeçalho); à parte do
       // estado(), que nunca leva nada da conversa
       estadoConversa: () => (st.conversa ? st.conversa.estado : ""),
@@ -760,12 +910,25 @@
     linha.dataset.id = l.id;
     const b = el(d, "div", "bolha");
     const texto = String(l.texto || "");
-    const longo = texto.length > LONGO || texto.split("\n").length > LONGO_LINHAS, aberto = abertos.has(l.id);
-    const tx = el(d, "div", `${eu ? "txt" : "txt md"}${longo && !aberto ? " longo" : ""}`);
-    const html = eu ? null : marcacao(l.texto);
-    if (html == null) tx.textContent = l.texto;
+    // (a v78) a imagem mandada daqui: a miniatura (o mesmo <img> da prévia, só na memória; o URL já foi revogado, e mover o
+    // elemento não baixa de novo) no .fotos do chat do Hokage; sem texto, o balão é só a imagem
+    const foto = eu && l.mini && l.mini.nodeType === 1 ? l.mini : null;
+    if (foto) {
+      const fotos = el(d, "div", "fotos lado-fotos"), cel = el(d, "div", "foto-celula");
+      cel.appendChild(foto);
+      fotos.appendChild(cel);
+      b.appendChild(fotos);
+    }
+    // a fala só de imagem: sem texto (a local) ou o «[imagem]» que o PC publica, de qualquer «de» (o linhasDe marca o
+    // soImagem; o que ele digitou daqui segue texto). Com a miniatura, o balão é só ela (sem a palavra); sem ela (outro
+    // aparelho, recarregou: a imagem nunca fica guardada; a imagem da central não vem), «📷 imagem» discreto, sem markdown
+    const soImg = l.soImagem === true || (eu && !texto.trim());
+    const longo = !soImg && (texto.length > LONGO || texto.split("\n").length > LONGO_LINHAS), aberto = abertos.has(l.id);
+    const tx = el(d, "div", `${eu ? "txt" : "txt md"}${longo && !aberto ? " longo" : ""}${soImg ? " lado-so-imagem" : ""}`);
+    const html = eu || soImg ? null : marcacao(l.texto);
+    if (html == null) tx.textContent = soImg ? TEXTOS.soImagem : l.texto;
     else tx.innerHTML = html;   // o markdown do chat de hoje (markdown.js): tudo o que vem do texto passa pelo esc dele
-    b.appendChild(tx);
+    if (!(foto && soImg)) b.appendChild(tx);
     if (longo) {
       const m = el(d, "button", "mais", aberto ? TEXTOS.lerMenos : TEXTOS.lerMais);
       m.type = "button";
@@ -1179,6 +1342,58 @@
     infoDitado("");
   }
 
+  // ---- (a v78) a imagem na caixa: a escolhida, colada ou da câmera, já reduzida e sem EXIF (o pessoal_anexo.js), só na
+  // memória; uma por fala (a nova troca a de antes). Ela só vai ao banco, cifrada em partes, quando ele manda
+  let pendente = null;
+  const preparo = {vez: 0, ativo: false};
+  function soltarImagem(img) {
+    if (!img) return;
+    if (typeof img.soltar === "function") { try { img.soltar(); } catch (e) { /* já saiu */ } }
+    if (img.bytes && typeof img.bytes.fill === "function") img.bytes.fill(0);
+  }
+  function pintarPendente() {
+    if (!ui || !ui.anexo) return;
+    const caixa = ui.anexo, d = caixa.ownerDocument, A = raiz.PessoalAnexo;
+    while (caixa.firstChild) caixa.removeChild(caixa.firstChild);
+    caixa.classList.toggle("hidden", !pendente);
+    if (!pendente) return;
+    const f = el(d, "div", "anexo-foto");
+    if (pendente.mini) f.appendChild(pendente.mini);
+    const x = el(d, "button", "anexo-tirar", "✕");
+    x.type = "button";
+    x.setAttribute("aria-label", A ? A.TEXTOS.tirar : "✕");
+    f.appendChild(x);
+    caixa.appendChild(f);
+  }
+  function tirarPendente() {
+    preparo.vez++;                                               // a que ainda estava sendo preparada não entra mais
+    preparo.ativo = false;
+    const img = pendente;
+    pendente = null;
+    soltarImagem(img);
+    pintarPendente();
+    if (ui && ui.conferir) ui.conferir();
+  }
+  async function receberImagem(arquivo) {
+    const A = raiz.PessoalAnexo;
+    if (!A || !ui || !atual || !atual.pareado() || !arquivo) return;
+    const vez = ++preparo.vez;
+    preparo.ativo = true;
+    infoDitado(A.TEXTOS.preparando);
+    if (ui.conferir) ui.conferir();
+    let r = null, frase = "";
+    try { r = await A.preparar(arquivo, {doc: ui.v.ownerDocument}); } catch (e) { frase = (e && e.frase) || A.TEXTOS.naoAbriu; }
+    if (vez !== preparo.vez || !atual || !atual.pareado()) { soltarImagem(r); return; }   // tirou, trocou ou desconectou
+    preparo.ativo = false;
+    if (r) {
+      soltarImagem(pendente);
+      pendente = r;
+      pintarPendente();
+      infoDitado("");
+    } else infoDitado(frase, true);
+    if (ui.conferir) ui.conferir();
+  }
+
   // a folha do «+» (desligada: as linhas só mostram a frase do porquê)
   function abrirFolha(abrir) {
     if (!ui) return;
@@ -1194,6 +1409,7 @@
   }
 
   function montarTela(d, v) {
+    const Anx = raiz.PessoalAnexo || null;                       // (a v78) o caminho da imagem (sem ele, o «+» desligado)
     // o fundo de aldeia do chat do Hokage (o fundo.js pinta; o CSS do #detalhe.aldeia vale para o #ladoPessoal.aldeia)
     const fundo = el(d, "div", "aldeia-fundo");
     fundo.setAttribute("aria-hidden", "true");
@@ -1340,6 +1556,10 @@
     hLista.setAttribute("role", "listbox");
     hLista.setAttribute("aria-label", TEXTOS.historico);
     baixo.appendChild(hLista);
+    // (a v78) a prévia da imagem que vai junto (o #dAnexo do Hokage: .anexo, .anexo-foto e o ✕; sem o ✏ Marcar)
+    const anexo = el(d, "div", "anexo hidden lado-anexo");
+    anexo.setAttribute("aria-label", Anx ? Anx.TEXTOS.previa : "");
+    baixo.appendChild(anexo);
     const cx = el(d, "form", "compor lado-caixa");
     cx.setAttribute("autocomplete", "off");
     const moldura = el(d, "div", "caixa lado-cx");
@@ -1400,12 +1620,17 @@
     const sec = el(d, "div", "cx-sec", TEXTOS.anexar);
     sec.setAttribute("aria-hidden", "true");
     grupo.appendChild(sec);
-    for (const [ic, nome, dica] of [[ICONE_FOTO, TEXTOS.foto, TEXTOS.fotoDica], [ICONE_COLAR, TEXTOS.colar, TEXTOS.colarDica],
-                                    [ICONE_PDF, TEXTOS.pdf, TEXTOS.pdfDica]]) {
-      const b = el(d, "button", "cx-item cx-cinza lado-folha-item");
+    // (a v78) com o pessoal_anexo.js, «Foto ou print» e «Colar imagem» ligados (o «Colar» só onde o aparelho deixa ler a
+    // imagem copiada); o PDF segue desligado, com a frase curta. Sem ele, as três desligadas, com a frase de antes
+    const ligado = {foto: !!Anx, colar: !!Anx && Anx.podeColar(), pdf: false};
+    for (const [tipo, ic, nome, dica] of [["foto", ICONE_FOTO, TEXTOS.foto, TEXTOS.fotoDica],
+                                          ["colar", ICONE_COLAR, TEXTOS.colar, TEXTOS.colarDica],
+                                          ["pdf", ICONE_PDF, TEXTOS.pdf, TEXTOS.pdfDica]]) {
+      const b = el(d, "button", ligado[tipo] ? "cx-item lado-folha-item" : "cx-item cx-cinza lado-folha-item");
       b.type = "button";
+      b.dataset.pesAnexo = tipo;
       b.setAttribute("role", "menuitem");
-      b.setAttribute("aria-disabled", "true");
+      if (!ligado[tipo]) b.setAttribute("aria-disabled", "true");
       b.appendChild(traco(d, [ic], "cx-ic"));
       const tx = el(d, "span", "cx-txt");
       tx.appendChild(el(d, "b", "", nome));
@@ -1413,12 +1638,12 @@
       b.appendChild(tx);
       grupo.appendChild(b);
     }
-    const nota = el(d, "div", "cx-nota lado-folha-nota", TEXTOS.semAnexo);
+    const nota = el(d, "div", "cx-nota lado-folha-nota", Anx ? TEXTOS.semPdf : TEXTOS.semAnexo);
     nota.setAttribute("role", "none");
     grupo.appendChild(nota);
     folha.appendChild(grupo);
     v.appendChild(folha);
-    ui = {v, texto, hLista, hist, mic, env, info, dita, clipe, folha, folhaFundo, nota, conferir: null};
+    ui = {v, texto, hLista, hist, mic, env, info, dita, clipe, folha, folhaFundo, nota, anexo, conferir: null};
 
     // os toques
     form.addEventListener("submit", async ev => {
@@ -1430,11 +1655,11 @@
     campo.addEventListener("blur", () => { const k = conferir(campo.value); if (k.ok) campo.value = grupos(k.codigo); });
     // vazia: o 🎤 (o ajustarCaixa do Hokage); com texto, o enviar (desligado acima de 8000 letras)
     const conferirCaixa = () => {
-      const n = texto.value.length, tem = !!texto.value.trim();
+      const n = texto.value.length, tem = !!texto.value.trim() || !!pendente;   // a imagem sozinha também manda
       conta.hidden = n <= FALA_MAX - 1000;
       conta.textContent = n > FALA_MAX ? TEXTOS.longa(n) : `${n}/${FALA_MAX}`;
       conta.classList.toggle("lado-cx-demais", n > FALA_MAX);
-      env.disabled = !tem || n > FALA_MAX;
+      env.disabled = !tem || n > FALA_MAX || !!preparo.ativo;
       env.classList.toggle("hidden", !tem);
       mic.classList.toggle("hidden", tem && !ditado);
       texto.style.height = "auto";
@@ -1446,13 +1671,20 @@
       if (!atual || env.disabled) return;
       if (ditado) pararDitado(false);                            // mandou no meio do ditado: vale o que já está na caixa
       fecharHist();
-      const t = texto.value;
+      const t = texto.value, img = pendente;
       texto.value = "";                                          // a caixa limpa na hora (a fala segue como balão 🕓)
+      pendente = null;                                           // a imagem sai da prévia (o mesmo <img> vai ao balão)
+      pintarPendente();
       Object.assign(hist_, {rascunho: null, nav: null, indice: -1, carregado: ""});
       conferirCaixa();
       irAoFim = true;                                            // a minha fala: a conversa desce até ela (o Hokage também)
-      const ok = await atual.mandar(t);
-      if (!ok && !texto.value) { texto.value = t; conferirCaixa(); }   // não entrou: o texto volta à caixa
+      const ok = await atual.mandar(t, img);
+      if (!ok) {                                                 // não entrou: o texto e a imagem voltam à caixa
+        if (!texto.value) texto.value = t;
+        if (img && !pendente && atual.pareado()) { pendente = img; pintarPendente(); }
+        else if (img && img !== pendente) soltarImagem(img);
+        conferirCaixa();
+      }
     };
     cx.addEventListener("submit", ev => { ev.preventDefault(); mandarDaCaixa(); });
     texto.addEventListener("keydown", ev => {
@@ -1477,9 +1709,35 @@
     folha.addEventListener("click", ev => {
       const b = ev.target && ev.target.closest ? ev.target.closest(".lado-folha-item") : null;
       if (!b) return;
-      ev.preventDefault();                                       // desligado: nada abre, nada é lido; a frase do porquê pisca
-      nota.classList.add("lado-folha-nota-ve");
+      ev.preventDefault();
+      const A = raiz.PessoalAnexo, tipo = b.dataset.pesAnexo;
+      if (A && b.getAttribute("aria-disabled") !== "true") {
+        // (a v78) ainda no toque (o Safari exige o gesto para o seletor e para ler a imagem copiada)
+        if (tipo === "foto") { abrirFolha(false); A.escolher(d, receberImagem); return; }
+        if (tipo === "colar") {
+          abrirFolha(false);
+          infoDitado("");
+          A.colar().then(f => (f ? receberImagem(f) : infoDitado(A.TEXTOS.nadaCopiado, true)),
+                         e => infoDitado((e && e.frase) || A.TEXTOS.naoLeu, true));
+          return;
+        }
+      }
+      nota.classList.add("lado-folha-nota-ve");                  // desligado: nada abre, nada é lido; a frase do porquê pisca
       raiz.setTimeout(() => nota.classList.remove("lado-folha-nota-ve"), 700);
+    });
+    // (a v78) a imagem colada na caixa (o texto cola normal) e o ✕ da prévia
+    texto.addEventListener("paste", ev => {
+      const A = raiz.PessoalAnexo, f = A && atual && atual.pareado() ? A.daColagem(ev) : null;
+      if (!f) return;
+      ev.preventDefault();
+      receberImagem(f);
+    });
+    anexo.addEventListener("click", ev => {
+      const x = ev.target && ev.target.closest ? ev.target.closest(".anexo-tirar") : null;
+      if (!x) return;
+      ev.preventDefault();
+      tirarPendente();
+      try { texto.focus({preventScroll: true}); } catch (e) { /* sem foco */ }
     });
     folha.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.preventDefault(); abrirFolha(false); clipe.focus(); } });
     mais.addEventListener("click", () => abrirMenu(menu.hidden));
@@ -1494,7 +1752,7 @@
       }
       desarmar();
       abrirMenu(false);
-      pararDitado(false); fecharHist(); abrirFolha(false);
+      pararDitado(false); fecharHist(); abrirFolha(false); tirarPendente();
       Object.assign(hist_, {rascunho: null, nav: null, indice: -1, carregado: ""});
       texto.value = ""; conferirCaixa();
       if (atual) await atual.desconectar();
@@ -1628,6 +1886,7 @@
     if (!s.pareado) {                                            // desconectado: a conversa sai da tela também
       marcaDesenhada = ""; novas = 0; ultimaMsg = ""; abertos.clear();
       pararDitado(false); fecharHist(); abrirFolha(false);
+      if (pendente || preparo.ativo) tirarPendente();            // (a v78) a imagem da caixa sai com a chave
       Object.assign(hist_, {rascunho: null, nav: null, indice: -1, carregado: ""});
       while (conv.firstChild) conv.removeChild(conv.firstChild);
       if (!v.querySelector(".lado-menu").hidden) v.querySelector(".lado-desc").hidden = true;
@@ -1635,8 +1894,8 @@
       return;
     }
     const linhas = atual.linhas(), avisos = avisosDe(s, m);
-    const marca = JSON.stringify([s.versao, linhas.map(l => [l.id, l.sinal || "", l.erro || "", l.frase || ""]), s.temConversa,
-                                  avisos, [...abertos]]);
+    const marca = JSON.stringify([s.versao, linhas.map(l => [l.id, l.sinal || "", l.erro || "", l.frase || "", l.mini ? 1 : 0]),
+                                  s.temConversa, avisos, [...abertos]]);
     if (marca === marcaDesenhada && !irAoFim) { mostrarDescer(); return; }
     const primeira = !marcaDesenhada;
     marcaDesenhada = marca;
@@ -1750,7 +2009,7 @@
     if (atual) atual.vista(aberta);
   }
 
-  const api = {ALFA, TAM, SAL, INFO, IDB, LOJA, LER_MS, SUMIU_LEITURAS, JANELA, FALA_MAX, TEXTOS, NOME_SINAL, SINAL, PREFIXO_QR,
+  const api = {ALFA, TAM, SAL, INFO, IDB, LOJA, LER_MS, SUMIU_LEITURAS, JANELA, FALA_MAX, AUTO_MS, AUTO_MAX, TEXTOS, NOME_SINAL, SINAL, PREFIXO_QR,
                MOTIVO_DO_PC, normalizar, conferir, fraseDoErro, grupos, codigoDoQr, bytesDoCodigo, derivarBruta, canalDe,
                chaveDoCodigo, b64u, deb64u, cifrar, decifrar, lerConversa, novoCid, corpoDaFala, falasDoBanco, motivoDoPc,
                sinalDaFala, sinalDaSala, linhasDe, historicoDe, HIST_MAX, guardaIdb, criar, ligar, pintar, vista, ativo: () => atual};

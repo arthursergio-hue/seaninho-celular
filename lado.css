@@ -72,6 +72,8 @@ html[data-lado="pessoal"] body > #parear{display:none!important}
 .lado-tela .msgs .aviso.lado-aviso[data-aviso="link"] span,.lado-tela .msgs .aviso.lado-aviso[data-aviso="nao-abriu"] span{color:var(--gold-2)}
 /* sem gesto de responder no Pessoal: o texto do balão se seleciona (o do Hokage segura o toque para o ↩) */
 .lado-tela .linha-msg .bolha{-webkit-user-select:text;user-select:text}
+/* (31/12, a v78) a fala só de imagem sem a miniatura (outro aparelho, recarregou): «📷 imagem» discreto, na cor do balão */
+.lado-tela .linha-msg .txt.lado-so-imagem{opacity:.72;font-size:.92em;font-style:italic}
 /* (31/12, 14h40) a barra igual à do Hokage: o «+» à esquerda (o #dClipe .cx-mais-ic do caixa_texto.css), o 🕓 à direita
    (o .bt-hist do historico.js), o 🎤 com a caixa vazia e o enviar com texto (o .mic e o .enviar do index.html) */
 .lado-tela .lado-clipe{color:var(--ink)}
