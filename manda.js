@@ -3,8 +3,9 @@
 // o Arthur às 13h15, sobre o print de um rascunho em bloco de código que termina em «Manda?»: «Aqui devia aparecer um botão
 // manda / não manda.»). Monitor e celular iguais: o mesmo da Orquestradora do PC (konoha-local web/manda.js e
 // docs/MANDA.md, que vale sobre este arquivo). Em resumo:
-//   - a página acha sozinha o pedido (pede): a fala do Hokage termina em «Manda?» (com ou sem negrito) e tem um bloco de
-//     código antes (o ```vivo não conta: o bloco vivo tem os botões dele). Nada muda para a central nem para o agente;
+//   - a página acha sozinha o pedido (pede): a fala do Hokage termina em «Manda?» (com ou sem negrito; o rodapé da entrega
+//     depois dele não conta, 01/01) e tem um bloco de código antes (o ```vivo não conta: o bloco vivo tem os botões dele).
+//     Nada muda para a central nem para o agente;
 //   - «Manda» sai pela resposta citada de sempre do celular (o enviarLocal da página, direto, sem o ✨ Melhorar), citando o
 //     balão («↩ Respondendo a (Hokage, HH:MM): "trecho" — Manda»), com «Desfazer» por 5 s no aviso e no próprio balão (o
 //     padrão das fixadas e do Ficar em dia). «Não manda» abre antes o motivo (opcional); sai «Não manda» ou «Não manda:
@@ -30,11 +31,23 @@ const RE_SIM = /^(pode\s+)?mand(a|e|ar)(\s*,?\s*(sim|já|ja|aí|ai|agora|pode|po
 const RE_NAO = /^(n[aã]o(\s+pode)?\s+mand(a|e|ar)|mand(a|e)\s+n[aã]o)(?![\p{L}\p{N}])/u;
 
 const fim = t => String(t || "").replace(/\s+$/, "");
-// termina em «Manda?» (com ou sem rascunho)
-const pergunta = texto => RE_FIM.test(fim(texto));
-// o pedido: termina em «Manda?» e tem um bloco de código (o rascunho) antes da pergunta
+// (01/01, a revisão diária do chat) o rodapé que a regra da entrega manda colar DEPOIS da pergunta (a fala de 31/12 11h12
+// veio com «ENTREGA: …» embaixo do «Manda?» e ficou sem os botões): as linhas ENTREGA:, TASKDEX: e STATUS:, um caminho de
+// arquivo sozinho na linha (C:\…, H:\…, G:/…; o último pedaço sem espaço, com extensão ou a pasta com a barra no fim), um
+// link sozinho (http/https, também <…> ou [texto](…)) e as vazias saem do fim antes de procurar a pergunta. O negrito e a
+// crase em volta não contam; qualquer outra linha depois do «Manda?» continua sem os botões
+const RE_RODAPE = /^\s*(?:(?:ENTREGA|TASKDEX|STATUS):.*|[A-Za-z]:[\\/](?:[^:?*"<>|\r\n]*[\\/])?(?:[^\s\\/:?*"<>|]+|[^\\/:?*"<>|\r\n]*\.[A-Za-z0-9]{1,8})?|<?https?:\/\/[^\s<>]+>?|\[[^\]\r\n]+\]\(https?:\/\/[^\s)]+\))\s*$/;
+const rodape = l => !l.trim() || RE_RODAPE.test(l.replace(/\*\*|__|`/g, ""));
+function semRodape(texto) {
+  const ls = fim(texto).split("\n");
+  while (ls.length && rodape(ls[ls.length - 1])) ls.pop();
+  return fim(ls.join("\n"));
+}
+// termina em «Manda?» (com ou sem rascunho), tirado o rodapé
+const pergunta = texto => RE_FIM.test(semRodape(texto));
+// o pedido: termina em «Manda?» (tirado o rodapé) e tem um bloco de código (o rascunho) antes da pergunta
 function pede(texto) {
-  const t = fim(texto);
+  const t = semRodape(texto);
   const m = RE_FIM.exec(t);
   return !!m && RE_BLOCO.test(t.slice(0, m.index).replace(RE_VIVO, ""));   // os blocos vivos saem antes: dois seguidos não viram «rascunho»
 }
